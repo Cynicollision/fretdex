@@ -20,7 +20,7 @@ export interface TappedFret {
     readonly cell?: FretboardCell;
 }
 
-/** The fretboard's sizes, in CSS pixels (architecture.md's Styling). */
+/** The fretboard's sizes, in CSS pixels (02-architecture.md's Styling). */
 export const SIZES = {
     /** Around the neck, so a dot at the edge isn't clipped. */
     edge: 8,

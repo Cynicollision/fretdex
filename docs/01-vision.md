@@ -4,8 +4,6 @@ Fretdex is a personal, ad-free, offline-capable reference for guitar and bass: c
 
 Today the owner has no app or site for this. Most of the reference lives in their head, backed by comprehensive books such as the *Keyboard & Guitar Grimoire*, which don't sit on a music stand or answer "this, in F#, in Drop D" at a glance. Fretdex puts that reference on the phone. It's built for one person first, the owner, and published as a static site anyone can install.
 
-Written from the [concept brief](concept-brief.md) of 2026-11-23.
-
 ## Who it's for
 
 A player who already knows what they're looking for and wants it now: on a phone, on a music stand, mid-rehearsal, in a key someone just called out. They know what a Dorian mode or a drop 2 voicing is; they want to see it on the neck in F# and hear it.

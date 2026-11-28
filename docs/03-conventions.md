@@ -13,7 +13,7 @@ Rules that apply across the codebase. Match the surrounding code for anything no
 
 ## Layers
 
-- **Theory lives in `fretkit`.** Views, diagrams and audio never work out notes, intervals or positions themselves; they ask `@fretdex/fretkit` ([architecture.md](architecture.md#layers)). A wrong note is a `fretkit` bug with a unit test to write.
+- **Theory lives in `fretkit`.** Views, diagrams and audio never work out notes, intervals or positions themselves; they ask `@fretdex/fretkit` ([02-architecture.md](02-architecture.md#layers)). A wrong note is a `fretkit` bug with a unit test to write.
 - **The packages are framework-free.** `packages/fretkit` and `packages/audio` don't import Svelte or SvelteKit. `fretkit`'s `tsconfig.json` has no DOM types, so it can't touch the browser; `audio`'s has them for Web Audio only.
 - The app imports the packages by name (`import { pitchClass } from '@fretdex/fretkit'`), never by relative path into `packages/`. Each package exports only what its `src/index.ts` exports.
 
@@ -31,13 +31,13 @@ Rules that apply across the codebase. Match the surrounding code for anything no
 
 ## Styling
 
-- Colours, fonts, type sizes, the corner radius and the tap target come from the tokens in `app/src/lib/styles/tokens.css` (`var(--text)`, `var(--text-m)`), never literal values, so every theme works ([architecture.md](architecture.md#styling)). A new colour is a token with a value in all three themes, and if it carries text, a pair in `tokens.spec.ts`.
+- Colours, fonts, type sizes, the corner radius and the tap target come from the tokens in `app/src/lib/styles/tokens.css` (`var(--text)`, `var(--text-m)`), never literal values, so every theme works ([02-architecture.md](02-architecture.md#styling)). A new colour is a token with a value in all three themes, and if it carries text, a pair in `tokens.spec.ts`.
 - Font sizes are in `rem` (through the tokens), so the system's text size applies (APP-6.5). Nothing a user taps is smaller than `var(--tap)`.
 - Write accidentals as the characters ♯ ♭ ♮ 𝄪 𝄫 in anything shown, never `#` or `b`; the font stack draws them.
 
 ## Tests
 
-- Unit tests are `*.spec.ts` next to the code they test; component tests are `*.svelte.spec.ts`; Playwright smoke tests are `app/e2e/*.e2e.ts`. See [testing.md](testing.md).
+- Unit tests are `*.spec.ts` next to the code they test; component tests are `*.svelte.spec.ts`; Playwright smoke tests are `app/e2e/*.e2e.ts`. See [05-testing.md](05-testing.md).
 - Name a test for new or changed behavior after its requirement ID: `it('THY-4.1 tunes A4 to 440 Hz', …)`.
 
 ## Requirements

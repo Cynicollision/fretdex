@@ -1,6 +1,6 @@
 # Development
 
-Everything runs from the repository root: it's one set of npm workspaces (`app/`, `packages/fretkit/`, `packages/audio/`), described in [architecture.md](architecture.md#repository-layout). There's no backend and no Docker.
+Everything runs from the repository root: it's one set of npm workspaces (`app/`, `packages/fretkit/`, `packages/audio/`), described in [02-architecture.md](02-architecture.md#repository-layout). There's no backend and no Docker.
 
 ## Prerequisites
 
@@ -35,7 +35,7 @@ TypeScript stays on 6.x until `svelte-check` and `typescript-eslint` support 7 (
 
 ## Trying a change in the app
 
-For anything the screen shows, try the change in the running app as well as its tests, on a phone-sized viewport. Claude uses the desktop app's built-in browser: `preview_start` with the `app` configuration in `.claude/launch.json` starts the dev server, and the `preview` configuration serves the last build (`npm run build` first), for checking what ships, such as its size or speed. Once it's merged and deployed ([deployment.md](deployment.md)), try it on the owner's phone too.
+For anything the screen shows, try the change in the running app as well as its tests, on a phone-sized viewport. Claude uses the desktop app's built-in browser: `preview_start` with the `app` configuration in `.claude/launch.json` starts the dev server, and the `preview` configuration serves the last build (`npm run build` first), for checking what ships, such as its size or speed. Once it's merged and deployed ([06-deployment.md](06-deployment.md)), try it on the owner's phone too.
 
 ## Fonts and icons
 
@@ -52,7 +52,7 @@ Both are generated once and committed; rerun the script only to change them.
 - `npm test`
 - `npm run test:e2e`
 
-CI (`.github/workflows/ci.yml`) runs the same on every PR and push to `main`, in three jobs: format, lint and type check; unit tests; and smoke tests on phone viewports. On `main`, two more jobs build and deploy the site once those pass ([deployment.md](deployment.md)). See [testing.md](testing.md) for how the tests are set up.
+CI (`.github/workflows/ci.yml`) runs the same on every PR and push to `main`, in three jobs: format, lint and type check; unit tests; and smoke tests on phone viewports. On `main`, two more jobs build and deploy the site once those pass ([06-deployment.md](06-deployment.md)). See [05-testing.md](05-testing.md) for how the tests are set up.
 
 ## Releases
 

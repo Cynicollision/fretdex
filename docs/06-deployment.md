@@ -4,7 +4,7 @@
 
 ## Target
 
-Static files on GitHub Pages, served over HTTPS from the root of their own subdomain. There's no server, backend or database: everything the app stores stays on the phone (see [architecture.md](architecture.md#storage)).
+Static files on GitHub Pages, served over HTTPS from the root of their own subdomain. There's no server, backend or database: everything the app stores stays on the phone (see [02-architecture.md](02-architecture.md#storage)).
 
 ## How a deploy works
 

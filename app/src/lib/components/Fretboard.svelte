@@ -1,5 +1,5 @@
 <!--
-    A fretboard (DIAG-1): the notes `fretkit` maps for a set on a tuning, drawn as architecture.md's Styling says. Wide enough for
+    A fretboard (DIAG-1): the notes `fretkit` maps for a set on a tuning, drawn as 02-architecture.md's Styling says. Wide enough for
     the whole fret range at the tap target, it shows it all; otherwise, as on a phone held upright, it shows a stretch
     of up to six frets that Lower and Higher move a fret at a time, over a strip of the whole neck that a tap or a drag
     moves it along (DIAG-1.10). Given a position, its notes are at full strength and the rest dimmed (DIAG-1.3), and
