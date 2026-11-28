@@ -43,11 +43,11 @@ From the planning session of 2026-11-28; each is cheap to change before its task
 
 ## How to work on a task
 
-1. Read `CLAUDE.md`, this file, `architecture.md` and the task's requirements.
+1. Read `CLAUDE.md`, this file, `02-architecture.md` and the task's requirements.
 2. Branch `claude/<short-kebab-summary>` from an up-to-date `main`. One PR per task; split a task here (T4a, T4b) before its first PR if it's more than one session.
 3. Name tests after their requirement IDs.
 4. Try anything the screen shows on a phone-sized viewport, and on the owner's phone once it's deployed.
-5. In the PR: tick the task, add a *Changed while doing it* note under it, update requirement statuses, credit anything third-party in `CREDITS.md`, and correct `architecture.md` where the code proved it wrong.
+5. In the PR: tick the task, add a *Changed while doing it* note under it, update requirement statuses, credit anything third-party in `CREDITS.md`, and correct `02-architecture.md` where the code proved it wrong.
 6. Let the owner review and merge before starting the next task.
 
 ## Tasks
@@ -70,7 +70,7 @@ From the planning session of 2026-11-28; each is cheap to change before its task
 - [ ] Every new screen loads and plays with the phone in airplane mode after install, and every view's URL reopens it as it was (APP-3.1).
 - [ ] Playwright smoke tests pass on a phone viewport for a chord card, Identify, triads and pinning a chord.
 - [ ] The trial (the Question) ran for at least a week including a rehearsal or practice session, and its findings are in the Outcome.
-- [ ] `architecture.md` describes the app as built, its **To confirm** items on chords settled.
+- [ ] `02-architecture.md` describes the app as built, its **To confirm** items on chords settled.
 - [ ] v0.2.0 is tagged and deployed; the Outcome is filled in; the roadmap says released, and M03's file is written.
 
 # Outcome

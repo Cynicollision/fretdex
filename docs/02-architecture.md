@@ -52,7 +52,7 @@ The packages have no build step: each exports its TypeScript source (`"exports":
 | Styling | Plain CSS with custom properties as design tokens, no UI kit; Atkinson Hyperlegible Next, with ♯ ♭ 𝄪 𝄫 from a small cut of Noto Music, both self-hosted ([Styling](#styling)) | Small surface, themeable (dark, light, high contrast); no font requests to other sites; letters and digits that stay distinct at arm's length |
 | Testing | Vitest for the packages and app logic, and for components in a real Chromium (browser mode); Playwright for a few smoke tests on Android and iPhone viewports | The theory engine is the part that must be right; diagrams need real layout to test |
 | Tooling | npm workspaces, Node 24, Prettier (4 spaces, 120 columns, single quotes), ESLint with type-checked `typescript-eslint` and the Svelte plugin, GitHub Actions | As in Moped Finance |
-| Hosting | GitHub Pages at `fretdex.seannormoyle.net`, deployed by the CI workflow's `build-pages` and `deploy` jobs on each merge to `main` ([deployment.md](deployment.md)) | No server to run; the personal site is on GitHub Pages too |
+| Hosting | GitHub Pages at `fretdex.seannormoyle.net`, deployed by the CI workflow's `build-pages` and `deploy` jobs on each merge to `main` ([06-deployment.md](06-deployment.md)) | No server to run; the personal site is on GitHub Pages too |
 
 ## The theory engine (`fretkit`)
 
@@ -143,7 +143,7 @@ The tuner (M04) adds an input side: the app opens the microphone only on the tun
 
 ## To confirm
 
-Assumptions from the brief and from what the libraries are known to offer, not yet tested. The milestone's first tasks check them and fix this file:
+Assumptions made when Fretdex was planned, from what the libraries are known to offer, not yet tested. The milestone's first tasks check them and fix this file:
 
 - Tonal.js's chord dictionary and roman numerals cover what M02 and M03 need. (T4 confirmed it spells notes, intervals, scales, keys and modes, double sharps and flats included, and has no tunings or fretboard, position or voicing logic.)
 - The chord dataset's voicings are for standard tuning only, so alternate tunings need computed voicings.

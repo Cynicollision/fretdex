@@ -14,7 +14,7 @@ Each milestone being built has a file in [milestones/](milestones/), numbered in
 ## How a milestone file works
 
 - **The plan half is living** while the milestone is built: tasks are ticked, and each PR adds a *Changed while doing it* note under its task. **The outcome half is written once**, when the milestone closes. After that the file is a dated record and isn't edited again.
-- **It holds the plan, not the spec.** What the app does is in [requirements/](../requirements/README.md), with each sub-requirement's status. How a part is built is in [architecture.md](../architecture.md), or in a design doc beside the milestone file (`M01-design.md`) while that part is being worked out; when it ships, what stays true is folded into `architecture.md` and the design doc is deleted. The milestone file says what to build in what order, why, and how it went.
+- **It holds the plan, not the spec.** What the app does is in [requirements/](../requirements/README.md), with each sub-requirement's status. How a part is built is in [02-architecture.md](../02-architecture.md), or in a design doc beside the milestone file (`M01-design.md`) while that part is being worked out; when it ships, what stays true is folded into `02-architecture.md` and the design doc is deleted. The milestone file says what to build in what order, why, and how it went.
 - **Only the current milestone has a full plan.** Later ones are a line in the table above (and a section in the backlog, once anything is known about them) until a planning session writes their file.
 
 ## Skeleton

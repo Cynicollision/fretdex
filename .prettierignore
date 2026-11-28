@@ -1,4 +1,4 @@
-# Prettier formats the code (TypeScript, JavaScript, Svelte, CSS, HTML); see docs/conventions.md.
+# Prettier formats the code (TypeScript, JavaScript, Svelte, CSS, HTML); see docs/03-conventions.md.
 # It also skips everything in .gitignore.
 *.md
 *.json

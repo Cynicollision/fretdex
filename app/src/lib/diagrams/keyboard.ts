@@ -17,7 +17,7 @@ export interface KeySpace {
 }
 
 /**
- * Lays out the keys across `width` (architecture.md's Styling): white keys a fourteenth of it, black keys 0.6 as wide and 0.62 as
+ * Lays out the keys across `width` (02-architecture.md's Styling): white keys a fourteenth of it, black keys 0.6 as wide and 0.62 as
  * tall, centred on the line between their white neighbours. Enlarged keys are taller for their width.
  */
 export function layKeys(width: number, enlarged: boolean): { keys: KeySpace[]; height: number } {
