@@ -1,12 +1,15 @@
 import { describe, expect, it } from 'vitest';
+import { CHORD_TYPES, chordType, type ChordType } from './chord';
 import { SCALE_TYPES, scaleType, spellScale, type ScaleType } from './scale';
 import {
     PICKER_ROOTS,
     isOfferedRoot,
     rootChoices,
     rootFor,
+    shapeRoot,
     signature,
     simplerRoot,
+    soundingRoot,
     spellPitchClass,
     unavoidableDoubles,
     type Accidentals
@@ -15,6 +18,12 @@ import {
 function type(id: string): ScaleType {
     const found = scaleType(id);
     if (!found) throw new Error(`No scale ${id}`);
+    return found;
+}
+
+function quality(id: string): ChordType {
+    const found = chordType(id);
+    if (!found) throw new Error(`No chord ${id}`);
     return found;
 }
 
@@ -212,5 +221,70 @@ describe('spellPitchClass', () => {
         expect(all('auto')).toBe('C C# D Eb E F F# G Ab A Bb B');
         expect(all('sharps')).toBe('C C# D D# E F F# G G# A A# B');
         expect(all('flats')).toBe('C Db D Eb E F Gb G Ab A Bb B');
+    });
+});
+
+describe('chord roots', () => {
+    const chordRoots = (id: string, accidentals: Accidentals = 'auto') =>
+        PICKER_ROOTS.map(root => rootFor(root.pitchClass, quality(id), accidentals)).join(' ');
+
+    it("THY-2.6 reads each chord in its family's key: major, natural minor, Mixolydian or Locrian", () => {
+        expect(chordRoots('major')).toBe('C Db D Eb E F F# G Ab A Bb B');
+        expect(chordRoots('m')).toBe('C C# D Eb E F F# G G# A Bb B');
+        expect(chordRoots('7')).toBe('C C# D Eb E F F# G Ab A Bb B');
+        expect(chordRoots('dim')).toBe('C C# D D# E F F# G G# A A# B');
+    });
+
+    it('THY-2.6 opens every quality of a family on the same roots', () => {
+        const lead: Record<string, string> = {
+            major: 'major',
+            'natural-minor': 'm',
+            mixolydian: '7',
+            locrian: 'dim'
+        };
+        for (const type of CHORD_TYPES) {
+            const first = lead[type.signatureFrom] ?? '';
+            for (const accidentals of ['auto', 'sharps', 'flats'] as const) {
+                expect(chordRoots(type.id, accidentals), type.id).toBe(chordRoots(first, accidentals));
+            }
+        }
+    });
+
+    it('THY-2.6 puts the other spelling one tap away unless its key needs double sharps or flats', () => {
+        expect(rootChoices(8, quality('7b9'), 'auto')).toEqual({ root: 'Ab', alternative: 'G#' });
+        expect(rootChoices(3, quality('major'), 'auto')).toEqual({ root: 'Eb' });
+        expect(simplerRoot('D#', quality('maj7'))).toBe('Eb');
+    });
+});
+
+describe('soundingRoot and shapeRoot', () => {
+    it('CTX-3.2 says what a shape sounds: G with the capo at 2 sounds A', () => {
+        expect(soundingRoot('G', quality('major'), 2, 'auto')).toBe('A');
+        expect(soundingRoot('B', quality('m7'), 11, 'auto')).toBe('Bb');
+    });
+
+    it('CTX-3.2 spells what sounds as a picker would, in the accidentals setting', () => {
+        expect(soundingRoot('C', quality('major'), 1, 'auto')).toBe('Db');
+        expect(soundingRoot('C', quality('m'), 1, 'auto')).toBe('C#');
+        expect(soundingRoot('C', quality('major'), 1, 'sharps')).toBe('C#');
+    });
+
+    it('CTX-3.2 keeps the root as written with no capo', () => {
+        expect(soundingRoot('Gb', quality('major'), 0, 'auto')).toBe('Gb');
+        expect(shapeRoot('Gb', type('major'), 0, 'auto')).toBe('Gb');
+    });
+
+    it('CTX-3.3 finds the shape that sounds a key: A with the capo at 2 is played in G', () => {
+        expect(shapeRoot('A', type('major'), 2, 'auto')).toBe('G');
+        expect(shapeRoot('C', type('major'), 3, 'auto')).toBe('A');
+    });
+
+    it('CTX-3.3 undoes soundingRoot at every capo', () => {
+        for (const { root } of PICKER_ROOTS.map(button => rootChoices(button.pitchClass, quality('7'), 'auto'))) {
+            for (let capo = 0; capo <= 11; capo++) {
+                const sounding = soundingRoot(root, quality('7'), capo, 'auto');
+                expect(shapeRoot(sounding, quality('7'), capo, 'auto'), `${root} capo ${String(capo)}`).toBe(root);
+            }
+        }
     });
 });

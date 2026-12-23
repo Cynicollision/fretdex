@@ -1,7 +1,9 @@
 import { Note } from 'tonal';
 import { accidentalText } from './accidental';
+import { chordType, type ChordType } from './chord';
 import { intervalSemitones, type IntervalCode } from './interval';
-import type { NoteName } from './note';
+import { notePitchClass, type NoteName } from './note';
+import { pitchClass } from './pitch';
 import { SCALE_TYPES, spell, type ScaleType } from './scale';
 
 /** What makes one of the seven modes of the major scale a mode (SCL-5, MODE-1). */
@@ -54,7 +56,9 @@ export interface DiatonicChord {
     readonly root: NoteName;
     /** Its notes, root first, spelled as the scale spells them. */
     readonly notes: readonly NoteName[];
-    /** Its quality's suffix, written with `b` as `intervalName` writes it: `''`, `m`, `dim`, `aug`, `maj7`, `7`, `m7`, `m7b5`. */
+    /** Its quality, or `undefined` for `maj7#5`, which the Chords list doesn't offer and no mode of the major scale has. */
+    readonly type?: ChordType;
+    /** Its quality's symbol, written with `b` and `#` as `ChordType` writes it: `''`, `m`, `dim`, `maj7`, `m7b5`. */
     readonly suffix: string;
     /** Its roman numeral relative to the scale, written with `b` and `#`: `bIII`, `vi°`, `bVIImaj7`, `iiø7`. */
     readonly numeral: string;
@@ -62,20 +66,22 @@ export interface DiatonicChord {
 
 const NUMERALS = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII'] as const;
 
-/** Each triad and 7th quality by its intervals' semitones above its root (3rd, 5th, and 7th when there is one). */
-const QUALITIES: readonly { readonly steps: string; readonly suffix: string; readonly numeral: string }[] = [
-    { steps: '4,7', suffix: '', numeral: '' },
-    { steps: '3,7', suffix: 'm', numeral: '' },
-    { steps: '3,6', suffix: 'dim', numeral: '°' },
-    { steps: '4,8', suffix: 'aug', numeral: '+' },
-    { steps: '4,7,11', suffix: 'maj7', numeral: 'maj7' },
-    { steps: '4,7,10', suffix: '7', numeral: '7' },
-    { steps: '3,7,10', suffix: 'm7', numeral: '7' },
-    { steps: '3,6,10', suffix: 'm7b5', numeral: 'ø7' },
-    { steps: '3,6,9', suffix: 'dim7', numeral: '°7' },
-    { steps: '3,7,11', suffix: 'mMaj7', numeral: 'maj7' },
-    { steps: '4,8,11', suffix: 'maj7#5', numeral: '+maj7' }
-];
+/** The quality of each stack of 3rds, by its intervals' semitones above its root (3rd, 5th, and 7th when there is one). */
+const STACKS: Readonly<Record<string, string>> = {
+    '4,7': 'major',
+    '3,7': 'm',
+    '3,6': 'dim',
+    '4,8': 'aug',
+    '4,7,11': 'maj7',
+    '4,7,10': '7',
+    '3,7,10': 'm7',
+    '3,6,10': 'm7b5',
+    '3,6,9': 'dim7',
+    '3,7,11': 'mmaj7'
+};
+
+/** The one stack of 3rds the Chords list doesn't offer, as on harmonic and melodic minor's bIII. */
+const AUGMENTED_MAJOR_7TH = { steps: '4,8,11', symbol: 'maj7#5', numeral: '+maj7' };
 
 /**
  * The triads (`size` 3) or 7th chords (`size` 4) on each degree of a seven-note scale, stacked in 3rds from its own
@@ -94,19 +100,48 @@ export function diatonicChords(root: NoteName, type: ScaleType, size: 3 | 4): Di
             .slice(1)
             .map(index => ((semitones[index] ?? 0) - (semitones[i] ?? 0) + 12) % 12)
             .join(',');
-        const quality = QUALITIES.find(candidate => candidate.steps === steps);
+        const chord = chordType(STACKS[steps] ?? '');
+        const quality = chord ?? (steps === AUGMENTED_MAJOR_7TH.steps ? AUGMENTED_MAJOR_7TH : undefined);
         if (quality === undefined) throw new Error(`No chord quality for ${steps}`);
-        const major = steps.startsWith('4');
-        const alteration = (semitones[i] ?? 0) - intervalSemitones(MAJOR_DEGREES[i] ?? '1P');
-        const numeral = NUMERALS[i] ?? '';
         return {
             degree: i + 1,
             root: notes[i] ?? root,
             notes: stack.map(index => notes[index] ?? root),
-            suffix: quality.suffix,
-            numeral: accidentalText(alteration) + (major ? numeral : numeral.toLowerCase()) + quality.numeral
+            ...(chord && { type: chord }),
+            suffix: quality.symbol,
+            numeral: degreeNumeral(i, semitones[i] ?? 0, steps.startsWith('3')) + quality.numeral
         };
     });
+}
+
+/** A degree's roman numeral, with the flat or sharp it has against the major scale's: `bIII`, or `biii` for a minor chord. */
+function degreeNumeral(index: number, semitones: number, minor: boolean): string {
+    const numeral = NUMERALS[index] ?? '';
+    const alteration = semitones - intervalSemitones(MAJOR_DEGREES[index] ?? '1P');
+    return accidentalText(alteration) + (minor ? numeral.toLowerCase() : numeral);
+}
+
+/**
+ * A chord's roman numeral in a key (CHD-2.3): Am7 is `ii7` in G major and `v7` in D Dorian. `undefined` unless every
+ * note of the chord is in the key, or if the key's scale hasn't seven notes. Any quality can have one, not only the
+ * triads and 7ths `diatonicChords` lists: C9 is `V9` in F major, and a chord with no 3rd takes an upper-case numeral.
+ * Notes are matched by pitch, so that a chord named by its capo shape's sound (`soundingRoot`), which may be spelled
+ * the other way, still gets its numeral.
+ */
+export function chordNumeral(
+    root: NoteName,
+    type: ChordType,
+    keyRoot: NoteName,
+    keyType: ScaleType
+): string | undefined {
+    if (keyType.intervals.length !== 7) return undefined;
+    const semitones = keyType.intervals.map(intervalSemitones);
+    const above = notePitchClass(root) - notePitchClass(keyRoot);
+    if (!type.intervals.every(code => semitones.includes(pitchClass(above + intervalSemitones(code))))) {
+        return undefined;
+    }
+    const from = pitchClass(above);
+    return degreeNumeral(semitones.indexOf(from), from, type.intervals.includes('3m')) + type.numeral;
 }
 
 /** A step's name by its size in semitones (SCL-2.1): `H`, `W`, and `1½` for a minor 3rd's leap. */

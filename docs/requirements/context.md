@@ -47,7 +47,7 @@ With a capo, the app treats it as the nut: chords are named and drawn as the sha
 
 ## Known gaps
 
-- **CTX-2.2, CTX-3.2, CTX-3.6:** chord cards come in M02.
+- **CTX-2.2, CTX-3.2, CTX-3.6:** chord cards come in M02. `fretkit` already names what a shape sounds with a capo, and the shape that sounds a chord or key.
 - **CTX-2.3:** the Scales list and the Modes overview remember and open on the last key picked; chords, progressions and the circle join them with their modules (M02, M03).
 - **CTX-3.3:** key-relative views come with chords and keys (M02, M03).
 - **CTX-3.1:** the context bar shows the capo and fretboards draw it (DIAG-1.9); chord boxes come in M02.
