@@ -130,6 +130,8 @@ Closed 2026-12-23.
 
 Yes, as far as scales and modes alone can answer it. The owner used Fretdex on a Pixel 10, installed from `fretdex.seannormoyle.net`, and reported no wrong note, spelling or position, and nothing missing within this milestone's scope. It works in airplane mode. Whether it's the reference they reach for waits for the rest of the app (decision 16). It hasn't been tried on an iPhone.
 
+The owner's spot checks: F major throughout, for general correctness; the natural, harmonic and melodic minor scales; the Modes overview against Wikipedia's "Modern diatonic modes"; and the notes and labels on the fretboard and keyboard. All were right.
+
 ## What was built
 
 The app shell, installing and offline; the theory core and its golden tables; settings, tunings and the capo; the fretboard and keyboard; scale cards with their positions and runs; the Modes overview; synthesized audio; pins, the home board and backup; and About with the credits.

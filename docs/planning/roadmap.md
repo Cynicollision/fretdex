@@ -17,6 +17,8 @@ Each milestone being built has a file in [milestones/](milestones/), numbered in
 - **It holds the plan, not the spec.** What the app does is in [requirements/](../requirements/README.md), with each sub-requirement's status. How a part is built is in [02-architecture.md](../02-architecture.md), or in a design doc beside the milestone file (`M01-design.md`) while that part is being worked out; when it ships, what stays true is folded into `02-architecture.md` and the design doc is deleted. The milestone file says what to build in what order, why, and how it went.
 - **Only the current milestone has a full plan.** Later ones are a line in the table above (and a section in the backlog, once anything is known about them) until a planning session writes their file.
 
+- **It closes on the owner's spot checks.** Tests cover every answer; the owner compares a few with other references, for what tests can't judge: whether names, numbering and layout match how they're commonly taught. Each plan lists what to check in its definition of done, about 15 minutes' worth, and the Outcome says what was checked and against what.
+
 ## Skeleton
 
 ```markdown
@@ -47,6 +49,7 @@ Numbered, each cheap to change before its task starts.
 ## Definition of done
 
 - [ ] Checks that, together, answer the question.
+- [ ] The owner's spot checks: the few things to compare with other references.
 
 # Outcome
 

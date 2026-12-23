@@ -70,6 +70,14 @@ From the planning session of 2026-11-28; each is cheap to change before its task
 - [ ] Every new screen loads and plays with the phone in airplane mode after install, and every view's URL reopens it as it was (APP-3.1).
 - [ ] Playwright smoke tests pass on a phone viewport for a chord card, Identify, triads and pinning a chord.
 - [ ] The owner has tried it on their phone (the Question), and what they found is in the Outcome.
+- [ ] The owner's spot checks against a chord book or site, for what's commonly taught:
+  - The first voicings offered for the everyday chords (C, A, G, E, D, Am, Em, Dm, F, Bm, B7): the shapes most books show first, with their usual fingering.
+  - The spelling and symbols of a diminished 7th, a half-diminished, an augmented and an altered dominant chord.
+  - One drop 2, one drop 3 and one shell voicing, played on a guitar.
+  - The inversions of one triad and one seventh chord, and their slash names.
+  - The chords of F major and D minor, with their numerals.
+  - Identify, on shapes the owner knows and on one with two names (C6 and Am7).
+  - G with the capo at 2, which sounds A.
 - [ ] `02-architecture.md` describes the app as built, its **To confirm** items on chords settled.
 - [ ] v0.2.0 is tagged and deployed; the Outcome is filled in; the roadmap says released, and M03's file is written.
 
