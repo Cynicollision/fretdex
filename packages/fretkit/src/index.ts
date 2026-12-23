@@ -79,3 +79,14 @@ export {
     type ModeInfo
 } from './mode';
 export { scalePositions, type CagedShape, type Position, type PositionGroup, type PositionKind } from './position';
+export { chordVoicings } from './chord-voicings';
+export {
+    parseVoicing,
+    voicingInversion,
+    voicingNotes,
+    voicingSlug,
+    type Barre,
+    type Voicing,
+    type VoicingFamily,
+    type VoicingFrets
+} from './voicing';
