@@ -16,7 +16,7 @@ Screens: **Chords** (`/chords`) and the chord card (`/chords/[root]/[quality]`, 
 
 | ID | Requirement | Status |
 |---|---|---|
-| CHD-2.1 | The card shall show the chord's name with its common alternative symbols (`Am7b5`, `Aø7`), its notes spelled (THY-1.2), its intervals from the root, and its formula (`1 b3 b5 b7`). | Planned |
+| CHD-2.1 | The card shall show the chord's name with its common alternative symbols (`Am7b5`, `Aø7`), its notes spelled (THY-1.2), and its formula, the intervals from the root (`1 b3 b5 b7`). The box comes first on the card: only the name, one line of notes and formula, and the voicing's name with Previous and Next are above it (owner, 2026-12-23). | Planned |
 | CHD-2.2 | The card shall show the chord on a small keyboard (DIAG-3). | Planned |
 | CHD-2.3 | Where the card's URL has a key (`key`) and the chord is diatonic to it, the card shall show its roman numeral there (`ii` in G major). | Planned |
 | CHD-2.4 | For a triad, the card shall link to the same triad in Triads (TRI). | Planned |
@@ -26,7 +26,7 @@ Screens: **Chords** (`/chords`) and the chord card (`/chords/[root]/[quality]`, 
 
 | ID | Requirement | Status |
 |---|---|---|
-| CHD-3.1 | The card shall show one voicing at a time as a chord box (DIAG-2), with its family (**Open**, **Barre** with its CAGED shape, **Drop 2**, **Drop 3**, **Shell**) and its position on the neck. | Planned |
+| CHD-3.1 | The card shall show one voicing at a time as a chord box (DIAG-2), with its family (**Open**, **Barre**, **Movable** for a shape moved up the neck without a barre, **Drop 2**, **Drop 3**, **Shell**) and its position on the neck. An open, barre or movable voicing that has a CAGED shape is named by its open chord, as scale positions are: "E shape", "Em shape", "Am7 shape". | Planned |
 | CHD-3.2 | The user can move between voicings by swiping the box or with previous and next buttons (APP-5.2), and by a strip of small boxes under it; the chosen voicing is the URL's `v` (APP-3.1). | Planned |
 | CHD-3.3 | Voicings shall be ordered open first, then by position up the neck within each family. | Planned |
 | CHD-3.4 | In standard tuning, voicings shall come from the curated dataset, with computed drop 2, drop 3 and shell voicings for qualities the dataset lacks. | Planned |
@@ -58,7 +58,7 @@ Screens: **Chords** (`/chords`) and the chord card (`/chords/[root]/[quality]`, 
 
 | ID | Requirement | Status |
 |---|---|---|
-| CHD-6.1 | On guitar, Identify shall offer a blank chord box where the user sets a fret, open or mute on each string; on bass, a fretboard where the user taps notes. | Planned |
+| CHD-6.1 | On guitar, Identify shall offer a blank chord box where the user sets a fret, open or mute on each string; on bass, a fretboard where the user taps notes. Its dots shall show note names whatever the label mode, as there's no root until the shape has a name. | Planned |
 | CHD-6.2 | As notes are set, it shall list the chord names they fit, simplest first, each linking to its chord card: inversions and slash chords included (`C/E`, `Am7/G`), and every name where the notes fit more than one (`Am7` and `C6/A`). Two notes shall be named as an interval (`b3`, minor third). | Planned |
-| CHD-6.3 | It shall work in the current tuning and with a capo, naming the shape (CTX-3.2). | Planned |
+| CHD-6.3 | It shall work in the current tuning and with a capo, naming the shape and what it sounds (CTX-3.2), its dots showing the notes that sound (CTX-3.6). | Planned |
 | CHD-6.4 | The frets set shall be in the URL (`f=x32010`), so a shape can be pinned, and the box shall play like any chord box (AUD-2). | Planned |
