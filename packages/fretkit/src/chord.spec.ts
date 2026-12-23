@@ -167,6 +167,11 @@ describe('chordSymbol', () => {
         expect(chordSymbol('G', type('add9'), 3)).toBe('Gadd9/A');
     });
 
+    it("throws for a root that isn't a note, in root position too", () => {
+        expect(() => chordSymbol('Fs', type('major'))).toThrow('Not a note: Fs');
+        expect(() => chordSymbol('Fs', type('major'), 1)).toThrow('Not a note: Fs');
+    });
+
     it("throws for an inversion the chord doesn't have", () => {
         expect(() => chordSymbol('C', type('major'), 3)).toThrow('major has no inversion 3');
     });

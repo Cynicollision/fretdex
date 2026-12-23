@@ -279,6 +279,21 @@ describe('soundingRoot and shapeRoot', () => {
         expect(shapeRoot('C', type('major'), 3, 'auto')).toBe('A');
     });
 
+    it("throws for a root that isn't a note, with or without a capo", () => {
+        for (const convert of [soundingRoot, shapeRoot]) {
+            expect(() => convert('Fs', quality('major'), 0, 'auto')).toThrow('Not a note: Fs');
+            expect(() => convert('Fs', quality('major'), 2, 'auto')).toThrow('Not a note: Fs');
+        }
+    });
+
+    it("CTX-1.9 throws for a capo that isn't a whole fret from 0 to 11", () => {
+        for (const convert of [soundingRoot, shapeRoot]) {
+            for (const capo of [-1, 1.5, 12, NaN]) {
+                expect(() => convert('G', quality('major'), capo, 'auto')).toThrow('No capo at fret');
+            }
+        }
+    });
+
     it('CTX-3.3 undoes soundingRoot at every capo', () => {
         for (const { root } of PICKER_ROOTS.map(button => rootChoices(button.pitchClass, quality('7'), 'auto'))) {
             for (let capo = 0; capo <= 11; capo++) {

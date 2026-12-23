@@ -2,6 +2,7 @@ import type { IntervalCode } from './interval';
 import { noteAlteration, notePitchClass, spellingsOf, type NoteName } from './note';
 import { pitchClass } from './pitch';
 import { scaleType, spell } from './scale';
+import { checkCapo } from './tuning';
 
 /** What a root's spelling is chosen for: a scale (`ScaleType`) or a chord quality (`ChordType`). */
 export interface Rooted {
@@ -161,10 +162,13 @@ export function simplerRoot(root: NoteName, type: Rooted): NoteName | undefined 
 
 /**
  * What a shape's root sounds with a capo (CTX-3.2): the G shape with the capo at 2 sounds A. The sounding root is
- * spelled as a picker would open it (`rootFor`), and with no capo it's the shape's own, as written.
+ * spelled as a picker would open it (`rootFor`), and with no capo it's the shape's own, as written. Throws for a root
+ * that isn't a note or a capo that isn't a whole fret from 0 to `MAX_CAPO`, as `shapeRoot` does.
  */
 export function soundingRoot(shape: NoteName, type: Rooted, capo: number, accidentals: Accidentals): NoteName {
-    return capo === 0 ? shape : rootFor(notePitchClass(shape) + capo, type, accidentals);
+    checkCapo(capo);
+    const pc = notePitchClass(shape);
+    return capo === 0 ? shape : rootFor(pc + capo, type, accidentals);
 }
 
 /**
@@ -172,7 +176,9 @@ export function soundingRoot(shape: NoteName, type: Rooted, capo: number, accide
  * with the capo at 2, A is played as G.
  */
 export function shapeRoot(sounding: NoteName, type: Rooted, capo: number, accidentals: Accidentals): NoteName {
-    return capo === 0 ? sounding : rootFor(notePitchClass(sounding) - capo, type, accidentals);
+    checkCapo(capo);
+    const pc = notePitchClass(sounding);
+    return capo === 0 ? sounding : rootFor(pc - capo, type, accidentals);
 }
 
 function signatureScale(type: Rooted): Rooted {

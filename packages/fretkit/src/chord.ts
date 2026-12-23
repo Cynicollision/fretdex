@@ -422,11 +422,12 @@ export function inversions(type: ChordType): Inversion[] {
 
 /**
  * A chord's symbol, written with `b` and `#`: `Am7b5`, or the slash name of an inversion, `C/E` (CHD-5.2). Throws for
- * an inversion the chord doesn't have.
+ * a root that isn't a note or an inversion the chord doesn't have.
  */
 export function chordSymbol(root: NoteName, type: ChordType, inversion: InversionNumber = 0): string {
     const bass = inversions(type).find(({ number }) => number === inversion)?.bass;
     if (bass === undefined) throw new Error(`${type.id} has no inversion ${String(inversion)}`);
     const symbol = root + type.symbol;
-    return inversion === 0 ? symbol : `${symbol}/${spell(root, [bass]).join('')}`;
+    const bassNote = spell(root, [bass]).join('');
+    return inversion === 0 ? symbol : `${symbol}/${bassNote}`;
 }

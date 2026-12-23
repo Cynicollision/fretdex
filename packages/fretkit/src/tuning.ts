@@ -105,6 +105,7 @@ function openMidi(note: NoteName): number {
     return midi;
 }
 
-function checkCapo(capo: number): void {
+/** Throws unless a capo is a whole fret from 0 (none) to `MAX_CAPO`. */
+export function checkCapo(capo: number): void {
     if (!Number.isInteger(capo) || capo < 0 || capo > MAX_CAPO) throw new Error(`No capo at fret ${String(capo)}`);
 }
