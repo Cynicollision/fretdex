@@ -108,6 +108,8 @@
         max-width: 100%;
         height: auto;
         cursor: pointer;
+        /* A tap answers by moving the stretch; the browser's flash would cover the whole strip. */
+        -webkit-tap-highlight-color: transparent;
         user-select: none;
         /* A sideways drag slides the stretch; an upward or downward one still scrolls the page. */
         touch-action: pan-y;

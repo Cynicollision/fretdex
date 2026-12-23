@@ -16,7 +16,7 @@ An item is one bullet: a bold title, what's wrong or wanted, and where (file and
 
 ## Inbox
 
-Nothing yet.
+- **A pin shows as pinned just before it's saved.** `PinsStore.update` changes the board, then writes it, so leaving the page within about 20 ms of a tap on **Pin** or **Unpin** loses the change. Nobody taps that fast, but Playwright does: all four Android tests in `pins.e2e.ts` fail on a fast Mac (they pass in CI). Either the tests wait for the write, or the store shows a change once it's saved (`app/src/lib/pins/store.svelte.ts`, PIN-1.1, PIN-6.1). (noticed in T13d)
 
 ---
 
