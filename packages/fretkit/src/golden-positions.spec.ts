@@ -15,7 +15,7 @@ const GUITAR = TUNINGS.guitar[0]?.strings ?? [];
 const BASS = TUNINGS.bass[0]?.strings ?? [];
 
 const KIND_NAMES: Readonly<Record<PositionKind, string>> = {
-    caged: 'Position',
+    caged: '',
     pentatonic: 'Box',
     nps: 'Pattern',
     octave: 'Box',
@@ -32,9 +32,7 @@ const SECTION_NAMES: Readonly<Record<PositionKind, string>> = {
 };
 
 function describePosition(position: Position, strings: readonly string[]): string {
-    if (position.shape !== undefined && position.shapeOf !== undefined) {
-        return `${position.shape} shape of ${noteLabel(position.shapeOf)} major`;
-    }
+    if (position.shape !== undefined) return `${position.shape} shape`;
     if (position.rootString !== undefined) {
         const open = strings[strings.length - position.rootString] ?? '';
         return `from the ${open.replace(/\d+$/u, '')} string`;
@@ -44,7 +42,10 @@ function describePosition(position: Position, strings: readonly string[]): strin
 
 function rows(position: Position, strings: readonly string[]): string {
     const cells = [
-        `${KIND_NAMES[position.kind]} ${String(position.number)}`,
+        // The card names a CAGED position by its shape alone (SCL-3.4).
+        position.kind === 'caged'
+            ? `pos=${String(position.number)}`
+            : `${KIND_NAMES[position.kind]} ${String(position.number)}`,
         describePosition(position, strings),
         `${String(position.from)}–${String(position.to)}`
     ];
@@ -87,7 +88,7 @@ describe('golden positions', () => {
         const intro = [
             '# Golden table: positions',
             '',
-            "Each position's frets, string by string from the lowest, roots in bold, in standard tuning without a capo, as the card lists them, up the neck. CAGED positions are numbered up the neck (SCL-3.1); a mode and natural minor take their parent major's, so only the major scale is listed. Pentatonic boxes are numbered from Box 1, the minor root on the lowest string (SCL-3.3); the major pentatonic shares its relative minor's numbers, and the blues scales add their blue note. A 3-notes-per-string pattern is numbered by the degree it starts on (SCL-3.2). Bass boxes are SCL-4.1's, each size numbered up the neck; a four-string bass has one two-octave box, from the E string.",
+            "Each position's frets, string by string from the lowest, roots in bold, in standard tuning without a capo, as the card lists them, up the neck. CAGED positions are named by shape, beside their number in the URL (SCL-3.1). Natural minor's have its relative major's frets with names of their own; a mode's are its parent major's, so aren't listed. Pentatonic boxes are numbered from Box 1, the minor root on the lowest string (SCL-3.3); the major pentatonic shares its relative minor's numbers, and the blues scales add their blue note. A 3-notes-per-string pattern is numbered by the degree it starts on (SCL-3.2). Bass boxes are SCL-4.1's, each size numbered up the neck; a four-string bass has one two-octave box, from the E string.",
             '',
             "Written by `src/golden-positions.spec.ts` from `fretkit`'s answers, which fail the test if they change. To change one on purpose, run `npx vitest run -u` in `packages/fretkit` and check the diff by hand."
         ].join('\n');
@@ -96,6 +97,7 @@ describe('golden positions', () => {
         );
         const sections = [
             section('major', 'caged', 'guitar', 'all'),
+            section('natural-minor', 'caged', 'guitar', ['A', 'E']),
             section('minor-pentatonic', 'pentatonic', 'guitar', 'all'),
             section('minor-blues', 'pentatonic', 'guitar', ['A', 'E']),
             section('major-blues', 'pentatonic', 'guitar', ['C', 'G']),

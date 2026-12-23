@@ -46,10 +46,21 @@ export function chosenPosition(groups: readonly PositionGroup[], options: ViewOp
 }
 
 /**
- * A position's full name, for the fretboard's text alternative (SCL-3.4, APP-6.4): its number, its shape and its
- * frets. "Position 2 · E shape · frets 4–8" for the major
- * scale; a mode or minor scale names its parent major (owner, 2026-11-25), "Position 3 · G shape of C major · frets
- * 5–9"; "Box 1 · G shape of C major · frets 5–8"; "Pattern 3 · from the 3 · frets 7–12"; on bass, with the box's
+ * The place in a group that Previous (-1) or Next (1) goes to, or `undefined` at an end (SCL-3.5). Guitar's kinds wrap
+ * round, so they step through in order from wherever they open; bass boxes stop at either end.
+ */
+export function stepIndex({ group, index }: ChosenPosition, by: -1 | 1): number | undefined {
+    const count = group.positions.length;
+    const next = index + by;
+    if (next >= 0 && next < count) return next;
+    const wraps = group.kind !== 'octave' && group.kind !== 'two-octaves' && count > 1;
+    return wraps ? (next + count) % count : undefined;
+}
+
+/**
+ * A position's full name, for the fretboard's text alternative (SCL-3.4, APP-6.4): its shape or number and its frets.
+ * "E shape · frets 2–5" for a major or minor scale; a mode names its parent major (owner, 2026-11-25), "G shape of C
+ * major · frets 5–9"; "Box 1 · E shape · frets 5–8"; "Pattern 3 · from the 3 · frets 7–12"; on bass, with the box's
  * size, "1 octave · Box 1 · from the E string · frets 2–5".
  */
 export function positionName(position: Position, scale: SpelledScale, strings: readonly NoteName[]): string {
@@ -72,18 +83,15 @@ function positionFrets(position: Position): string {
     return `frets ${String(position.from)}–${String(position.to)}`;
 }
 
-/** A position's name as the card shows it, without the frets the neck numbers: "Position 3 · G shape of C major". */
+/** A position's name as the card shows it, without the frets the neck numbers: "G shape of C major". */
 export function positionTitle(position: Position, scale: SpelledScale, strings: readonly NoteName[]): string {
     switch (position.kind) {
-        case 'caged':
-        case 'pentatonic': {
-            const word = position.kind === 'caged' ? 'Position' : 'Box';
-            const of =
-                position.shapeOf === undefined || position.shapeOf === scale.root
-                    ? ''
-                    : ` of ${noteLabel(position.shapeOf)} major`;
-            return `${word} ${String(position.number)} · ${position.shape ?? ''} shape${of}`;
+        case 'caged': {
+            const of = position.shapeOf === undefined ? '' : ` of ${noteLabel(position.shapeOf)} major`;
+            return `${position.shape ?? ''} shape${of}`;
         }
+        case 'pentatonic':
+            return `Box ${String(position.number)} · ${position.shape ?? ''} shape`;
         case 'nps': {
             const code = scale.codes[position.number - 1];
             const from = code === undefined ? '' : ` · from the ${intervalLabel(code)}`;

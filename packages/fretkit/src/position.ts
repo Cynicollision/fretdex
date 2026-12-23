@@ -1,4 +1,3 @@
-import { Note } from 'tonal';
 import { mapScale, type FretboardCell } from './fretboard';
 import { intervalSemitones, type IntervalCode } from './interval';
 import { parentRoot } from './mode';
@@ -20,14 +19,15 @@ export type PositionKind = 'caged' | 'pentatonic' | 'nps' | 'octave' | 'two-octa
 export interface Position {
     readonly kind: PositionKind;
     /**
-     * Its number, as the URL writes it: CAGED positions 1–5 up the neck (SCL-3.1); pentatonic boxes 1–5, Box 1 having
+     * Its number, as the URL writes it: CAGED positions 1–5 by shape, in the order C A G E D, which is also their
+     * order up the neck in every key, though the card shows only the shape (SCL-3.1); pentatonic boxes 1–5, Box 1 having
      * the minor pentatonic's root on the lowest string (SCL-3.3); 3-notes-per-string patterns by the degree they start
      * on, 1–7 (SCL-3.2); bass boxes of each size up the neck (SCL-4.1).
      */
     readonly number: number;
     /** The CAGED shape, for CAGED positions and pentatonic boxes. */
     readonly shape?: CagedShape;
-    /** The major scale whose shape it is: the scale's own root, a mode's parent, or a minor scale's relative major. */
+    /** For a mode, the parent major whose shape it is. Absent where the shape is the scale's own root's. */
     readonly shapeOf?: NoteName;
     /** For a bass box: the string its root is on (1 = the highest, THY-3.4). */
     readonly rootString?: number;
@@ -42,7 +42,21 @@ export interface Position {
 export interface PositionGroup {
     readonly kind: PositionKind;
     readonly positions: readonly Position[];
+    /**
+     * The index of the position the kind opens on (SCL-3.5): Pattern 1, Box 1, or the CAGED position with the fewest
+     * notes below the root on the lowest string, the E shape for major and minor; on bass, the lowest box.
+     */
+    readonly opensOn: number;
 }
+
+/** The CAGED shapes in the order that names the system, which is their order up the neck. */
+const CAGED_ORDER: readonly CagedShape[] = ['C', 'A', 'G', 'E', 'D'];
+
+/**
+ * A minor scale's shape where its relative major has this one: A minor's E shape, an open Em moved up to fret 5, is
+ * where C major has its G shape (owner, 2026-12-23).
+ */
+const MINOR_SHAPES: Readonly<Record<CagedShape, CagedShape>> = { G: 'E', E: 'D', D: 'C', C: 'A', A: 'G' };
 
 /** Each CAGED shape's window of five frets, from the major root's fret on the lowest string: G E D C A up the neck. */
 const CAGED_WINDOWS: readonly (readonly [CagedShape, number])[] = [
@@ -53,7 +67,7 @@ const CAGED_WINDOWS: readonly (readonly [CagedShape, number])[] = [
     ['A', 6]
 ];
 
-/** The CAGED shape each pentatonic box sits in, Box 1 to Box 5, named by the relative major (owner, 2026-11-25). */
+/** The CAGED shape each major pentatonic box sits in, Box 1 to Box 5; the minor's are its `MINOR_SHAPES`. */
 const BOX_SHAPES: readonly CagedShape[] = ['G', 'E', 'D', 'C', 'A'];
 
 /** The scales that show the full neck only (SCL-3.7). */
@@ -105,7 +119,7 @@ export function scalePositions(
             .filter(position => position !== undefined);
         // Positions step up the neck.
         positions.sort((a, b) => a.from - b.from);
-        if (positions.length > 0) groups.push({ kind, positions });
+        if (positions.length > 0) groups.push({ kind, positions, opensOn: openingIndex(kind, positions) });
     };
     if (instrument === 'bass') {
         add('octave', bassBoxes(open, scale, 1));
@@ -124,6 +138,29 @@ export function scalePositions(
             perString(open, scale, 3).map((spots, i) => [{ kind: 'nps', number: i + 1 }, spots])
         );
     return groups;
+}
+
+/** The index of the position a kind opens on (`PositionGroup.opensOn`); the lowest where that one doesn't fit. */
+function openingIndex(kind: PositionKind, positions: readonly Position[]): number {
+    if (kind === 'octave' || kind === 'two-octaves') return 0;
+    if (kind !== 'caged')
+        return Math.max(
+            positions.findIndex(position => position.number === 1),
+            0
+        );
+    const below = positions.map(notesBelowRoot);
+    return below.indexOf(Math.min(...below));
+}
+
+/** How many of a position's notes are below its first root on the lowest string; `Infinity` with no root there. */
+function notesBelowRoot(position: Position): number {
+    const lowest = Math.max(...position.cells.map(cell => cell.string));
+    const degrees = position.cells
+        .filter(cell => cell.string === lowest)
+        .sort((a, b) => a.fret - b.fret)
+        .map(cell => cell.degree);
+    const root = degrees.indexOf(1);
+    return root === -1 ? Infinity : root;
 }
 
 /** Whether a tuning sounds as standard guitar tuning does, however its notes are spelled. */
@@ -151,28 +188,31 @@ function fretOf(open: number, pc: number): number {
 
 /**
  * The five CAGED positions (SCL-3.1): each shape's window of five frets placed as low as it fits, its scale notes in
- * the window, a pitch found on two strings kept on the higher one. Numbered up the neck.
+ * the window, a pitch found on two strings kept on the higher one. Natural minor names them by its own shapes, a mode
+ * by its parent major's.
  */
 function cagedPositions(open: readonly number[], scale: SpelledScale, major: NoteName): Placed[] {
     const pcs = new Set(scale.notes.map(notePitchClass));
     const lowest = open[0] ?? 0;
     const root = fretOf(lowest, notePitchClass(major));
-    return CAGED_WINDOWS.map(([shape, offset]) => ({ shape, start: pitchClass(root + offset) }))
-        .sort((a, b) => a.start - b.start)
-        .map(({ shape, start }, i) => {
-            const spots: Spot[] = [];
-            const taken = new Set<number>();
-            for (let index = open.length - 1; index >= 0; index--) {
-                for (let fret = start; fret <= start + 4; fret++) {
-                    const midi = (open[index] ?? 0) + fret;
-                    if (pcs.has(pitchClass(midi)) && !taken.has(midi)) {
-                        taken.add(midi);
-                        spots.push({ index, fret });
-                    }
+    const minor = scale.type.id === 'natural-minor';
+    const parent = minor || major === scale.root ? {} : { shapeOf: major };
+    return CAGED_WINDOWS.map(([majorShape, offset]) => {
+        const shape = minor ? MINOR_SHAPES[majorShape] : majorShape;
+        const start = pitchClass(root + offset);
+        const spots: Spot[] = [];
+        const taken = new Set<number>();
+        for (let index = open.length - 1; index >= 0; index--) {
+            for (let fret = start; fret <= start + 4; fret++) {
+                const midi = (open[index] ?? 0) + fret;
+                if (pcs.has(pitchClass(midi)) && !taken.has(midi)) {
+                    taken.add(midi);
+                    spots.push({ index, fret });
                 }
             }
-            return [{ kind: 'caged', number: i + 1, shape, shapeOf: major }, spots] as const;
-        });
+        }
+        return [{ kind: 'caged', number: CAGED_ORDER.indexOf(shape) + 1, shape, ...parent }, spots] as const;
+    });
 }
 
 /**
@@ -187,12 +227,12 @@ function pentatonicBoxes(open: readonly number[], scale: SpelledScale): Placed[]
     const pentatonic = spellScale(scale.root, scaleType(id) ?? scale.type);
     // The minor pentatonic's root is the major pentatonic's 5th note, its 6th degree.
     const first = id === 'minor-pentatonic' ? 0 : 4;
-    const major = id === 'minor-pentatonic' ? Note.transpose(scale.root, '3m') : scale.root;
     const patterns = perString(open, pentatonic, 2);
-    return BOX_SHAPES.map((shape, i) => {
+    return BOX_SHAPES.map((majorShape, i) => {
+        const shape = id === 'minor-pentatonic' ? MINOR_SHAPES[majorShape] : majorShape;
         let spots = patterns[(first + i) % 5] ?? [];
         if (blues !== undefined) spots = [...spots, ...blueNotes(open, scale.root, blues.blue, spots)];
-        return [{ kind: 'pentatonic', number: i + 1, shape, shapeOf: major }, spots] as const;
+        return [{ kind: 'pentatonic', number: i + 1, shape }, spots] as const;
     });
 }
 

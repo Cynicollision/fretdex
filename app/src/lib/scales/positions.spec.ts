@@ -1,6 +1,6 @@
 import { scalePositions, scaleType, spellScale, type NoteName } from '@fretdex/fretkit';
 import { describe, expect, it } from 'vitest';
-import { chosenPosition, positionName } from './positions';
+import { chosenPosition, positionName, stepIndex } from './positions';
 
 const STANDARD = ['E2', 'A2', 'D3', 'G3', 'B3', 'E4'];
 const BASS = ['E1', 'A1', 'D2', 'G2'];
@@ -20,15 +20,16 @@ function names(strings: string[], root: NoteName, id: string, instrument: 'guita
 }
 
 describe('positionName', () => {
-    it('SCL-3.4 names a position by its number, shape and frets', () => {
-        expect(names(STANDARD, 'G', 'major')[0]?.names[1]).toBe('Position 2 · E shape · frets 2–5');
+    it('SCL-3.4 names a position by its shape and frets, with no number (owner, 2026-12-23)', () => {
+        expect(names(STANDARD, 'G', 'major')[0]?.names[1]).toBe('E shape · frets 2–5');
     });
 
-    it("SCL-3.4 names a mode's and a minor scale's positions by their parent major (owner, 2026-11-25)", () => {
-        expect(names(STANDARD, 'D', 'dorian')[0]?.names[2]).toBe('Position 3 · G shape of C major · frets 5–9');
+    it("SCL-3.4 names a mode's positions by its parent major, and a minor scale's by its own shapes", () => {
+        expect(names(STANDARD, 'D', 'dorian')[0]?.names[2]).toBe('G shape of C major · frets 5–9');
+        expect(names(STANDARD, 'A', 'natural-minor')[0]?.names[2]).toBe('E shape · frets 5–9');
         const boxes = names(STANDARD, 'A', 'minor-pentatonic')[0];
         expect(boxes?.kind).toBe('pentatonic');
-        expect(boxes?.names[2]).toBe('Box 1 · G shape of C major · frets 5–8');
+        expect(boxes?.names[2]).toBe('Box 1 · E shape · frets 5–8');
         expect(names(STANDARD, 'C', 'major-pentatonic')[0]?.names[2]).toBe('Box 1 · G shape · frets 5–8');
         expect(names(STANDARD, 'F', 'dorian')[0]?.names[0]).toContain('of E♭ major');
     });
@@ -66,5 +67,21 @@ describe('chosenPosition', () => {
         expect(chosenPosition(bass, { oct1: 2 })?.position).toMatchObject({ kind: 'octave', number: 2 });
         expect(chosenPosition(bass, { oct2: 1 })?.position).toMatchObject({ kind: 'two-octaves', number: 1 });
         expect(chosenPosition(bass, { oct2: 2 })).toBeUndefined();
+    });
+});
+
+describe('stepIndex', () => {
+    it('SCL-3.5 steps round from the last position to the first on guitar, and stops at either end on bass', () => {
+        const step = (strings: string[], options: { nps?: number; oct1?: number }, by: -1 | 1) => {
+            const instrument = strings === BASS ? 'bass' : 'guitar';
+            const chosen = chosenPosition(scalePositions(strings, scale('C', 'major'), instrument), options);
+            const index = chosen && stepIndex(chosen, by);
+            return index === undefined ? undefined : chosen?.group.positions[index]?.number;
+        };
+        // In C, Pattern 2 is the highest on the neck and Pattern 3 the lowest.
+        expect([1, 2, 3, 4, 5, 6, 7].map(nps => step(STANDARD, { nps }, 1))).toEqual([2, 3, 4, 5, 6, 7, 1]);
+        expect([1, 2, 3, 4, 5, 6, 7].map(nps => step(STANDARD, { nps }, -1))).toEqual([7, 1, 2, 3, 4, 5, 6]);
+        expect([step(BASS, { oct1: 1 }, -1), step(BASS, { oct1: 1 }, 1)]).toEqual([undefined, 2]);
+        expect(step(BASS, { oct1: 2 }, 1)).toBeUndefined();
     });
 });
