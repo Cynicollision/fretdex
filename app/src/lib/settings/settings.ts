@@ -14,7 +14,7 @@ import {
 } from '@fretdex/fretkit';
 import type { RecordFormat } from '#lib/storage/record.ts';
 
-/** The current key's modes: the seven modes of the major scale (CTX-1.1), major and minor first (CTX-2.6). */
+/** A key's modes: the seven modes of the major scale (CTX-1.1), major and minor first (CTX-2.6). */
 export const KEY_MODES = [
     { id: 'major', name: 'major', scale: 'major' },
     { id: 'minor', name: 'minor', scale: 'natural-minor' },
@@ -27,8 +27,8 @@ export const KEY_MODES = [
 
 export type KeyMode = (typeof KEY_MODES)[number]['id'];
 
-/** The key the user is playing in (CTX-1.1): a root without an octave, and a mode. */
-export interface CurrentKey {
+/** A key picked on a screen (CTX-1.1): a root without an octave, and a mode. */
+export interface PickedKey {
     readonly root: NoteName;
     readonly mode: KeyMode;
 }
@@ -39,7 +39,8 @@ export type Theme = 'dark' | 'light' | 'contrast';
 
 /** Every setting of CTX-1, as stored on the device (CTX-2.5). */
 export interface Settings {
-    readonly key: CurrentKey | null;
+    /** The last key picked on any screen that has a key picker, which the others open on (CTX-1.1); null until one is. */
+    readonly key: PickedKey | null;
     readonly instrument: Instrument;
     /** The tuning's pitches, lowest string first, as `fretkit` takes them. */
     readonly tuning: readonly NoteName[];
@@ -137,7 +138,7 @@ export function sameTuning(a: readonly NoteName[], b: readonly NoteName[]): bool
     return a.length === b.length && a.every((note, i) => b[i] !== undefined && noteMidi(note) === noteMidi(b[i]));
 }
 
-function readKey(value: unknown): CurrentKey | null {
+function readKey(value: unknown): PickedKey | null {
     if (typeof value !== 'object' || value === null) return null;
     const { root, mode } = value as { root?: unknown; mode?: unknown };
     const note = typeof root === 'string' ? parseNote(root) : undefined;

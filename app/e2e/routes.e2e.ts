@@ -134,7 +134,7 @@ test('APP-2.3 clears the override when the sheet changes the instrument, tuning 
     await expect(banner).toContainText('Guitar · DADGAD · this card');
 
     await banner.getByRole('button', { name: /Guitar/u }).click();
-    const sheet = page.getByRole('dialog', { name: 'Key and tuning' });
+    const sheet = page.getByRole('dialog', { name: 'Instrument and tuning' });
     await expect(sheet).toContainText("This card's link shows it for Guitar · DADGAD.");
     await sheet.getByRole('button', { name: 'Raise capo' }).click();
     await sheet.getByRole('button', { name: 'Done' }).click();

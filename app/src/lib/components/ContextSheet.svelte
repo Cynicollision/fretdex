@@ -1,5 +1,5 @@
 <!--
-    The context bar's sheet (APP-2.1): the current key, instrument, tuning and capo (CTX-1), each applied as it's
+    The context bar's sheet (APP-2.1): the instrument, tuning and capo (CTX-1), each applied as it's
     chosen so the screen behind updates in place (APP-2.2), and the master volume and mute (AUD-1.2). The rest of the
     settings are on Settings, in the menu (APP-1.1). A new custom tuning is entered here (THY-3.3, CTX-2.7).
     On a card whose URL overrides the instrument, tuning or capo, changing one of them here also clears the override,
@@ -8,7 +8,7 @@
 <script lang="ts">
     import { MAX_CAPO, TUNINGS, noteLabel, notePitchName, type Instrument, type NoteName } from '@fretdex/fretkit';
     import Choice from '#lib/components/Choice.svelte';
-    import KeyPicker from '#lib/components/KeyPicker.svelte';
+    import Sheet from '#lib/components/Sheet.svelte';
     import Stepper from '#lib/components/Stepper.svelte';
     import Switch from '#lib/components/Switch.svelte';
     import TuningEditor from '#lib/components/TuningEditor.svelte';
@@ -28,15 +28,10 @@
 
     let { open, onclose, override, onchangecontext }: Props = $props();
 
-    let dialog: HTMLDialogElement | undefined = $state();
     let editing = $state(false);
 
     $effect(() => {
-        if (!dialog) return;
-        if (open && !dialog.open) {
-            editing = false;
-            dialog.showModal();
-        } else if (!open && dialog.open) dialog.close();
+        if (open) editing = false;
     });
 
     const current = $derived(settings.current);
@@ -86,153 +81,98 @@
         }
         editing = false;
     }
-
-    // Closing by Escape, or a tap on the backdrop around the sheet. A click lands on the dialog itself for the
-    // backdrop, but also for its scrollbar or a text selection dragged out of it, so it closes only when the press
-    // started and ended outside the sheet's box.
-    let pressedOutside = false;
-
-    function outside(event: MouseEvent): boolean {
-        if (event.target !== dialog || !dialog) return false;
-        const box = dialog.getBoundingClientRect();
-        return (
-            event.clientX < box.left ||
-            event.clientX > box.right ||
-            event.clientY < box.top ||
-            event.clientY > box.bottom
-        );
-    }
-
-    function backdropClick(event: MouseEvent) {
-        if (pressedOutside && outside(event)) dialog?.close();
-        pressedOutside = false;
-    }
 </script>
 
-<dialog
-    bind:this={dialog}
-    aria-labelledby="context-sheet-title"
-    {onclose}
-    onpointerdown={(event: PointerEvent) => (pressedOutside = outside(event))}
-    onclick={backdropClick}
->
-    {#if open}
-        <div class="sheet">
-            <header>
-                <h2 id="context-sheet-title">{editing ? 'New tuning' : 'Key and tuning'}</h2>
-                {#if !editing}
-                    <button type="button" class="done" onclick={() => dialog?.close()}>Done</button>
-                {/if}
-            </header>
+<Sheet {open} {onclose} title={editing ? 'New tuning' : 'Instrument and tuning'} done={!editing}>
+    <div class="sections">
+        {#if editing}
+            <TuningEditor
+                instrument={current.instrument}
+                strings={current.tuning}
+                saved={customTunings.current}
+                accidentals={current.accidentals}
+                onsave={saveTuning}
+                oncancel={() => (editing = false)}
+            />
+        {:else}
+            {#if override}
+                <p class="override">
+                    This card's link shows it for {override}. Changing the instrument, tuning or capo here changes your
+                    setting and shows the card with it.
+                </p>
+            {/if}
 
-            {#if editing}
-                <TuningEditor
-                    instrument={current.instrument}
-                    strings={current.tuning}
-                    saved={customTunings.current}
-                    accidentals={current.accidentals}
-                    onsave={saveTuning}
-                    oncancel={() => (editing = false)}
+            <section aria-label="Instrument">
+                <Choice
+                    legend="Instrument"
+                    name="context-instrument"
+                    options={[
+                        { value: 'guitar', label: 'Guitar' },
+                        { value: 'bass', label: 'Bass' }
+                    ]}
+                    value={current.instrument}
+                    onchange={chooseInstrument}
                 />
-            {:else}
-                <section aria-labelledby="context-key">
-                    <h3 id="context-key">Key</h3>
-                    <KeyPicker />
-                </section>
+            </section>
 
-                {#if override}
-                    <p class="override">
-                        This card's link shows it for {override}. Changing the instrument, tuning or capo here changes
-                        your setting and shows the card with it.
+            <section aria-label="Tuning">
+                <fieldset>
+                    <legend>Tuning</legend>
+                    <div class="tunings">
+                        {#each tuningRows as row (row.id)}
+                            <label class:chosen={row.id === chosenTuning}>
+                                <input
+                                    type="radio"
+                                    name="context-tuning"
+                                    value={row.id}
+                                    checked={row.id === chosenTuning}
+                                    onchange={() => chooseTuning(row.strings)}
+                                />
+                                <span class="tuning-name">{row.name}</span>
+                                <span class="pitches">{pitchNames(row.strings)}</span>
+                            </label>
+                        {/each}
+                    </div>
+                </fieldset>
+                {#if saved.length < MAX_CUSTOM_TUNINGS}
+                    <button type="button" class="new" onclick={() => (editing = true)}>New tuning…</button>
+                {:else}
+                    <p class="muted">
+                        {MAX_CUSTOM_TUNINGS} tunings are saved for the {current.instrument}, the most there can be.
+                        Delete one on Settings to save another.
                     </p>
                 {/if}
+            </section>
 
-                <section aria-label="Instrument">
-                    <Choice
-                        legend="Instrument"
-                        name="context-instrument"
-                        options={[
-                            { value: 'guitar', label: 'Guitar' },
-                            { value: 'bass', label: 'Bass' }
-                        ]}
-                        value={current.instrument}
-                        onchange={chooseInstrument}
+            <section aria-label="Capo">
+                <Stepper label="Capo" min={0} max={MAX_CAPO} value={current.capo} onchange={chooseCapo} />
+            </section>
+
+            <section aria-labelledby="context-sound">
+                <h3 id="context-sound">Sound</h3>
+                <label class="volume">
+                    <span>Volume</span>
+                    <input
+                        type="range"
+                        min="0"
+                        max="100"
+                        step="5"
+                        value={current.volume}
+                        aria-valuetext="{current.volume} percent"
+                        oninput={event => void settings.update({ volume: Number(event.currentTarget.value) })}
                     />
-                </section>
-
-                <section aria-label="Tuning">
-                    <fieldset>
-                        <legend>Tuning</legend>
-                        <div class="tunings">
-                            {#each tuningRows as row (row.id)}
-                                <label class:chosen={row.id === chosenTuning}>
-                                    <input
-                                        type="radio"
-                                        name="context-tuning"
-                                        value={row.id}
-                                        checked={row.id === chosenTuning}
-                                        onchange={() => chooseTuning(row.strings)}
-                                    />
-                                    <span class="tuning-name">{row.name}</span>
-                                    <span class="pitches">{pitchNames(row.strings)}</span>
-                                </label>
-                            {/each}
-                        </div>
-                    </fieldset>
-                    {#if saved.length < MAX_CUSTOM_TUNINGS}
-                        <button type="button" class="new" onclick={() => (editing = true)}>New tuning…</button>
-                    {:else}
-                        <p class="muted">
-                            {MAX_CUSTOM_TUNINGS} tunings are saved for the {current.instrument}, the most there can be.
-                            Delete one on Settings to save another.
-                        </p>
-                    {/if}
-                </section>
-
-                <section aria-label="Capo">
-                    <Stepper label="Capo" min={0} max={MAX_CAPO} value={current.capo} onchange={chooseCapo} />
-                </section>
-
-                <section aria-labelledby="context-sound">
-                    <h3 id="context-sound">Sound</h3>
-                    <label class="volume">
-                        <span>Volume</span>
-                        <input
-                            type="range"
-                            min="0"
-                            max="100"
-                            step="5"
-                            value={current.volume}
-                            aria-valuetext="{current.volume} percent"
-                            oninput={event => void settings.update({ volume: Number(event.currentTarget.value) })}
-                        />
-                    </label>
-                    <Switch
-                        label="Mute"
-                        checked={current.muted}
-                        onchange={(muted: boolean) => void settings.update({ muted })}
-                    />
-                </section>
-            {/if}
-        </div>
-    {/if}
-</dialog>
+                </label>
+                <Switch
+                    label="Mute"
+                    checked={current.muted}
+                    onchange={(muted: boolean) => void settings.update({ muted })}
+                />
+            </section>
+        {/if}
+    </div>
+</Sheet>
 
 <style>
-    dialog {
-        width: 100%;
-        max-width: 40rem;
-        max-height: 92dvh;
-        margin: auto auto 0;
-        padding: 0;
-        border: 1px solid var(--line);
-        border-bottom: 0;
-        border-radius: var(--radius) var(--radius) 0 0;
-        background: var(--surface);
-        color: var(--text);
-        box-sizing: border-box;
-    }
-
     .volume {
         display: grid;
         grid-template-columns: auto 1fr;
@@ -254,22 +194,10 @@
         color: var(--muted);
     }
 
-    dialog::backdrop {
-        background: var(--backdrop);
-    }
-
-    .sheet {
+    .sections {
         display: grid;
         gap: 28px;
-        padding: 16px max(16px, env(safe-area-inset-right, 0px)) max(24px, env(safe-area-inset-bottom, 0px))
-            max(16px, env(safe-area-inset-left, 0px));
-    }
-
-    header {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 16px;
+        min-width: 0;
     }
 
     section {
@@ -356,13 +284,6 @@
         font: inherit;
         font-size: var(--text-m);
         cursor: pointer;
-    }
-
-    .done {
-        background: var(--accent);
-        border-color: var(--accent);
-        color: var(--accent-ink);
-        font-weight: 600;
     }
 
     .new {

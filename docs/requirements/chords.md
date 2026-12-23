@@ -10,7 +10,7 @@ Screens: **Chords** (`/chords`) and the chord card (`/chords/[root]/[quality]`, 
 |---|---|---|
 | CHD-1.1 | The list shall offer a root picker (THY-2.2) and about 32 chord qualities, grouped as **Triads** (`major m dim aug`), **Sixths and sevenths** (`6 m6 7 maj7 m7 m(maj7) m7b5 dim7 7sus4`), **Extended** (`9 maj9 m9 11 m11 13 maj13 m13`), **Suspended and added** (`sus2 sus4 add9 madd9 6/9`) and **Altered** (`7b9 7#9 7b5 7#5 7#11 7b13 7alt`). | Planned |
 | CHD-1.2 | Pinned chords shall be listed first (PIN-3). | Planned |
-| CHD-1.3 | With a current key, the list can be filtered to that key's diatonic triads and sevenths (KEY-2), shown with their roman numerals. | Planned |
+| CHD-1.3 | The list can be filtered to a key's diatonic triads and sevenths (KEY-2), shown with their roman numerals, the key being the URL's and picked on screen (CTX-2.3). | Planned |
 
 ## CHD-2 The chord card explains the chord
 
@@ -18,9 +18,9 @@ Screens: **Chords** (`/chords`) and the chord card (`/chords/[root]/[quality]`, 
 |---|---|---|
 | CHD-2.1 | The card shall show the chord's name with its common alternative symbols (`Am7b5`, `Aø7`), its notes spelled (THY-1.2), its intervals from the root, and its formula (`1 b3 b5 b7`). | Planned |
 | CHD-2.2 | The card shall show the chord on a small keyboard (DIAG-3). | Planned |
-| CHD-2.3 | Where the chord is diatonic to the current key, the card shall show its roman numeral there (`ii` in G major). | Planned |
+| CHD-2.3 | Where the card's URL has a key (`key`) and the chord is diatonic to it, the card shall show its roman numeral there (`ii` in G major). | Planned |
 | CHD-2.4 | For a triad, the card shall link to the same triad in Triads (TRI). | Planned |
-| CHD-2.5 | The card shall show the chord's tones across the fret range on the current tuning (DIAG-1), with the current key's scale behind them, its other notes dimmed, when there's a key (DIAG-1.7). This takes the place of the arpeggio card (ARP, retired). | Planned |
+| CHD-2.5 | The card shall show the chord's tones across the fret range on the current tuning (DIAG-1), with the scale of the URL's key behind them, its other notes dimmed, when it has one (DIAG-1.7). This takes the place of the arpeggio card (ARP, retired). | Planned |
 
 ## CHD-3 The user can browse a chord's voicings (guitar)
 

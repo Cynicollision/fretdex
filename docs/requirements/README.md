@@ -11,7 +11,7 @@ A domain may end with **Open questions**, each with a **default**: what gets bui
 | Prefix | Domain | File |
 |---|---|---|
 | `APP` | App shell: navigation, the context bar, URLs as state, installing and offline, themes, phone and stand use, accessibility | [app.md](app.md) |
-| `CTX` | Global context and settings: current key, instrument, tuning, handedness, labels, accidentals, fret range | [context.md](context.md) |
+| `CTX` | Global context and settings: instrument, tuning, handedness, labels, accidentals, fret range | [context.md](context.md) |
 | `THY` | Theory correctness: spelling, enharmonics, the tuning model, what every module can rely on | [theory.md](theory.md) |
 | `DIAG` | Diagrams: fretboard, chord box, keyboard, circle, staff, and how they label, mirror and respond to taps | [diagrams.md](diagrams.md) |
 | `CHD` | Chords: list, detail card, voicings, inversions | [chords.md](chords.md) |
@@ -67,7 +67,7 @@ Each domain file has an introduction, then one table per requirement, then up to
 | Capo | A clamp across the strings at a fret. Chords are named by the shape played, with what they sound beside them (CTX-3). |
 | Card | The detail view of one thing (a chord, a scale in a key, a progression). Every card has its own URL and can be pinned. |
 | List | A module's index of cards, filterable, with pinned items first. |
-| Context | The global current key, instrument, tuning, capo and display settings (CTX). |
+| Context | The global instrument, tuning, capo and display settings (CTX). |
 | Root | The note a chord, scale or mode is built on. |
 | Quality | A chord's type: `m`, `7`, `maj7`, `m7b5` and so on. |
 | Tuning | The ordered list of open-string pitches, lowest string first (THY-3). |

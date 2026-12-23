@@ -1,5 +1,5 @@
 <!--
-    Modes (MODE-1): the overview of the current key's parent major, or C (MODE-1.10); `/modes/[root]` is the same for
+    Modes (MODE-1): the overview of the last key picked, or C (MODE-1.10); `/modes/[root]` is the same for
     the major key in its path.
 -->
 <script lang="ts">

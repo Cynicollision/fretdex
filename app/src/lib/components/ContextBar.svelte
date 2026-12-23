@@ -1,16 +1,13 @@
 <!--
     The context bar at the top of every screen (APP-1.4, APP-2.1): ☰ and the app's name, its title on every screen and
-    the button that opens the menu (APP-1.1), then the current key, the
-    instrument, the tuning's name and the capo when one is set (CTX-3.1). On a card it leaves out the key, which never
-    changes what a card shows (CTX-2.8), so it can't be read as the card's name (owner, 2026-11-25). A tap on those
-    opens the sheet that changes them. On a card whose URL overrides the
+    the button that opens the menu (APP-1.1), then the instrument, the tuning's name and the capo when one is set
+    (CTX-3.1). A tap on those opens the sheet that changes them. On a card whose URL overrides the
     instrument, tuning or capo (APP-3.3), it shows what the card shows, marked as the card's, with a button that
     clears the override (APP-2.3).
 -->
 <script lang="ts">
     import ContextSheet from '#lib/components/ContextSheet.svelte';
     import MenuSheet from '#lib/components/MenuSheet.svelte';
-    import { keyName } from '#lib/settings/key.ts';
     import { settings } from '#lib/settings/store.svelte.ts';
     import { tuningName } from '#lib/settings/tunings.ts';
     import { customTunings } from '#lib/settings/tunings.svelte.ts';
@@ -21,11 +18,9 @@
         override?: ContextOverride;
         /** Clears the override from the URL. */
         onclear?: () => void;
-        /** On a card, which the key doesn't change, the key is left out. */
-        card?: boolean;
     }
 
-    let { override = {}, onclear, card = false }: Props = $props();
+    let { override = {}, onclear }: Props = $props();
 
     let open = $state(false);
     let menuOpen = $state(false);
@@ -64,13 +59,11 @@
             type="button"
             class="context"
             class:pending={!loaded}
-            class:card
             disabled={!loaded}
             aria-haspopup="dialog"
             aria-expanded={open}
             onclick={() => (open = true)}
         >
-            {#if !card}<span class="key">{keyName(current.key)}</span>{/if}
             <span class="details">
                 {details.join(' · ')}
                 {#if loaded && overridden}<span class="card-only">· this card</span>{/if}
@@ -148,7 +141,7 @@
         min-width: min-content;
         display: grid;
         grid-template-columns: 1fr auto;
-        grid-template-areas: 'key change' 'details change';
+        grid-template-areas: 'details change';
         align-items: center;
         column-gap: 8px;
         min-height: 56px;
@@ -161,29 +154,13 @@
         cursor: pointer;
     }
 
-    .context.card {
-        grid-template-areas: 'details change';
-    }
-
-    .context.card .details {
-        color: var(--text);
-        font-size: var(--text-m);
-    }
-
     .context.pending > * {
         visibility: hidden;
     }
 
-    .key {
-        grid-area: key;
-        font-size: var(--text-m);
-        font-weight: 700;
-        color: var(--accent);
-    }
-
     .details {
         grid-area: details;
-        color: var(--muted);
+        font-size: var(--text-m);
     }
 
     .card-only {

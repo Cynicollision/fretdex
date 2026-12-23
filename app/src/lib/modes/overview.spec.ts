@@ -104,7 +104,7 @@ describe('characteristicLine', () => {
 });
 
 describe('the key', () => {
-    it("MODE-1.10 opens on the current key's parent major, or C", () => {
+    it('MODE-1.10 opens on the last key picked, or its parent major, or C', () => {
         expect(overviewKey(null, 'auto')).toBe('C');
         expect(overviewKey({ root: 'D', mode: 'dorian' }, 'auto')).toBe('C');
         expect(overviewKey({ root: 'A', mode: 'minor' }, 'auto')).toBe('C');
