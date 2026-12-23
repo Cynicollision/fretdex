@@ -54,17 +54,24 @@ test('THY-2.5 and SCL-2.6 explain roots that need double sharps or flats', async
 });
 
 test('SCL-3 and SCL-4 choose a position, step through them, and keep the choice in the URL', async ({ page }) => {
-    await page.goto('/scales/G/major?pos=2');
+    await page.goto('/scales/G/major');
+    await page.getByText('CAGED', { exact: true }).click();
+    await expect.poll(() => where(page)).toBe('/scales/G/major?pos=4');
     const name = page.getByRole('group', { name: 'Position', exact: true });
-    await expect(name).toContainText('Position 2 · E shape');
+    await expect(name).toContainText('E shape');
     await page.getByRole('button', { name: 'Next ›' }).click();
-    await expect.poll(() => where(page)).toBe('/scales/G/major?pos=3');
-    await expect(name).toContainText('Position 3 · D shape');
+    await expect.poll(() => where(page)).toBe('/scales/G/major?pos=5');
+    await expect(name).toContainText('D shape');
     // Upright, the neck shows the position's frets alone (DIAG-1.10).
     await expect(page.locator('.fretboard svg[data-frets]')).toHaveAttribute('data-frets', '4-8');
 
     await page.getByText('3 per string', { exact: true }).click();
-    await expect.poll(() => where(page)).toBe('/scales/G/major?nps=6');
+    await expect.poll(() => where(page)).toBe('/scales/G/major?nps=1');
+    // Next goes round from the highest pattern to the lowest: G's Pattern 5 to Pattern 6.
+    for (const pattern of [2, 3, 4, 5, 6]) {
+        await page.getByRole('button', { name: 'Next ›' }).click();
+        await expect.poll(() => where(page)).toBe(`/scales/G/major?nps=${String(pattern)}`);
+    }
     await page.getByText('Full neck', { exact: true }).click();
     await expect.poll(() => where(page)).toBe('/scales/G/major');
 

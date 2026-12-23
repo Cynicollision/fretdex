@@ -37,7 +37,8 @@
         POSITION_OPTION,
         chosenPosition,
         positionName,
-        positionTitle
+        positionTitle,
+        stepIndex
     } from '#lib/scales/positions.ts';
     import { runNotes, runTrack, type RunNote } from '#lib/scales/run.ts';
     import { rootButtons } from '#lib/settings/key.ts';
@@ -87,7 +88,8 @@
         { value: 'neck', label: 'Full neck' },
         ...groups.map(group => ({ value: group.kind, label: KIND_LABELS[group.kind] }))
     ]);
-    function showPosition(kind: PositionKind | 'neck', index = 0) {
+    /** Shows a position of a kind, or the one the kind opens on. */
+    function showPosition(kind: PositionKind | 'neck', index?: number) {
         // One option at most: setting this one clears the others (`withViewOption`).
         if (kind === 'neck') {
             for (const name of POSITION_OPTIONS) {
@@ -96,9 +98,13 @@
             }
             return;
         }
-        const position = groups.find(group => group.kind === kind)?.positions[index];
+        const group = groups.find(candidate => candidate.kind === kind);
+        const position = group?.positions[index ?? group.opensOn];
         if (position) void setViewOption(page.url, card.kind, settings.current, POSITION_OPTION[kind], position.number);
     }
+
+    const previous = $derived(chosen ? stepIndex(chosen, -1) : undefined);
+    const next = $derived(chosen ? stepIndex(chosen, 1) : undefined);
 
     const diagramTitle = $derived(
         `${title} on ${instrumentText}, ${tuningText} tuning${chosenName ? `, ${chosenName}` : ''}`
@@ -283,8 +289,8 @@
                 <div class="steps" role="group" aria-label="Position">
                     <button
                         type="button"
-                        disabled={chosen.index === 0}
-                        onclick={() => showPosition(chosen.group.kind, chosen.index - 1)}
+                        disabled={previous === undefined}
+                        onclick={() => showPosition(chosen.group.kind, previous)}
                     >
                         ‹ Previous
                     </button>
@@ -292,8 +298,8 @@
                     <span class="name" aria-live="polite">{positionTitle(chosen.position, set, view.tuning)}</span>
                     <button
                         type="button"
-                        disabled={chosen.index === chosen.group.positions.length - 1}
-                        onclick={() => showPosition(chosen.group.kind, chosen.index + 1)}
+                        disabled={next === undefined}
+                        onclick={() => showPosition(chosen.group.kind, next)}
                     >
                         Next ›
                     </button>

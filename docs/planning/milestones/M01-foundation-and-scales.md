@@ -1,6 +1,6 @@
 # M01 — Foundation and scales
 
-Status: in progress. Release: v0.1.0.
+Status: released 2026-12-23 as v0.1.0.
 
 # Plan
 
@@ -8,7 +8,7 @@ Status: in progress. Release: v0.1.0.
 
 Can Fretdex be the owner's scale and mode reference on their phone, installed from `fretdex.seannormoyle.net`, on a music stand, offline?
 
-"Yes" means: for at least a week that includes a rehearsal or practice session, the owner looked up scales and modes in Fretdex rather than working them out from memory or a reference book; every card they opened was right (no wrong note, spelling or position found); any card was a few taps from the home board, through a pin or the menu; and it worked with the phone in airplane mode. Anything they still had to work out or look up elsewhere, within this milestone's scope, is listed in the Outcome. "Not yet" is an answer too, if the Outcome says what was missing.
+"Yes" means (reworded 2026-12-23, decision 16): the owner has used Fretdex on their own phone in their own playing, as far as scales and modes alone allow; every card they opened was right (no wrong note, spelling or position found); any card was a few taps from the home board, through a pin or the menu; and it worked with the phone in airplane mode. Anything they had to look up elsewhere, within this milestone's scope, is listed in the Outcome. "Not yet" is an answer too, if the Outcome says what was missing.
 
 ## Scope
 
@@ -45,6 +45,8 @@ From the concept brief (2026-11-23) and the planning session of 2026-11-24; each
 13. **No drone** (owner, 2026-11-25, starting T8). AUD-6 and the mode card's drone (MODE-2.3) are retired, so T8 builds no drone, and nothing but the metronome (M04) plays under other sounds.
 14. **Modes is an overview, not a card** (owner, 2026-11-25, before T9). A mode card was the scale card with a few more sections, and the Modes list repeated the Scales list's Modes group. So a mode's card is its scale card (`/scales/D/dorian`), which gains the parent scale, characteristic note, brightness row and diatonic chords (SCL-5), and the card has no Compare. Modes becomes what no card shows: the seven modes on one root side by side in brightness order, the note that changes from each to the next marked, one selected on the neck under them, and two compared there (MODE-1, MODE-2). `/modes/[root]/[mode]` is gone, unreleased. T10 changed the overview again (owner, 2026-11-26): the seven modes of one major key in degree order, each in one position, with no selection or comparison (see its note).
 15. **Design over pin compatibility, and the owner's feedback after T12b** (owner, 2026-11-27, from trying the app through T12b). Until version 1 at least, a design change may change what an existing pin opens, as renumbering bass boxes does, and pins aren't migrated for it; stored records stay versioned, so nothing is lost. "Two taps from the home board" (APP-1.2) is a guideline, traded for a better layout where they conflict. From the same feedback: the context bar's Home becomes a ☰ menu, and Home shows the modules only while nothing is pinned (T13a); upright stretches step a fret at a time and bass boxes are split by size (T13b); recents move to M03 and show in search before anything is typed rather than on Home (PIN-4.2, SRCH-1.9), so T12c is backup and shortcuts; collapsible groups are parked and starter packs are an idea, in the backlog. A cap on how many pins Home shows, with a See all, was turned down: it hides the newest pins and splits the board for dragging.
+16. **No timed trial** (owner, 2026-12-23, closing M01). A milestone closes once the owner has tried what it built on their phone, not after a set time or a rehearsal: a week of real use can't be asked of an app that only has scales. The app is judged as a whole when M03 completes it.
+17. **Positions start at the root, and CAGED is named, not numbered** (owner, 2026-12-23, from the spot checks and a CAGED chart). Numbering up the neck gave the same shape a different number in each key, and opened 3 per string on whichever pattern was lowest. Minor scales take their own shapes' names, in place of their relative major's (T9's choice of 2026-11-25), matching the chord under the hand and the barre chords M02 names; modes keep their parent major's.
 
 ## How to work on a task
 
@@ -93,7 +95,7 @@ From the concept brief (2026-11-23) and the planning session of 2026-11-24; each
     - *Changed while doing it:* The owner chose (2026-11-26) to start a drag by holding a tile or a group's heading, and to make a group from a pin's menu (**New group…** beside its Group choice) rather than from a button on the board. The `pins` record is version 2: its data has `groups` beside `pins`, each pin may name its group, and the pins are kept in the board's order, so move up and down, which stays within a pin's group, and dragging are both a place in a section (`placePin`). Group names are unique ignoring case, ready for PIN-5.2's import to match them. Dragging is written by hand with pointer events, no library: a first version that opened a slot where the pin would land moved the sections below it away from the finger, so what's dragged now stays in place and a bar in the gap marks where it lands. A group emptied by dragging stays, saying so; while a pin is dragged and nothing is ungrouped, an Ungrouped area shows below the groups to drop it in, so nothing above it moves. **T12c must export the `pins` record's groups with the pins, and PIN-5.2's Add to what's here must match groups by name (`groupNamed`).**
   - [x] **T12c — Backup.** PIN-5. Ticks T12.
     - *Changed while doing it:* The owner retired Android shortcuts (APP-4.4, 2026-11-27): shortcuts to the first three pins can't follow the board, as a web app's shortcuts are fixed in its manifest and Android only picks up a changed manifest when Chrome rebuilds the installed app, on its own schedule; iOS has none, and the owner doesn't use them. Backup is a section of Settings (`routes/settings/Backup.svelte`). The file holds each record as it's stored, its version beside its data (`backup/backup.ts`), so an import goes through the same migrations and checks as loading from the device; a file a newer version wrote is refused, as importing it would lose what this one doesn't know (a record this version doesn't keep counts), and so is one with a record missing or damaged, which Replace everything would otherwise turn into defaults. The file is `fretdex-YYYY-MM-DD.json`. Import shows what the file holds ("3 pins, 2 groups, 1 saved tuning and settings") and offers **Add to what's here** and **Replace everything**; adding gives what it adds new ids, and a saved tuning is skipped where it couldn't be saved here (`cannotSave`: its name or pitches already in the list) or past an instrument's ten. Hidden voicings join the file when M02 stores them.
-- [ ] **T13 — Polish, trial and release.** APP-6.4, APP-6.5 and APP-7 checked across the app; the trial (the Question); fixes it leads to. *Done when:* the definition of done holds. Split in three from the owner's feedback after T12b (decision 15, owner, 2026-11-27), and the third in two before its first PR (T13c, T13d):
+- [x] **T13 — Polish, trial and release.** APP-6.4, APP-6.5 and APP-7 checked across the app; the trial (the Question); fixes it leads to. *Done when:* the definition of done holds. Split in three from the owner's feedback after T12b (decision 15, owner, 2026-11-27), and the third in two before its first PR (T13c, T13d):
   - [x] **T13a — The menu.** APP-1.1 and APP-1.4: ☰ at the start of the context bar, in place of Home, opens a sheet of Home, the modules and tools, and Settings, which leaves the context sheet; the context sheet keeps the key, instrument, tuning and capo. Home shows the module grid only while nothing is pinned, its empty state pointing at it; with pins, Home is the board alone.
     - *Changed while doing it:* The owner chose (2026-11-27) the menu as rows rather than Home's tiles: Home, then Modules and Tools in their fixed order with those not built yet dimmed in their places, so nothing moves as they arrive, then Settings (`MenuSheet.svelte`). It marks the screen open, or on a card the module it's in, closes when a row is followed, and closes by ✕ rather than Done, as nothing in it is chosen. After trying it (owner, 2026-11-27), the button is ☰ with the app's name beside it, **☰ Fretdex**, which is the app's title on every screen and a much wider tap target than the Home icon was, so Home's visible "Fretdex" heading is gone (kept for screen readers). The name stacked on two lines, FRET over DEX, was tried and saved too little width to matter; a card whose link overrides the tuning still wraps the bar's details onto more lines on a phone. The context sheet keeps the master volume and mute (AUD-1.2) beside the key, instrument, tuning and capo; only Settings left it. Home's empty state says the modules move to ☰ once something is pinned, and Home shows neither board nor modules until the pins have loaded, so the grid never flashes in and out. The owner also reworded the vision's second goal and APP-1.2 (2026-11-27): "two taps" was never a hard rule; simple, obvious navigation, which takes few taps, is the aim, not a count of them.
   - [x] **T13b — Stepping the neck, and bass boxes by size.** DIAG-1.10, SCL-3.5 and SCL-4.1. Upright, Lower and Higher move the stretch one fret, a tap on the strip centres the stretch on the fret tapped, and dragging along the strip slides it, so the neck can be explored a fret at a time (`stretches`, `NeckStrip.svelte`). On bass, the Positions row offers **1 octave** and **2 octaves** in place of **Boxes**, each numbered and stepped up the neck from the lowest that fits, as CAGED positions are, so Next always goes up the neck; a four-string bass has one two-octave box. CAGED and 3 per string are unchanged. `box` numbers change meaning, and pins aren't migrated (decision 15). Touches `fretkit`'s bass boxes and their golden tests.
@@ -107,30 +109,48 @@ From the concept brief (2026-11-23) and the planning session of 2026-11-24; each
       - Cross-links dropped the view's instrument, tuning and capo, except the Modes overview's rows; every link from a card or list to another card now keeps them (`cardLink` in `app/src/lib/url/href.ts`, APP-1.5).
       - CTX-2.9's **Show in E minor** waits for the backlog's question on a global current key, as PIN-1.5 does (owner, 2026-11-27). The owner's report of screens briefly drawing C before their settings load is in the backlog's Inbox.
       - **T13d must check on the phone: AUD-1.4's silent switch, the voices (AUD-7.1), a card on a fresh load from Pages, offline in airplane mode, and a touch drag on the neck strip (T13b); and mark APP-8.1 once the trial has run on the phone.**
-  - [ ] **T13d — Trial and release.** The rest of T13: the trial (the Question), the fixes it leads to, the phone checks T13c lists, the licence notices of the libraries that ship minified in the build (Svelte, SvelteKit, Tonal.js), which MIT asks to travel with the code, such as a credits section on About built from `CREDITS.md` (from the backlog, owner, 2026-11-28), and the release. Ticks T13.
-    - *Changed while doing it:* The owner's first notes from the installed app on a Pixel 10 (2026-11-28), fixed without adding anything to the screen for a run that goes past what's shown: a run plays its top note twice, 8 up and 8 down (AUD-3.1); upright, the neck's stretch follows the playing note, as a 3-per-string pattern or a two-octave bass box is wider than a stretch and its run played off screen; and a note off the keyboard's two octaves lights no key, where it was lit an octave down (AUD-3.2). The Highlight row puts **Clear** at the end of its label's line, the degrees below (SCL-2.3), and the Modes overview's step strip lights its steps in the note colour rather than the accent (MODE-1.14). The owner judged the synthesized voices good enough (AUD-7.1, 2026-11-28), so Sampled instruments left the backlog's Parked; T8's *Done when* holds.
+  - [x] **T13d — Trial and release.** The rest of T13: the trial (the Question), the fixes it leads to, the phone checks T13c lists, the licence notices of the libraries that ship minified in the build (Svelte, SvelteKit, Tonal.js), which MIT asks to travel with the code, such as a credits section on About built from `CREDITS.md` (from the backlog, owner, 2026-11-28), and the release. Ticks T13.
+    - *Changed while doing it:* The owner's first notes from the installed app on a Pixel 10 (2026-11-28), fixed without adding anything to the screen for a run that goes past what's shown: a run plays its top note twice, 8 up and 8 down (AUD-3.1); upright, the neck's stretch follows the playing note, as a 3-per-string pattern or a two-octave bass box is wider than a stretch and its run played off screen; and a note off the keyboard's two octaves lights no key, where it was lit an octave down (AUD-3.2). The Highlight row puts **Clear** at the end of its label's line, the degrees below (SCL-2.3), and the Modes overview's step strip lights its steps in the note colour rather than the accent (MODE-1.14). The owner judged the synthesized voices good enough (AUD-7.1, 2026-11-28), so Sampled instruments left the backlog's Parked; T8's *Done when* holds. From the trial (owner, 2026-12-23): a tap on the neck or its strip no longer flashes the browser's tap highlight over the whole of it (`Fretboard.svelte`, `NeckStrip.svelte`); buttons and links keep theirs. A change is committed to IndexedDB in the same moment as the tap (`idbStore`), as leaving the page within a few milliseconds of pinning could lose the pin; the Android smoke tests found it on a fast Mac. The phone checks on a Pixel 10: airplane mode and dragging along the strip work. A card opens on a fresh load from GitHub Pages (checked in a desktop browser). The owner has no iPhone to check, so AUD-1.4's silent switch and APP-8.1's iPhone half are in the backlog's Parked. From the spot checks, positions open at the root, step round the neck, and are named by shape (decision 17); no position's frets changed, and an existing CAGED pin may open another shape.
 
 ## Definition of done
 
-- [ ] Every sub-requirement in scope is `Implemented`, or `Retired` or moved to a later milestone or the backlog, with the reason in its row and in Changes to the plan.
-- [ ] `fretkit`'s golden tests cover every key's scale and every mode on all 12 roots, checked once (T4).
-- [ ] Every card of this milestone loads and plays with the phone in airplane mode after install.
-- [ ] Every card is a few taps from the home board (APP-1.2), and every view's URL reopens it as it was (APP-3.1).
-- [ ] Playwright smoke tests pass on a phone viewport for one card per module, pinning and offline.
-- [ ] The trial (the Question) ran for at least a week including a rehearsal or practice session, and its findings are in the Outcome.
-- [ ] `02-architecture.md`, `03-conventions.md`, `04-development.md`, `05-testing.md` and `06-deployment.md` describe the app as built.
-- [ ] v0.1.0 is tagged and deployed; the Outcome is filled in; the roadmap says released, and M02's file is written.
+- [x] Every sub-requirement in scope is `Implemented`, or `Retired` or moved to a later milestone or the backlog, with the reason in its row and in Changes to the plan.
+- [x] `fretkit`'s golden tests cover every key's scale and every mode on all 12 roots, checked once (T4).
+- [x] Every card of this milestone loads and plays with the phone in airplane mode after install.
+- [x] Every card is a few taps from the home board (APP-1.2), and every view's URL reopens it as it was (APP-3.1).
+- [x] Playwright smoke tests pass on a phone viewport for one card per module, pinning and offline.
+- [x] The owner has tried it on their phone (the Question, decision 16), and what they found is in the Outcome.
+- [x] `02-architecture.md`, `03-conventions.md`, `04-development.md`, `05-testing.md` and `06-deployment.md` describe the app as built.
+- [x] v0.1.0 is tagged and deployed; the Outcome is filled in; the roadmap says released, and M02's file is written.
 
 # Outcome
 
-*(Filled in when the milestone closes.)*
+Closed 2026-12-23.
 
 ## Answer
 
+Yes, as far as scales and modes alone can answer it. The owner used Fretdex on a Pixel 10, installed from `fretdex.seannormoyle.net`, and reported no wrong note, spelling or position, and nothing missing within this milestone's scope. It works in airplane mode. Whether it's the reference they reach for waits for the rest of the app (decision 16). It hasn't been tried on an iPhone.
+
+The owner's spot checks: F major throughout, for general correctness; the natural, harmonic and melodic minor scales; the Modes overview against Wikipedia's "Modern diatonic modes"; and the notes and labels on the fretboard and keyboard. All were right. How positions were numbered was confusing, and was changed (decision 17).
+
 ## What was built
+
+The app shell, installing and offline; the theory core and its golden tables; settings, tunings and the capo; the fretboard and keyboard; scale cards with their positions and runs; the Modes overview; synthesized audio; pins, the home board and backup; and About with the credits.
 
 ## What we learned
 
+- A trial needs enough of the app to be worth using. Feedback after each few tasks found more than a set week would have (decisions 12 to 15, T13d).
+- Some things only show on a real phone, such as the tap highlight over the whole neck, and some only on a faster machine, such as the pin lost by leaving the page at once.
+
 ## Changes to the plan
 
+- INT, ARP and the drone were retired (decisions 12 and 13), and Android shortcuts (APP-4.4, T12c).
+- Modes became an overview, and a mode's card its scale card (decision 14).
+- Recents moved to M03, with search (decision 15).
+- The week's trial was dropped (decision 16), and positions were renamed and open at the root (decision 17).
+- Not fully `Implemented`, with what's left in each domain's Known gaps or in the plan that takes it on: what waits for chords and the key's move out of the context bar (THY-1.2, CTX-2 and CTX-3, SCL-5.3, DIAG-5.1, PIN-5.1, PIN-6.1) is M02's; search, recents and the click (APP-1.1, APP-1.4, PIN-4, AUD-1.5) are M03's; the metronome's tempo and the microphone (AUD-1.6, APP-4.6) are M04's; APP-3.1 and APP-6.4 grow with each module; and the iPhone and desktop browser checks (AUD-1.4, APP-8.1, APP-8.2) are in the backlog's Parked.
+
 ## Follow-ups
+
+- [M02 Chords and triads](M02-chords-and-triads.md) is next.
+- The iPhone and desktop browser checks, in the [backlog](../backlog.md)'s Parked.

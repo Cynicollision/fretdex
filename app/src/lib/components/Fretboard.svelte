@@ -389,6 +389,8 @@
 
     .tappable {
         cursor: pointer;
+        /* A tap answers with its sound and its note; the browser's flash would cover the whole neck. */
+        -webkit-tap-highlight-color: transparent;
     }
 
     .neck {

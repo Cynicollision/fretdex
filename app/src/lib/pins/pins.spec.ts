@@ -254,7 +254,7 @@ describe("a pin's tile", () => {
     it('PIN-2.2 draws a pinned position on its frets, with only its notes', () => {
         const tile = pinTile('/scales/G/major?pos=2', DEFAULT_SETTINGS, NO_CUSTOM_TUNINGS);
 
-        expect(tile.detail).toMatch(/^Position 2 · /u);
+        expect(tile.detail).toBe('A shape');
         expect(tile.context).toBeUndefined();
         const diagram = tile.diagram;
         if (!diagram) throw new Error('No diagram');

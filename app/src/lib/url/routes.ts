@@ -149,7 +149,7 @@ export function pageTitle(name: string): string {
 
 /** How a card is shown, from its URL's query (APP-3.1). Absent options take their defaults. */
 export interface ViewOptions {
-    /** A CAGED position or pentatonic box, 1–5 (SCL-3.1, SCL-3.3). */
+    /** A CAGED position, 1–5 for the C, A, G, E and D shapes, or a pentatonic box, 1–5 (SCL-3.1, SCL-3.3). */
     readonly pos?: number;
     /** A 3-notes-per-string pattern, 1–7, by the degree it starts on (SCL-3.2); never with `pos`. */
     readonly nps?: number;

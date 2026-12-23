@@ -61,19 +61,19 @@ const autoRoots = (id: string) => {
 };
 
 describe('scalePositions', () => {
-    it('SCL-3.1 gives the major scale five CAGED positions, numbered up the neck', () => {
+    it('SCL-3.1 gives the major scale five CAGED positions, in the order C A G E D up the neck', () => {
         const positions = group(standard, 'G', 'major', 'caged');
         expect(positions.map(p => `${String(p.number)} ${p.shape ?? ''} ${String(p.from)}-${String(p.to)}`)).toEqual([
-            '1 G 0-4',
-            '2 E 2-5',
-            '3 D 4-8',
-            '4 C 7-10',
-            '5 A 9-13'
+            '3 G 0-4',
+            '4 E 2-5',
+            '5 D 4-8',
+            '1 C 7-10',
+            '2 A 9-13'
         ]);
         // The open G major scale, its B on the open B string rather than the G string's 4th fret.
         expect(frets(positions[0])).toBe('0 2 3 | 0 2 3 | 0 2 4 | 0 2 | 0 1 3 | 0 2 3');
         expect(frets(positions[1])).toBe('2 3 5 | 2 3 5 | 2 4 5 | 2 4 5 | 3 5 | 2 3 5');
-        expect(positions.every(p => p.shapeOf === 'G')).toBe(true);
+        expect(positions.every(p => p.shapeOf === undefined)).toBe(true);
     });
 
     it('SCL-3.1 plays every note of the scale once in each CAGED position, in five frets, on every root', () => {
@@ -96,10 +96,45 @@ describe('scalePositions', () => {
         expect(dorian.map(p => `${p.shape ?? ''} of ${p.shapeOf ?? ''}`)).toEqual(
             major.map(p => `${p.shape ?? ''} of C`)
         );
-        // Natural minor is Aeolian: A minor takes C major's.
-        expect(group(standard, 'A', 'natural-minor', 'caged').map(p => frets(p))).toEqual(major.map(p => frets(p)));
         // Only the root differs.
         expect(dorian[0]?.cells.filter(cell => cell.degree === 1).map(cell => cell.note)).toEqual(['D4', 'D3']);
+    });
+
+    it("SCL-3.1 names natural minor's positions by its own shapes (owner, 2026-12-23)", () => {
+        const minor = group(standard, 'A', 'natural-minor', 'caged');
+        // The relative major's frets.
+        expect(minor.map(p => frets(p))).toEqual(group(standard, 'C', 'major', 'caged').map(p => frets(p)));
+        expect(minor.map(p => `${String(p.number)} ${p.shape ?? ''}`)).toEqual(['2 A', '3 G', '4 E', '5 D', '1 C']);
+        expect(minor.every(p => p.shapeOf === undefined)).toBe(true);
+        // Each holds its open minor chord moved up: Em's shape at the 5th fret, Am's open, Dm's at the 7th.
+        const chords = { E: '5 | 7 | 7 | 5 | 5 | 5', A: ' | 0 | 2 | 2 | 1 | 0', D: ' |  | 7 | 9 | 10 | 8' };
+        for (const [shape, chord] of Object.entries(chords)) {
+            const cells = minor
+                .find(p => p.shape === shape)
+                ?.cells.map(cell => `${String(cell.string)}:${String(cell.fret)}`);
+            chord.split('|').forEach((fret, i) => {
+                if (fret.trim() !== '') expect(cells, shape).toContain(`${String(6 - i)}:${fret.trim()}`);
+            });
+        }
+    });
+
+    it('SCL-3.5 opens each kind at the root: the E shape, Box 1, Pattern 1 (owner, 2026-12-23)', () => {
+        const opening = (root: string, id: string, kind: PositionKind) => {
+            const found = scalePositions(standard, scale(root, id), 'guitar').find(g => g.kind === kind);
+            return found?.positions[found.opensOn];
+        };
+        for (const id of ['major', 'natural-minor']) {
+            for (const root of autoRoots(id)) {
+                expect(opening(root, id, 'caged')?.shape, `${root} ${id}`).toBe('E');
+                expect(opening(root, id, 'nps')?.number, `${root} ${id}`).toBe(1);
+            }
+        }
+        for (const id of ['minor-pentatonic', 'major-pentatonic', 'minor-blues', 'major-blues']) {
+            for (const root of autoRoots(id)) expect(opening(root, id, 'pentatonic')?.number).toBe(1);
+        }
+        // A mode opens on the shape with its own root first on the lowest string: D Dorian's, C major's D shape.
+        expect(opening('D', 'dorian', 'caged')).toMatchObject({ shape: 'D', shapeOf: 'C' });
+        expect(scalePositions(bass, scale('G', 'major'), 'bass').map(g => g.opensOn)).toEqual([0, 0]);
     });
 
     it('SCL-3.2 gives a seven-note scale seven 3-notes-per-string patterns, one from each degree', () => {
@@ -123,20 +158,20 @@ describe('scalePositions', () => {
         );
     });
 
-    it('SCL-3.3 numbers pentatonic boxes from the minor root on the lowest string, named by the relative major (owner, 2026-11-25)', () => {
+    it('SCL-3.3 numbers pentatonic boxes from the minor root on the lowest string, each named by its own shape', () => {
         const boxes = group(standard, 'A', 'minor-pentatonic', 'pentatonic');
         expect(boxes.map(p => `${String(p.number)} ${p.shape ?? ''} ${String(p.from)}-${String(p.to)}`)).toEqual([
-            '4 C 0-3',
-            '5 A 2-5',
-            '1 G 5-8',
-            '2 E 7-10',
-            '3 D 9-13'
+            '4 A 0-3',
+            '5 G 2-5',
+            '1 E 5-8',
+            '2 D 7-10',
+            '3 C 9-13'
         ]);
         expect(frets(boxes.find(p => p.number === 1))).toBe('5 8 | 5 7 | 5 7 | 5 7 | 5 8 | 5 8');
-        expect(boxes.every(p => p.shapeOf === 'C')).toBe(true);
-        // The major pentatonic shares its relative minor's numbers.
+        // The major pentatonic shares its relative minor's numbers, with its own shapes' names.
         const major = group(standard, 'C', 'major-pentatonic', 'pentatonic');
         expect(major.map(p => [p.number, frets(p)])).toEqual(boxes.map(p => [p.number, frets(p)]));
+        expect(major.map(p => p.shape)).toEqual(['C', 'A', 'G', 'E', 'D']);
         for (const box of boxes) {
             for (let string = 1; string <= 6; string++) {
                 expect(box.cells.filter(cell => cell.string === string)).toHaveLength(2);

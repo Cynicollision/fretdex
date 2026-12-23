@@ -252,6 +252,15 @@ describe('Fretboard', () => {
         expect(ontap).toHaveBeenLastCalledWith({ string: 6, fret: 2, midi: 42, note: 'F#2' });
     });
 
+    it("DIAG-1.6 turns off the browser's tap highlight on the neck and its strip", async () => {
+        await show({ width: UPRIGHT, ontap: vi.fn<(tapped: TappedFret) => void>() });
+
+        for (const selector of ['svg.tappable', 'svg.strip']) {
+            const style = getComputedStyle(document.querySelector(selector) as Element);
+            expect(style.getPropertyValue('-webkit-tap-highlight-color')).toBe('rgba(0, 0, 0, 0)');
+        }
+    });
+
     it('DIAG-1.8 narrows the frets gently up the neck, never below the tap target', async () => {
         await show();
 
