@@ -59,8 +59,8 @@ export function stepIndex({ group, index }: ChosenPosition, by: -1 | 1): number 
 
 /**
  * A position's full name, for the fretboard's text alternative (SCL-3.4, APP-6.4): its shape or number and its frets.
- * "E shape · frets 2–5" for a major or minor scale; a mode names its parent major (owner, 2026-11-25), "G shape of C
- * major · frets 5–9"; "Box 1 · E shape · frets 5–8"; "Pattern 3 · from the 3 · frets 7–12"; on bass, with the box's
+ * "E shape · frets 2–5" for a major scale, "Em shape" for a minor one; a mode names its parent major (owner, 2026-11-25), "G shape of C
+ * major · frets 5–9"; "Box 1 · Em shape · frets 5–8"; "Pattern 3 · from the 3 · frets 7–12"; on bass, with the box's
  * size, "1 octave · Box 1 · from the E string · frets 2–5".
  */
 export function positionName(position: Position, scale: SpelledScale, strings: readonly NoteName[]): string {
@@ -78,6 +78,11 @@ export function positionLabel(position: Position, scale: SpelledScale, strings: 
         : title;
 }
 
+/** A CAGED shape by the open chord it's named after: "E shape", or for a minor scale "Em shape". */
+function shapeName(position: Position): string {
+    return `${position.shape ?? ''}${position.minor ? 'm' : ''} shape`;
+}
+
 /** A position's frets, the end of its name: "frets 4–8". */
 function positionFrets(position: Position): string {
     return `frets ${String(position.from)}–${String(position.to)}`;
@@ -88,10 +93,10 @@ export function positionTitle(position: Position, scale: SpelledScale, strings: 
     switch (position.kind) {
         case 'caged': {
             const of = position.shapeOf === undefined ? '' : ` of ${noteLabel(position.shapeOf)} major`;
-            return `${position.shape ?? ''} shape${of}`;
+            return `${shapeName(position)}${of}`;
         }
         case 'pentatonic':
-            return `Box ${String(position.number)} · ${position.shape ?? ''} shape`;
+            return `Box ${String(position.number)} · ${shapeName(position)}`;
         case 'nps': {
             const code = scale.codes[position.number - 1];
             const from = code === undefined ? '' : ` · from the ${intervalLabel(code)}`;

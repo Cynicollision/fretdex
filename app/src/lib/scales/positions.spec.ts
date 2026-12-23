@@ -25,11 +25,11 @@ describe('positionName', () => {
     });
 
     it("SCL-3.4 names a mode's positions by its parent major, and a minor scale's by its own shapes", () => {
-        expect(names(STANDARD, 'D', 'dorian')[0]?.names[2]).toBe('G shape of C major · frets 5–9');
-        expect(names(STANDARD, 'A', 'natural-minor')[0]?.names[2]).toBe('E shape · frets 5–9');
+        expect(names(STANDARD, 'D', 'dorian')[0]?.names[2]).toBe('G shape of C major · frets 4–8');
+        expect(names(STANDARD, 'A', 'natural-minor')[0]?.names[2]).toBe('Em shape · frets 4–8');
         const boxes = names(STANDARD, 'A', 'minor-pentatonic')[0];
         expect(boxes?.kind).toBe('pentatonic');
-        expect(boxes?.names[2]).toBe('Box 1 · E shape · frets 5–8');
+        expect(boxes?.names[2]).toBe('Box 1 · Em shape · frets 5–8');
         expect(names(STANDARD, 'C', 'major-pentatonic')[0]?.names[2]).toBe('Box 1 · G shape · frets 5–8');
         expect(names(STANDARD, 'F', 'dorian')[0]?.names[0]).toContain('of E♭ major');
     });
