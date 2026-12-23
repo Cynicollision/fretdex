@@ -7,7 +7,7 @@ What every module relies on from the theory engine (`fretkit`): notes spelled co
 | ID | Requirement | Status |
 |---|---|---|
 | THY-1.1 | Every scale, mode and key shall use each letter name exactly once (heptatonic scales), so F# major is spelled F# G# A# B C# D# E#. The altered scale is the exception: it's spelled by the tensions it's played for, `1 b2 #2 3 #4 b6 b7` (C Db D# E F# Ab Bb), as a 7alt chord is (owner, 2026-11-25). | Implemented |
-| THY-1.2 | Chords shall be spelled from their root by interval (C#7 is C# E# G# B; Gb7 is Gb Bb Db Fb). | Partial |
+| THY-1.2 | Chords shall be spelled from their root by interval (C#7 is C# E# G# B; Gb7 is Gb Bb Db Fb). | Implemented |
 | THY-1.3 | Double sharps and double flats shall be shown where the spelling needs them (G# harmonic minor has F𝄪), written `ss`/`bb` in URLs (`Fss`, since `#` can't appear in a URL path) and `##`/`bb` in search. | Implemented |
 | THY-1.4 | Intervals shall be named by their spelling (an augmented 2nd is `#2`, not `b3`) in scales where both can occur (harmonic minor). | Implemented |
 | THY-1.5 | Accidentals shall be shown on screen as ♯ ♭ 𝄪 𝄫, in a bundled font that has them; `#`, `s` and `b` shall be accepted wherever the user types a note. | Partial |
@@ -21,6 +21,7 @@ What every module relies on from the theory engine (`fretkit`): notes spelled co
 | THY-2.3 | **Prefer sharps** and **Prefer flats** shall decide the spelling of roots and of lone notes (fretboard note names with no key), never respelling a key's own notes. On **Auto** a lone black-key note is C#, Eb, F#, Ab or Bb. | Implemented |
 | THY-2.4 | Every note shall show its enharmonic equivalent where asked (INT-3). Retired 2026-11-25: the note card that asked went with Intervals and notes (INT); a root's other spelling is THY-2.2's and THY-2.5's. | Retired |
 | THY-2.5 | A root whose key would need double sharps or flats (A# Dorian, whose parent is G# major) shall never be offered in a root picker when its other spelling's key wouldn't. Reached by a link or search, its card shall show as asked, with a note offering the enharmonic (Bb Dorian). Where both spellings of a black key need them (C# or Db altered), only the one **Auto** prefers is offered, whatever the accidentals setting, and its card says why (SCL-2.6); a white key's letter is always offered, as its button's only spelling. | Implemented |
+| THY-2.6 | A chord's root shall be spelled as THY-2.1 to THY-2.5 spell a scale's, reading the chord in its family's key on that root: major and augmented chords, sixths, `sus2` and `sus4` in major; minor chords in natural minor; chords with a dominant 7th in Mixolydian, the altered ones and `7sus4` included; and `dim`, `m7b5` and `dim7` in Locrian. So Auto opens Db, C#m, C#7, F#7, Ab7, Ebm and A#dim, and changing a chord's quality within its family never changes its root. | Implemented |
 
 ## THY-3 Tunings are lists of strings
 
@@ -40,10 +41,9 @@ What every module relies on from the theory engine (`fretkit`): notes spelled co
 
 ## Known gaps
 
-- **THY-1.2:** `fretkit` spells any chord formula from its root, but its chord qualities come with chords in M02.
 - **THY-1.5:** `fretkit` reads typed notes and writes them with ♯ ♭ 𝄪 𝄫, and the app bundles a font that has them, and the context bar shows keys and tunings with them, but nothing takes typed notes yet: search comes in M03.
 
 ## Notes
 
-- **Tonal.js** spells notes from a root by interval, which `fretkit`'s scales, and later its chords, rest on. `fretkit` keeps its own list of scales (`SCALE_TYPES` in `packages/fretkit/src/scale.ts`), so the spellings are its own (the altered scale, and the whole tone scale's `b7`), and tests these behaviors through its own API, so a change of library can't change an answer unnoticed.
-- **The golden table** is `packages/fretkit/golden/scales.md`: every scale on each picker root, as Auto spells it and in the other spelling, checked once when it was made (how is in [M01](../planning/milestones/M01-foundation-and-scales.md), T4). A change to any answer fails its test (`packages/fretkit/src/golden.spec.ts`) until the file is regenerated and the diff checked. M02 adds every chord quality on every root.
+- **Tonal.js** spells notes from a root by interval, which `fretkit`'s scales and chords rest on. `fretkit` keeps its own lists of scales (`SCALE_TYPES` in `packages/fretkit/src/scale.ts`) and chord qualities (`CHORD_TYPES` in `chord.ts`), so the spellings are its own (the altered scale, the whole tone scale's `b7`, and `7alt` and `7b13`, CHD-2.6), and tests these behaviors through its own API, so a change of library can't change an answer unnoticed.
+- **The golden tables** are in `packages/fretkit/golden/`. `scales.md` has every scale on each picker root, as Auto spells it and in the other spelling, checked once when it was made (how is in [M01](../planning/milestones/M01-foundation-and-scales.md), T4). A change to any answer fails its test (`packages/fretkit/src/golden.spec.ts`) until the file is regenerated and the diff checked. `chords.md` has every chord quality on every root the same way, with its inversions, from `golden-chords.spec.ts`, and was checked in [M02](../planning/milestones/M02-chords-and-triads.md), T3.

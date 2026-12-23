@@ -24,17 +24,32 @@ export {
     type SpelledScale
 } from './scale';
 export {
+    CHORD_TYPES,
+    chordSymbol,
+    chordType,
+    inversions,
+    spellChord,
+    type ChordGroup,
+    type ChordType,
+    type Inversion,
+    type InversionNumber,
+    type SpelledChord
+} from './chord';
+export {
     PICKER_ROOTS,
     isOfferedRoot,
     rootChoices,
     rootFor,
+    shapeRoot,
     signature,
     simplerRoot,
+    soundingRoot,
     spellPitchClass,
     unavoidableDoubles,
     type Accidentals,
     type PickerRoot,
     type RootChoice,
+    type Rooted,
     type Signature
 } from './root';
 export {
@@ -55,6 +70,7 @@ export {
 export { mapKeyboard, mapScale, type FretboardCell, type FretRange, type MappedNote } from './fretboard';
 export {
     BRIGHTNESS,
+    chordNumeral,
     diatonicChords,
     modeInfo,
     parentRoot,

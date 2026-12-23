@@ -2,13 +2,13 @@
 
 The chords module: a list of chords by root and quality, and a card per chord with its notes, intervals and formula, its voicings as chord boxes, and its inversions. Voicings are the one place Fretdex uses hand-curated data (vision, principle 1); computed voicings fill the gaps.
 
-Screens: **Chords** (`/chords`) and the chord card (`/chords/[root]/[quality]`, options `v` voicing and `inv` inversion), and **Identify** (`/chords/identify`, CHD-6).
+Screens: **Chords** (`/chords`) and the chord card (`/chords/[root]/[quality]`, options `v` voicing and `inv` inversion; a quality is written as its symbol with sharps as `s`: `7s9`, and `major`, `mmaj7` and `6-9` for those whose symbol can't be a path), and **Identify** (`/chords/identify`, CHD-6).
 
 ## CHD-1 The user can find a chord
 
 | ID | Requirement | Status |
 |---|---|---|
-| CHD-1.1 | The list shall offer a root picker (THY-2.2) and about 32 chord qualities, grouped as **Triads** (`major m dim aug`), **Sixths and sevenths** (`6 m6 7 maj7 m7 m(maj7) m7b5 dim7 7sus4`), **Extended** (`9 maj9 m9 11 m11 13 maj13 m13`), **Suspended and added** (`sus2 sus4 add9 madd9 6/9`) and **Altered** (`7b9 7#9 7b5 7#5 7#11 7b13 7alt`). | Planned |
+| CHD-1.1 | The list shall offer a root picker (THY-2.2) and 33 chord qualities, grouped as **Triads** (`major m dim aug`), **Sixths and sevenths** (`6 m6 7 maj7 m7 m(maj7) m7b5 dim7 7sus4`), **Extended** (`9 maj9 m9 11 m11 13 maj13 m13`), **Suspended and added** (`sus2 sus4 add9 madd9 6/9`) and **Altered** (`7b9 7#9 7b5 7#5 7#11 7b13 7alt`). | Planned |
 | CHD-1.2 | Pinned chords shall be listed first (PIN-3). | Planned |
 | CHD-1.3 | The list can be filtered to a key's diatonic triads and sevenths (KEY-2), shown with their roman numerals, the key being the URL's and picked on screen (CTX-2.3). | Planned |
 
@@ -21,6 +21,7 @@ Screens: **Chords** (`/chords`) and the chord card (`/chords/[root]/[quality]`, 
 | CHD-2.3 | Where the card's URL has a key (`key`) and the chord is diatonic to it, the card shall show its roman numeral there (`ii` in G major). | Planned |
 | CHD-2.4 | For a triad, the card shall link to the same triad in Triads (TRI). | Planned |
 | CHD-2.5 | The card shall show the chord's tones across the fret range on the current tuning (DIAG-1), with the scale of the URL's key behind them, its other notes dimmed, when it has one (DIAG-1.7). This takes the place of the arpeggio card (ARP, retired). | Planned |
+| CHD-2.6 | Where references disagree on a chord's formula, it shall be: `7alt` with every altered tension, `1 3 b7 b9 #9 #11 b13`, as the altered scale has them (THY-1.1), a voicing playing some of them (owner, 2026-12-23); `11` without its major 3rd, `1 5 b7 9 11`, as it's usually played (owner, 2026-12-23), while `m11` keeps its `b3`; `13`, `maj13` and `m13` without the 11; and `7b13` with its 5th, `1 3 5 b7 b13`, without which it would be the same notes as `7#5`. | Partial |
 
 ## CHD-3 The user can browse a chord's voicings (guitar)
 
@@ -48,7 +49,7 @@ Screens: **Chords** (`/chords`) and the chord card (`/chords/[root]/[quality]`, 
 
 | ID | Requirement | Status |
 |---|---|---|
-| CHD-5.1 | The card shall offer **Root position**, **1st inversion**, **2nd inversion** and, for four-note chords, **3rd inversion**, the choice being the URL's `inv`. | Planned |
+| CHD-5.1 | The card shall offer **Root position**, **1st inversion**, **2nd inversion** and, for chords of four or more notes, **3rd inversion**, the choice being the URL's `inv`. An inversion goes by its bass note: the 3rd, or a suspended chord's 2 or 4, is the 1st; the 5th the 2nd; and the 7th or 6th, or `add9`'s 9, the 3rd. The 9, 11 or 13 of a chord with a 7th or 6th is never its bass, and an inversion whose note the chord lacks isn't offered (`11` has no 1st, `7alt` no 2nd). | Planned |
 | CHD-5.2 | Choosing an inversion shall show its slash-chord name (`C/E`) and narrow the voicings to those with that chord tone in the bass. | Planned |
 | CHD-5.3 | Slash chords that aren't inversions (`C/D`) shall not have cards; search opens the chord above the slash with a note naming the bass (SRCH-1.3). | Planned |
 
@@ -62,3 +63,11 @@ Screens: **Chords** (`/chords`) and the chord card (`/chords/[root]/[quality]`, 
 | CHD-6.2 | As notes are set, it shall list the chord names they fit, simplest first, each linking to its chord card: inversions and slash chords included (`C/E`, `Am7/G`), and every name where the notes fit more than one (`Am7` and `C6/A`). Two notes shall be named as an interval (`b3`, minor third). | Planned |
 | CHD-6.3 | It shall work in the current tuning and with a capo, naming the shape and what it sounds (CTX-3.2), its dots showing the notes that sound (CTX-3.6). | Planned |
 | CHD-6.4 | The frets set shall be in the URL (`f=x32010`), so a shape can be pinned, and the box shall play like any chord box (AUD-2). | Planned |
+
+## Known gaps
+
+- **CHD-1.1, CHD-1.3, CHD-2.1, CHD-2.3, CHD-2.6, CHD-5.1, CHD-5.2:** `fretkit` has the qualities, their symbols, formulas and spelling, the inversions and the numerals, but no screen shows them yet (M02 T5).
+
+## Notes
+
+- **The golden table** `packages/fretkit/golden/chords.md` has every quality on every picker root, in both spellings, with its inversions (THY's Notes).

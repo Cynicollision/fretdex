@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { BRIGHTNESS, diatonicChords, modeInfo, parentRoot, stepFormula } from './mode';
+import { chordType, spellChord } from './chord';
+import { BRIGHTNESS, chordNumeral, diatonicChords, modeInfo, parentRoot, stepFormula } from './mode';
 import { SCALE_TYPES, scaleType, spell, type ScaleType } from './scale';
 
 function type(id: string): ScaleType {
@@ -144,7 +145,7 @@ describe('diatonicChords', () => {
             'vii°'
         ]);
         expect(sevenths('C', 'harmonic-minor').map(c => `${c.numeral} ${c.root}${c.suffix}`)).toEqual([
-            'imaj7 CmMaj7',
+            'imaj7 Cm(maj7)',
             'iiø7 Dm7b5',
             'bIII+maj7 Ebmaj7#5',
             'iv7 Fm7',
@@ -154,8 +155,79 @@ describe('diatonicChords', () => {
         ]);
     });
 
+    it("CHD-1.3 names each chord's quality, spelled as the chord card spells it, in every mode", () => {
+        for (const t of BRIGHTNESS) {
+            for (const root of ['C', 'F#', 'Eb', 'B', 'Ab']) {
+                for (const chord of [...triads(root, t.id), ...sevenths(root, t.id)]) {
+                    const quality = chord.type;
+                    if (quality === undefined) throw new Error(`No quality for ${chord.root}${chord.suffix}`);
+                    expect(spellChord(chord.root, quality).notes, `${root} ${t.id} ${chord.numeral}`).toEqual(
+                        chord.notes
+                    );
+                    expect(quality.symbol).toBe(chord.suffix);
+                }
+            }
+        }
+    });
+
+    it('CHD-1.3 has no quality only for maj7#5, which no mode of the major scale has', () => {
+        const unnamed = SCALE_TYPES.flatMap(t => [...triads('C', t.id), ...sevenths('C', t.id)]).filter(
+            chord => chord.type === undefined
+        );
+        expect(new Set(unnamed.map(chord => chord.suffix))).toEqual(new Set(['maj7#5']));
+    });
+
     it('is empty for scales without seven notes', () => {
         expect(triads('C', 'minor-pentatonic')).toEqual([]);
+    });
+});
+
+describe('chordNumeral', () => {
+    const numeral = (root: string, quality: string, key: string, scale: string) => {
+        const chord = chordType(quality);
+        if (!chord) throw new Error(`No chord ${quality}`);
+        return chordNumeral(root, chord, key, type(scale));
+    };
+
+    it('CHD-2.3 gives a diatonic chord its numeral in a key', () => {
+        expect(numeral('A', 'm7', 'G', 'major')).toBe('ii7');
+        expect(numeral('E', 'm7b5', 'D', 'natural-minor')).toBe('iiø7');
+        expect(numeral('Bb', 'major', 'D', 'natural-minor')).toBe('bVI');
+    });
+
+    it('CHD-2.3 counts from the mode when the key is one', () => {
+        expect(numeral('A', 'm7', 'D', 'dorian')).toBe('v7');
+        expect(numeral('B', 'dim', 'F', 'lydian')).toBe('#iv°');
+    });
+
+    it("CHD-2.3 gives none to a chord that isn't diatonic", () => {
+        expect(numeral('A', '7', 'G', 'major')).toBeUndefined();
+        expect(numeral('Bb', 'major', 'G', 'major')).toBeUndefined();
+        expect(numeral('G', '7alt', 'C', 'major')).toBeUndefined();
+        expect(numeral('A', 'm7', 'G', 'major-pentatonic')).toBeUndefined();
+    });
+
+    it('CHD-2.3 gives one to sixths, extended and suspended chords, upper case with no 3rd', () => {
+        expect(numeral('C', '9', 'F', 'major')).toBe('V9');
+        expect(numeral('D', 'm9', 'C', 'major')).toBe('ii9');
+        expect(numeral('G', 'sus4', 'C', 'major')).toBe('Vsus4');
+        expect(numeral('C', '6-9', 'C', 'major')).toBe('I6/9');
+    });
+
+    it('CHD-2.3 matches a chord spelled the other way, as a capo may name it', () => {
+        expect(numeral('Db', 'm7', 'B', 'major')).toBe('ii7');
+        expect(numeral('C#', 'm7', 'B', 'major')).toBe('ii7');
+    });
+
+    it('CHD-2.3 agrees with diatonicChords on every degree of every mode', () => {
+        for (const t of BRIGHTNESS) {
+            for (const root of ['C', 'F#', 'Eb']) {
+                for (const chord of [...diatonicChords(root, t, 3), ...diatonicChords(root, t, 4)]) {
+                    if (chord.type === undefined) throw new Error(`No quality for ${chord.root}${chord.suffix}`);
+                    expect(chordNumeral(chord.root, chord.type, root, t), `${root} ${t.id}`).toBe(chord.numeral);
+                }
+            }
+        }
     });
 });
 

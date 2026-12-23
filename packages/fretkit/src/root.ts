@@ -1,6 +1,15 @@
+import type { IntervalCode } from './interval';
 import { noteAlteration, notePitchClass, spellingsOf, type NoteName } from './note';
 import { pitchClass } from './pitch';
-import { scaleType, spell, spellScale, type ScaleType } from './scale';
+import { scaleType, spell } from './scale';
+import { checkCapo } from './tuning';
+
+/** What a root's spelling is chosen for: a scale (`ScaleType`) or a chord quality (`ChordType`). */
+export interface Rooted {
+    readonly intervals: readonly IntervalCode[];
+    /** The scale whose notes on the same root are the key it's read in, if not its own. */
+    readonly signatureFrom?: string;
+}
 
 /** The accidentals setting (CTX-1.6). */
 export type Accidentals = 'auto' | 'sharps' | 'flats';
@@ -49,10 +58,11 @@ export interface Signature {
 }
 
 /**
- * The key signature a scale on a root is read in (THY-2.1, THY-2.5): the notes of its `signatureFrom` scale on the
- * same root, or its own. The signature of A♯ Dorian is G♯ major's, with F𝄪.
+ * The key signature a scale or chord on a root is read in (THY-2.1, THY-2.5, THY-2.6): the notes of its
+ * `signatureFrom` scale on the same root, or its own. The signature of A♯ Dorian is G♯ major's, with F𝄪, and C♯7's is
+ * C♯ Mixolydian's.
  */
-export function signature(root: NoteName, type: ScaleType): Signature {
+export function signature(root: NoteName, type: Rooted): Signature {
     const notes = spell(root, signatureScale(type).intervals);
     let sharps = 0;
     let flats = 0;
@@ -67,7 +77,7 @@ export function signature(root: NoteName, type: ScaleType): Signature {
 }
 
 /**
- * The root a picker opens for a pitch class in a scale (THY-2.1 to THY-2.3, THY-2.5).
+ * The root a picker opens for a pitch class in a scale or chord quality (THY-2.1 to THY-2.3, THY-2.5, THY-2.6).
  *
  * A white-key pitch class is always its letter. For a black key, if only one spelling's key needs no double sharp or
  * flat, that one, whatever the setting (B♭ Dorian, since A♯ Dorian's key would need F𝄪). Otherwise **Auto** takes the
@@ -77,7 +87,7 @@ export function signature(root: NoteName, type: ScaleType): Signature {
  * are clean. Where both need doubles (C♯ or D♭ altered), neither reads better, so the button opens Auto's whatever the
  * setting, and the card says why (SCL-2.6, `unavoidableDoubles`).
  */
-export function rootFor(pc: number, type: ScaleType, accidentals: Accidentals): NoteName {
+export function rootFor(pc: number, type: Rooted, accidentals: Accidentals): NoteName {
     return rootChoices(pc, type, accidentals).root;
 }
 
@@ -91,7 +101,7 @@ export interface RootChoice {
  * The root a picker button opens in a scale (`rootFor`), and its other spelling one tap away when that's a key as
  * clean as the root's: neither needs a double sharp or flat (THY-2.2, THY-2.5). `isOfferedRoot` offers exactly these.
  */
-export function rootChoices(pc: number, type: ScaleType, accidentals: Accidentals): RootChoice {
+export function rootChoices(pc: number, type: Rooted, accidentals: Accidentals): RootChoice {
     const [sharp = 'C', flat] = PICKER_ROOTS[pitchClass(pc)]?.spellings ?? [];
     if (flat === undefined) return { root: sharp };
     const sharpSignature = signature(sharp, type);
@@ -118,7 +128,7 @@ export function rootChoices(pc: number, type: ScaleType, accidentals: Accidental
  * the other spelling's doesn't, or both need them and it isn't Auto's (D♭ altered, beside C♯); and E♯, B♯, F♭ and
  * C♭ never are.
  */
-export function isOfferedRoot(root: NoteName, type: ScaleType): boolean {
+export function isOfferedRoot(root: NoteName, type: Rooted): boolean {
     const pc = notePitchClass(root);
     if (!(PICKER_ROOTS[pc]?.spellings ?? []).includes(root)) return false;
     const { root: auto, alternative } = rootChoices(pc, type, 'auto');
@@ -130,9 +140,9 @@ export function isOfferedRoot(root: NoteName, type: ScaleType): boolean {
  * spellings, so the card should say why (SCL-2.6): C♯ altered needs D𝄪 and F𝄪, and D♭ altered E𝄫 and B𝄫; E altered
  * needs F𝄪, and E is its button's only spelling. Not G♯ harmonic minor, whose F𝄪 A♭ harmonic minor avoids.
  */
-export function unavoidableDoubles(root: NoteName, type: ScaleType): boolean {
+export function unavoidableDoubles(root: NoteName, type: Rooted): boolean {
     const hasDoubles = (spelling: NoteName) =>
-        spellScale(spelling, type).notes.some(note => Math.abs(noteAlteration(note)) > 1);
+        spell(spelling, type.intervals).some(note => Math.abs(noteAlteration(note)) > 1);
     const spellings = PICKER_ROOTS[notePitchClass(root)]?.spellings ?? [];
     return hasDoubles(root) && spellings.every(hasDoubles);
 }
@@ -143,13 +153,34 @@ export function unavoidableDoubles(root: NoteName, type: ScaleType): boolean {
  * natural (E altered keeps its F𝄪), or when no spelling does better (D♭ altered, whose C♯ needs D𝄪; the card says
  * why instead, `unavoidableDoubles`).
  */
-export function simplerRoot(root: NoteName, type: ScaleType): NoteName | undefined {
+export function simplerRoot(root: NoteName, type: Rooted): NoteName | undefined {
     if (!signature(root, type).doubles || noteAlteration(root) === 0) return undefined;
     return spellingsOf(notePitchClass(root)).find(
         spelling => Math.abs(noteAlteration(spelling)) <= 1 && !signature(spelling, type).doubles
     );
 }
 
-function signatureScale(type: ScaleType): ScaleType {
+/**
+ * What a shape's root sounds with a capo (CTX-3.2): the G shape with the capo at 2 sounds A. The sounding root is
+ * spelled as a picker would open it (`rootFor`), and with no capo it's the shape's own, as written. Throws for a root
+ * that isn't a note or a capo that isn't a whole fret from 0 to `MAX_CAPO`, as `shapeRoot` does.
+ */
+export function soundingRoot(shape: NoteName, type: Rooted, capo: number, accidentals: Accidentals): NoteName {
+    checkCapo(capo);
+    const pc = notePitchClass(shape);
+    return capo === 0 ? shape : rootFor(pc + capo, type, accidentals);
+}
+
+/**
+ * The root of the shape that sounds a chord or key with a capo (CTX-3.3), the other way round from `soundingRoot`:
+ * with the capo at 2, A is played as G.
+ */
+export function shapeRoot(sounding: NoteName, type: Rooted, capo: number, accidentals: Accidentals): NoteName {
+    checkCapo(capo);
+    const pc = notePitchClass(sounding);
+    return capo === 0 ? sounding : rootFor(pc - capo, type, accidentals);
+}
+
+function signatureScale(type: Rooted): Rooted {
     return (type.signatureFrom === undefined ? undefined : scaleType(type.signatureFrom)) ?? type;
 }
