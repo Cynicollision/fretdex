@@ -130,6 +130,40 @@ describe('scalePositions', () => {
         }
     });
 
+    it("SCL-3.1 plays each shape as commonly taught, checked against the owner's CAGED chart, on every root", () => {
+        // Frets string by string from the lowest, counted from the shape's lowest.
+        const chart = {
+            major: {
+                C: '0 1 3 | 0 2 3 | 0 2 3 | 0 2 | 0 1 3 | 0 1 3',
+                A: '1 3 | 0 1 3 | 0 1 3 | 0 2 3 | 1 3 4 | 1 3',
+                G: '1 3 4 | 1 3 4 | 1 3 | 0 1 3 | 1 2 4 | 1 3 4',
+                E: '0 1 3 | 0 1 3 | 0 2 3 | 0 2 3 | 1 3 | 0 1 3',
+                D: '1 3 4 | 1 3 | 0 1 3 | 0 1 3 | 1 3 4 | 1 3 4'
+            },
+            'natural-minor': {
+                C: '1 3 4 | 1 3 | 0 1 3 | 0 1 3 | 1 3 4 | 1 3 4',
+                A: '0 1 3 | 0 2 3 | 0 2 3 | 0 2 | 0 1 3 | 0 1 3',
+                G: '1 3 | 0 1 3 | 0 1 3 | 0 2 3 | 1 3 4 | 1 3',
+                E: '1 3 4 | 1 3 4 | 1 3 | 0 1 3 | 1 2 4 | 1 3 4',
+                D: '0 1 3 | 0 1 3 | 0 2 3 | 0 2 3 | 1 3 | 0 1 3'
+            }
+        };
+        // Round these open chords the note below the nut moves to the string below (the next test).
+        const atTheNut = ['G major', 'E major', 'A major', 'D major', 'E natural-minor'];
+        for (const [id, shapes] of Object.entries(chart)) {
+            for (const root of autoRoots(id)) {
+                const positions = group(standard, root, id, 'caged');
+                for (const [shape, taught] of Object.entries(shapes)) {
+                    if (shape === root && atTheNut.includes(`${root} ${id}`)) continue;
+                    const position = positions.find(p => p.shape === shape);
+                    const from = position?.from ?? 0;
+                    const relative = frets(position).replace(/\d+/gu, fret => String(Number(fret) - from));
+                    expect(relative, `${root} ${id}, ${shape} shape`).toBe(taught);
+                }
+            }
+        }
+    });
+
     it('SCL-3.1 plays E, A and D major in the open position round their open chords (owner, 2026-12-23)', () => {
         const open = (root: string) => frets(group(standard, root, 'major', 'caged').find(p => p.shape === root));
         expect(open('E')).toBe('0 2 4 | 0 2 4 | 1 2 4 | 1 2 | 0 2 4 | 0 2 4');
@@ -263,7 +297,7 @@ describe('scalePositions', () => {
             'D 4-8',
             'C 7-10',
             'A 9-13',
-            'G 12-16'
+            'G 11-15'
         ]);
         for (const kind of ['caged', 'nps'] as const) {
             for (const position of group(standard, 'G', 'major', kind, 'guitar', 5)) {
