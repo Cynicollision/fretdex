@@ -2,7 +2,7 @@ import type { ChordType, InversionNumber, SpelledChord } from './chord';
 import { curatedVoicings } from './curated';
 import { notePitchClass, type NoteName } from './note';
 import { MAX_FRET, checkCapo } from './tuning';
-import { MAX_PER_FAMILY, dropVoicings, searchVoicings, shellVoicings, type Found } from './voicing-search';
+import { MAX_PER_FAMILY, dropVoicings, isWide, searchVoicings, shellVoicings, type Found } from './voicing-search';
 import {
     barresOf,
     fretSpan,
@@ -27,7 +27,8 @@ const FAMILIES: readonly VoicingFamily[] = ['open', 'barre', 'movable', 'drop-2'
  * - In every tuning, the chord's drop 2, drop 3 and shell voicings (CHD-3.10).
  *
  * Each set of frets is listed once: a curated voicing over a drop or shell, and either over a searched one. A capo
- * leaves out what would pass `MAX_FRET`.
+ * leaves out what would pass `MAX_FRET`, and a computed voicing wider than 4 frets is listed only where the chord has no
+ * other (CHD-3.9).
  */
 export function chordVoicings(
     strings: readonly NoteName[],
@@ -56,7 +57,10 @@ export function chordVoicings(
     if (inversion === 0) computed(shellVoicings(strings, root, type), 'shell');
     if (curated.length === 0) searched(strings, root, type, inversion, fits).forEach(add);
 
-    return [...listed.values()].sort(
+    const all = [...listed.values()];
+    // A curated voicing is offered however wide it is, as people play it.
+    const reachable = all.filter(({ frets, fingers }) => fingers !== undefined || !isWide(frets));
+    return (reachable.length > 0 ? reachable : all).sort(
         (a, b) =>
             FAMILIES.indexOf(a.family) - FAMILIES.indexOf(b.family) ||
             a.from - b.from ||

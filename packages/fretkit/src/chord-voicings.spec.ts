@@ -12,7 +12,7 @@ import { chordVoicings } from './chord-voicings';
 import { curatedVoicings } from './curated';
 import { PICKER_ROOTS, rootFor } from './root';
 import { MAX_CAPO, TUNINGS } from './tuning';
-import { playable } from './voicing-search';
+import { isWide, playable } from './voicing-search';
 import { fretSpan, voicingInversion, voicingNotes, voicingSlug, type Voicing } from './voicing';
 
 const tuning = (id: string) => TUNINGS.guitar.find(({ id: other }) => other === id)?.strings ?? [];
@@ -40,8 +40,15 @@ const EVERY_CHORD = CHORD_TYPES.flatMap(type =>
 
 const FAMILIES = ['open', 'barre', 'movable', 'drop-2', 'drop-3', 'shell'];
 
-/** What `chordVoicings` gives for every chord in a tuning. */
+/** What `chordVoicings` gives for every chord in a tuning, worked out once for all the tests that ask. */
+const everyLists = new Map<string, ReturnType<typeof listEvery>>();
 function everyList(id: string) {
+    const lists = everyLists.get(id) ?? listEvery(id);
+    everyLists.set(id, lists);
+    return lists;
+}
+
+function listEvery(id: string) {
     return EVERY_CHORD.map(({ root, type, inversion }) => ({
         name: chordSymbol(root, type, inversion),
         root,
@@ -179,6 +186,23 @@ describe('chordVoicings', () => {
             { fret: 3, from: 6, to: 4 }
         ]);
     });
+
+    it('CHD-3.9 lists a stretch of 5 frets only where a chord has no other voicing', () => {
+        const wrong = ['standard', 'dadgad', 'open-g'].flatMap(id =>
+            everyList(id)
+                .filter(({ list }) => {
+                    const wide = list.filter(({ frets, fingers }) => fingers === undefined && isWide(frets));
+                    return wide.length > 0 && wide.length < list.length;
+                })
+                .map(({ name }) => `${name} in ${id}`)
+        );
+        expect(wrong).toEqual([]);
+        expect(slugs(voicings('C', 'major', 0, tuning('open-g')))).not.toContain('x52012');
+        // C7b13 has nothing narrower in DADGAD.
+        const last = voicings('C', '7b13', 0, tuning('dadgad'));
+        expect(last.length).toBeGreaterThan(0);
+        expect(last.every(({ frets }) => isWide(frets))).toBe(true);
+    }, 30_000);
 
     it('CTX-3.2 keeps a shape’s frets with a capo, leaving out what would pass the last fret', () => {
         expect(slugs(voicings('C', 'major', 0, STANDARD, 2))).toEqual(slugs(voicings('C', 'major')));

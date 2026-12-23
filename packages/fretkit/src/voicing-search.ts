@@ -55,6 +55,12 @@ export function playable(frets: VoicingFrets): Found | undefined {
     return fingers > MAX_FINGERS ? undefined : { frets, barres, fingers };
 }
 
+/** Whether some frets are a stretch of more than 4, which is offered only where a chord has no other voicing. */
+export function isWide(frets: VoicingFrets): boolean {
+    const { from, to } = fretSpan(frets);
+    return to - from + 1 > MAX_SPAN;
+}
+
 /** How many strings are muted between the lowest and highest that sound. */
 function innerMutes(frets: VoicingFrets): number {
     const first = frets.findIndex(fret => fret !== null);
@@ -184,7 +190,7 @@ const WORTH_MUTING = 1;
 
 /**
  * The voicings of a chord a hand can hold within CHD-3.9's limits with an inversion's note in the bass, on any tuning,
- * easiest first; those much harder than the easiest are left out. One that's another with a string or more muted is too,
+ * easiest first; those much harder than the easiest are left out, and wide ones (`isWide`) unless there are no others. One that's another with a string or more muted is too,
  * unless it's easier, as open G's `x00000` is than its `500000`.
  */
 export function searchVoicings(
@@ -238,7 +244,8 @@ export function searchVoicings(
         const played = frets.flatMap((fret, i) => (fret === null ? [] : [pitchClass((open[i] ?? 0) + fret)]));
         return tones.size - new Set(played).size;
     };
-    const ranked = found
+    const reachable = found.filter(({ frets }) => !isWide(frets));
+    const ranked = (reachable.length > 0 ? reachable : found)
         .map(voicing => ({ voicing, effort: effort(voicing, missing(voicing.frets)) }))
         .sort((a, b) => a.effort - b.effort);
     const limit = (ranked[0]?.effort ?? 0) + MAX_EXTRA_EFFORT;
