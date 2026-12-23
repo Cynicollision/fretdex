@@ -39,14 +39,15 @@ With a capo, the app treats it as the nut: chords are named and drawn as the sha
 | ID | Requirement | Status |
 |---|---|---|
 | CTX-3.1 | With a capo set, fretboards and chord boxes shall draw it (DIAG-1.9, DIAG-2.6), and the context bar shall show it ("Capo 2"). | Partial |
-| CTX-3.2 | Chords shall be named by the shape played, with what it sounds beside it: "G · sounds A" with the capo at 2. A chord card's URL names the shape. | Planned |
+| CTX-3.2 | Chords shall be named by the shape played, with what it sounds beside it: "G · sounds A" with the capo at 2. An inversion's bass follows: "G/B · sounds A/C♯". A chord card's URL names the shape. | Planned |
 | CTX-3.3 | A view's key is the key that sounds. With a capo, key-relative views (diatonic chords, progressions, a list filtered to the key) shall list the shapes that sound it: "Key of A, capo 2: G C D". | Planned |
 | CTX-3.4 | Scales and modes shall show the notes that sound, on the frets above the capo. | Implemented |
 | CTX-3.5 | Audio shall play the pitch that sounds (THY-4.1). | Implemented |
+| CTX-3.6 | Chords are named by shape, but notes by what sounds: with the capo at 2, the G shape's card shall give its notes as A C♯ E, in its text, on its box, neck and keyboard. Intervals are the same either way (owner, 2026-12-23). | Planned |
 
 ## Known gaps
 
-- **CTX-2.2, CTX-3.2:** chord cards come in M02.
+- **CTX-2.2, CTX-3.2, CTX-3.6:** chord cards come in M02.
 - **CTX-2.3:** the Scales list and the Modes overview remember and open on the last key picked; chords, progressions and the circle join them with their modules (M02, M03).
 - **CTX-3.3:** key-relative views come with chords and keys (M02, M03).
 - **CTX-3.1:** the context bar shows the capo and fretboards draw it (DIAG-1.9); chord boxes come in M02.

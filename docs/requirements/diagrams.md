@@ -21,12 +21,12 @@ The hero visuals: the fretboard and the chord box for guitar and bass, with a sm
 
 | ID | Requirement | Status |
 |---|---|---|
-| DIAG-2.1 | A chord box shall show a voicing vertically: strings left to right lowest to highest (mirrored when left-handed), at least 4 frets, with `x` above muted strings and `o` above open ones. | Planned |
-| DIAG-2.2 | A voicing above the 1st fret shall show its starting fret number beside the box; one starting at the 1st fret shall show the nut. | Planned |
-| DIAG-2.3 | Barres shall be drawn as one bar across the strings they cover. | Planned |
-| DIAG-2.4 | Dots shall be labeled per the label mode, with finger numbers under the box when the voicing has them (CHD-3.8). | Planned |
+| DIAG-2.1 | A chord box shall show a voicing vertically: strings left to right lowest to highest (mirrored when left-handed), at least 4 frets, with a cross above muted strings and a ring above open ones, holding the open note's label; an open root's is a square. | Planned |
+| DIAG-2.2 | A voicing within the first four frets that has open strings, or that starts at the 1st fret, shall be drawn from the nut. Any other shall start at its lowest fret, with that fret's number beside the box (`8fr`), so a shape looks the same wherever it is on the neck. With a capo the number still counts from the guitar's own nut, as the fretboard's do (owner, 2026-12-23). | Planned |
+| DIAG-2.3 | Barres shall be drawn as one solid bar across the strings they cover, as thick as a dot, labeled on each string that sounds there, a root keeping its square (owner, 2026-12-23). | Planned |
+| DIAG-2.4 | Dots shall be labeled per the label mode, with finger numbers under the box when the voicing has them (CHD-3.8). Scale degrees show as intervals here and on a chord card's neck and keyboard, as counting a chord's own notes would number C E G 1 2 3. | Planned |
 | DIAG-2.5 | Tapping the box shall play the voicing (AUD-2). | Planned |
-| DIAG-2.6 | With a capo, a chord box shall draw the capo as its nut, with "Capo 2" beside it. | Planned |
+| DIAG-2.6 | With a capo, a chord box shall draw the capo as its nut, with "Capo 2" beside it. A voicing up the neck from the capo shows its fret number instead (DIAG-2.2). | Planned |
 
 ## DIAG-3 Keyboard
 
