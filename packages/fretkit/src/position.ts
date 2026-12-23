@@ -67,6 +67,12 @@ const CAGED_WINDOWS: readonly (readonly [CagedShape, number])[] = [
     ['A', 6]
 ];
 
+/**
+ * The major shapes whose window starts a fret below their chord. Where that chord is the open one (E major's E shape),
+ * the window is the open position's, and a note that would be below the nut is played on the string below.
+ */
+const BELOW_CHORD: ReadonlySet<CagedShape> = new Set(['E', 'A', 'D']);
+
 /** The CAGED shape each major pentatonic box sits in, Box 1 to Box 5; the minor's are its `MINOR_SHAPES`. */
 const BOX_SHAPES: readonly CagedShape[] = ['G', 'E', 'D', 'C', 'A'];
 
@@ -173,7 +179,7 @@ function fretOf(open: number, pc: number): number {
 }
 
 /**
- * The five CAGED positions (SCL-3.1): each shape's window of five frets placed as low as it fits, its scale notes in
+ * The five CAGED positions (SCL-3.1): each shape's window of five frets placed where its chord is lowest on the neck, its scale notes in
  * the window, a pitch found on two strings kept on the higher one. Natural minor names them by its own shapes, a mode
  * by its parent major's.
  */
@@ -185,7 +191,9 @@ function cagedPositions(open: readonly number[], scale: SpelledScale, major: Not
     const parent = minor || major === scale.root ? {} : { shapeOf: major };
     return CAGED_WINDOWS.map(([majorShape, offset]) => {
         const shape = minor ? MINOR_SHAPES[majorShape] : majorShape;
-        const start = pitchClass(root + offset);
+        const placed = pitchClass(root + offset);
+        // A fret below the nut, or the capo, is 11 here.
+        const start = placed === 11 && !minor && BELOW_CHORD.has(shape) ? 0 : placed;
         const spots: Spot[] = [];
         const taken = new Set<number>();
         for (let index = open.length - 1; index >= 0; index--) {

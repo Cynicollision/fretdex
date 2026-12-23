@@ -89,6 +89,58 @@ describe('scalePositions', () => {
         }
     });
 
+    it('SCL-3.1 places every shape round its own chord, the open chord moved up by less than an octave, on every root', () => {
+        // Frets from the lowest string; undefined where the chord leaves a string out.
+        const _ = undefined;
+        const chords = {
+            major: {
+                C: [_, 3, 2, 0, 1, 0],
+                A: [_, 0, 2, 2, 2, 0],
+                G: [3, 2, 0, 0, 0, 3],
+                E: [0, 2, 2, 1, 0, 0],
+                D: [_, _, 0, 2, 3, 2]
+            },
+            'natural-minor': {
+                C: [_, 3, 1, 0, 1, _],
+                A: [_, 0, 2, 2, 1, 0],
+                G: [3, 1, 0, 0, _, 3],
+                E: [0, 2, 2, 0, 0, 0],
+                D: [_, _, 0, 2, 3, 1]
+            }
+        };
+        const pc = (note: string) => (noteMidi(`${note}4`) ?? 0) % 12;
+        for (const [id, shapes] of Object.entries(chords)) {
+            for (const root of autoRoots(id)) {
+                const positions = group(standard, root, id, 'caged');
+                expect(positions).toHaveLength(5);
+                for (const [shape, chord] of Object.entries(shapes)) {
+                    const up = (pc(root) - pc(shape) + 12) % 12;
+                    const cells = positions
+                        .find(p => p.shape === shape)
+                        ?.cells.map(c => `${String(c.string)}:${String(c.fret)}`);
+                    chord.forEach((fret, i) => {
+                        if (fret !== undefined) {
+                            expect(cells, `${root} ${id}, ${shape} shape`).toContain(
+                                `${String(6 - i)}:${String(fret + up)}`
+                            );
+                        }
+                    });
+                }
+            }
+        }
+    });
+
+    it('SCL-3.1 plays E, A and D major in the open position round their open chords (owner, 2026-12-23)', () => {
+        const open = (root: string) => frets(group(standard, root, 'major', 'caged').find(p => p.shape === root));
+        expect(open('E')).toBe('0 2 4 | 0 2 4 | 1 2 4 | 1 2 | 0 2 4 | 0 2 4');
+        expect(open('A')).toBe('0 2 4 | 0 2 4 | 0 2 4 | 1 2 | 0 2 3 | 0 2 4');
+        expect(open('D')).toBe('0 2 3 | 0 2 4 | 0 2 4 | 0 2 | 0 2 3 | 0 2 3');
+        // Up the neck from there, as from any other shape.
+        expect(group(standard, 'E', 'major', 'caged').map(p => p.shape)).toEqual(['E', 'D', 'C', 'A', 'G']);
+        // A capo is the nut: E shapes at the 2nd fret sound F sharp major.
+        expect(group(standard, 'F#', 'major', 'caged', 'guitar', 2)[0]).toMatchObject({ shape: 'E', from: 2 });
+    });
+
     it("SCL-3.1 gives a mode its parent major's positions, named by the parent's shapes (owner, 2026-11-25)", () => {
         const dorian = group(standard, 'D', 'dorian', 'caged');
         const major = group(standard, 'C', 'major', 'caged');
@@ -137,8 +189,8 @@ describe('scalePositions', () => {
         for (const root of autoRoots('major')) {
             expect(opening(root, 'major', 'caged')?.from, root).toBeLessThanOrEqual(2);
         }
-        // On the open chord's own shape where it fits: A, D and E major's need a note below the nut.
-        for (const root of ['C', 'G']) expect(opening(root, 'major', 'caged')?.shape).toBe(root);
+        // A key with an open chord of its own shape opens on it.
+        for (const root of ['C', 'A', 'G', 'E', 'D']) expect(opening(root, 'major', 'caged')?.shape).toBe(root);
         for (const root of ['A', 'E', 'D']) expect(opening(root, 'natural-minor', 'caged')?.shape).toBe(root);
         // F's is the E shape at the 1st fret; with a capo, the lowest above it.
         expect(opening('F', 'major', 'caged')?.shape).toBe('E');
