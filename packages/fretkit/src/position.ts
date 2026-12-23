@@ -43,8 +43,8 @@ export interface PositionGroup {
     readonly kind: PositionKind;
     readonly positions: readonly Position[];
     /**
-     * The index of the position the kind opens on (SCL-3.5): Pattern 1, Box 1, or the CAGED position with the fewest
-     * notes below the root on the lowest string, the E shape for major and minor; on bass, the lowest box.
+     * The index of the position the kind opens on (SCL-3.5): Pattern 1 or Box 1, and the lowest on the neck for CAGED
+     * positions, whose shapes have no first one, and bass boxes.
      */
     readonly opensOn: number;
 }
@@ -140,27 +140,13 @@ export function scalePositions(
     return groups;
 }
 
-/** The index of the position a kind opens on (`PositionGroup.opensOn`); the lowest where that one doesn't fit. */
+/** The index of the position a kind opens on (`PositionGroup.opensOn`); the lowest where Pattern 1 or Box 1 doesn't fit. */
 function openingIndex(kind: PositionKind, positions: readonly Position[]): number {
-    if (kind === 'octave' || kind === 'two-octaves') return 0;
-    if (kind !== 'caged')
-        return Math.max(
-            positions.findIndex(position => position.number === 1),
-            0
-        );
-    const below = positions.map(notesBelowRoot);
-    return below.indexOf(Math.min(...below));
-}
-
-/** How many of a position's notes are below its first root on the lowest string; `Infinity` with no root there. */
-function notesBelowRoot(position: Position): number {
-    const lowest = Math.max(...position.cells.map(cell => cell.string));
-    const degrees = position.cells
-        .filter(cell => cell.string === lowest)
-        .sort((a, b) => a.fret - b.fret)
-        .map(cell => cell.degree);
-    const root = degrees.indexOf(1);
-    return root === -1 ? Infinity : root;
+    if (kind !== 'nps' && kind !== 'pentatonic') return 0;
+    return Math.max(
+        positions.findIndex(position => position.number === 1),
+        0
+    );
 }
 
 /** Whether a tuning sounds as standard guitar tuning does, however its notes are spelled. */
