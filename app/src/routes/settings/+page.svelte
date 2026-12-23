@@ -1,7 +1,7 @@
 <!--
     Settings (CTX-1): how diagrams are drawn, the theme, the screen, the tempo, the saved tunings (CTX-2.7), and backup
     (PIN-5). The
-    key, instrument, tuning and capo are set from the context bar's sheet (APP-2).
+    instrument, tuning and capo are set from the context bar's sheet (APP-2).
 -->
 <script lang="ts">
     import { MAX_FRET, type Accidentals } from '@fretdex/fretkit';

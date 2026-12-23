@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { storedSettings } from './stored.ts';
 
 /** The path and query the page is on. */
 function where(page: Page): string {
@@ -14,6 +15,48 @@ test('SCL-1.1 lists every scale on the root picked, kept in the URL', async ({ p
     await expect.poll(() => where(page)).toBe('/scales?root=Cs');
     await expect(page.getByRole('link', { name: 'D♭ major', exact: true })).toBeVisible();
     await expect(page.getByRole('link', { name: 'C♯ natural minor' })).toBeVisible();
+});
+
+test('CTX-1.1 opens each picker on the last key picked on either screen, after a relaunch', async ({ page }) => {
+    const heading = page.getByRole('heading', { level: 1 });
+    await page.goto('/scales');
+    // Nothing's been picked, so there's no root to pin.
+    await expect(page.getByRole('radio', { name: 'C', exact: true })).toBeChecked();
+    await expect(page.getByRole('button', { name: 'Pin', exact: true })).toHaveCount(0);
+    await page.getByText('C♯/D♭', { exact: true }).click();
+    await expect.poll(() => storedSettings(page)).toMatchObject({ key: { root: 'Db', mode: 'major' } });
+
+    await page.goto('/modes');
+    await expect(heading).toHaveText('Modes of D♭ major');
+    await page.getByText('Key: D♭ major').click();
+    await page.getByText('E', { exact: true }).click();
+    await expect.poll(() => where(page)).toBe('/modes/E');
+    await expect.poll(() => storedSettings(page)).toMatchObject({ key: { root: 'E', mode: 'major' } });
+
+    await page.goto('/scales');
+    await expect(page.getByRole('radio', { name: 'E', exact: true })).toBeChecked();
+    await expect(page.getByRole('link', { name: 'E Dorian' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Pin', exact: true })).toBeVisible();
+
+    // A link's root decides what it shows, and isn't a pick (CTX-2.8).
+    await page.goto('/scales?root=A');
+    await expect(page.getByRole('radio', { name: 'A', exact: true })).toBeChecked();
+    await page.goto('/scales/G/major');
+    await expect(heading).toHaveText('G major');
+    await page.goto('/modes');
+    await expect(heading).toHaveText('Modes of E major');
+});
+
+test('CTX-2.5 hides a prerendered list until the app runs it, so no tap on its picker is lost', async ({ browser }) => {
+    // Without scripts the page stays as prerendered, as it is before it hydrates.
+    const context = await browser.newContext({ javaScriptEnabled: false });
+    const page = await context.newPage();
+    for (const path of ['/scales', '/modes']) {
+        await page.goto(path);
+        await expect(page.locator('input[type=radio]').first()).toBeAttached();
+        await expect(page.locator('label:has(input[type=radio])').first()).toBeHidden();
+    }
+    await context.close();
 });
 
 test('SCL-2.1, SCL-2.3 and SCL-5 show a mode card, with degrees highlighted from the URL', async ({ page }) => {

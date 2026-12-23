@@ -1,6 +1,6 @@
 <!--
     A small bottom sheet (a modal `<dialog>`) with a heading and Done, closed by Done, Escape or a tap outside it, or
-    by its owner setting `open` false: a pin's choices (PIN-1.2) and a tile's menu (PIN-2.3). A sheet that only
+    by its owner setting `open` false: a pin's choices (PIN-1.2), a tile's menu (PIN-2.3) and the context's (APP-2.1). A sheet that only
     leads elsewhere, as the menu does, has ✕ in place of Done, as there's nothing to be done with.
 -->
 <script lang="ts">
@@ -12,10 +12,12 @@
         onclose: () => void;
         /** ✕ (named Close) in place of Done. */
         closeIcon?: boolean;
+        /** Off while what's in the sheet has its own way out, as a form's Cancel and Save. */
+        done?: boolean;
         children: Snippet;
     }
 
-    let { open, title, onclose, closeIcon = false, children }: Props = $props();
+    let { open, title, onclose, closeIcon = false, done = true, children }: Props = $props();
 
     let dialog: HTMLDialogElement | undefined = $state();
     const id = $props.id();
@@ -30,7 +32,8 @@
         dialog?.close();
     }
 
-    // A tap on the backdrop closes it; as in the context sheet, only when the press started and ended outside.
+    // A tap on the backdrop closes it. A click lands on the dialog itself for the backdrop, but also for its scrollbar
+    // or a text selection dragged out of it, so it closes only when the press started and ended outside its box.
     let pressedOutside = false;
 
     function outside(event: MouseEvent): boolean {
@@ -65,7 +68,7 @@
                     <button type="button" class="done icon" aria-label="Close" onclick={close}>
                         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
                     </button>
-                {:else}
+                {:else if done}
                     <button type="button" class="done" onclick={close}>Done</button>
                 {/if}
             </header>

@@ -47,7 +47,7 @@ test("MODE-1.15 changes every row's labels, kept in the URL", async ({ page }) =
     await expect(rows(page).first().locator('.dot text').first()).toHaveText(/^[A-G]/u);
 });
 
-test('MODE-1.10 changes the key in place, and /modes opens on C with no key', async ({ page }) => {
+test('MODE-1.10 changes the key in place, and /modes opens on C before one is picked', async ({ page }) => {
     await page.goto('/modes');
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Modes of C major');
     await page.getByText('Key: C major').click();
@@ -92,20 +92,14 @@ test("CTX-2.5 opens a screen on what's stored, never the defaults and then a red
         requestAnimationFrame(sample);
     });
     await page.goto('/modes');
-    await page
-        .getByRole('banner')
-        .getByRole('button', { name: /Guitar/u })
-        .click();
-    const sheet = page.getByRole('dialog', { name: 'Key and tuning' });
-    await sheet.getByText('minor', { exact: true }).click();
-    await sheet.getByText('E', { exact: true }).click();
-    await sheet.getByRole('button', { name: 'Done' }).click();
+    await page.getByText('Key: C major').click();
+    await page.getByText('G', { exact: true }).click();
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Modes of G major');
-    // The key is saved after it's shown; a reload before the save commits would lose it.
-    await expect.poll(() => storedSettings(page)).toMatchObject({ key: { root: 'E', mode: 'minor' } });
+    // A load before the save commits would lose it.
+    await expect.poll(() => storedSettings(page)).toMatchObject({ key: { root: 'G', mode: 'major' } });
 
     // A fresh load of the prerendered `/modes` once showed C major before the stored key's.
-    await page.reload();
+    await page.goto('/modes');
     // The heading's text is there while the screen is still hidden, so wait for a frame that showed it.
     await expect
         .poll(() => page.evaluate(() => (window as unknown as { seen: string[] }).seen))

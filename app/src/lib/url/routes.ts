@@ -233,7 +233,7 @@ export const LIST_ROUTES: Readonly<Record<string, ListPath>> = {
 
 /**
  * The root a Scales list shows its scales on, from its query (`/scales?root=Eb`, SCL-1.1): a note without an
- * octave, read as `readRoot` reads a path's. Absent, the list takes the current key's root (SCL-1.2).
+ * octave, read as `readRoot` reads a path's. Absent, the list takes the last key picked's root (SCL-1.2).
  */
 export function readListRoot(params: QueryParams): NoteName | undefined {
     const text = params.get('root');

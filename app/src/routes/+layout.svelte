@@ -93,12 +93,8 @@
     {/if}
 </svelte:head>
 
-<!-- The menu, and the current key, instrument, tuning and capo, on every screen (APP-1.1, APP-1.4, APP-2). -->
-<ContextBar
-    {override}
-    onclear={() => void clearOverride(page.url)}
-    card={page.route.id !== null && CARD_ROUTES[page.route.id] !== undefined && !page.error}
-/>
+<!-- The menu, and the instrument, tuning and capo, on every screen (APP-1.1, APP-1.4, APP-2). -->
+<ContextBar {override} onclear={() => void clearOverride(page.url)} />
 <div class="screen" class:pending={!stored}>
     {@render children()}
 </div>

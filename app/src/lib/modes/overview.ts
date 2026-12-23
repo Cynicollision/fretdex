@@ -19,7 +19,7 @@ import {
     type ScaleType,
     type SpelledScale
 } from '@fretdex/fretkit';
-import type { CurrentKey } from '#lib/settings/settings.ts';
+import type { PickedKey } from '#lib/settings/settings.ts';
 import type { ScaleCardRef } from '#lib/url/routes.ts';
 
 function type(id: string): ScaleType {
@@ -119,10 +119,10 @@ export function parentKey(root: NoteName, mode: ScaleType, accidentals: Accident
 }
 
 /**
- * The major key `/modes` opens on (MODE-1.10): the current key's parent major (C for D Dorian, and for A minor), or C
- * with no key.
+ * The major key `/modes` opens on (MODE-1.10): the last key picked, or its parent major (C for D Dorian,
+ * and for A minor), or C before any has been.
  */
-export function overviewKey(key: CurrentKey | null, accidentals: Accidentals): NoteName {
+export function overviewKey(key: PickedKey | null, accidentals: Accidentals): NoteName {
     if (key === null) return 'C';
     const mode = type(key.mode === 'major' ? 'ionian' : key.mode === 'minor' ? 'aeolian' : key.mode);
     return parentKey(key.root, mode, accidentals);

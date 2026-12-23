@@ -13,7 +13,7 @@
     --backdrop: rgb(0 0 0 / 0.6); /* dims the page behind a sheet */
     --text: #ebe8e1;
     --muted: #a6a29a; /* secondary text, fret numbers */
-    --accent: #f0a43a; /* the current choice, the current key, focus */
+    --accent: #f0a43a; /* the current choice, focus */
     --accent-ink: #1a1206; /* text on the accent */
 
     /* Diagrams: a rosewood neck, nickel frets, a bone nut and dots, an amber root (DIAG-1.7) */

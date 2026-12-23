@@ -39,7 +39,7 @@ The hero visuals: the fretboard and the chord box for guitar and bass, with a sm
 
 | ID | Requirement | Status |
 |---|---|---|
-| DIAG-4.1 | The circle shall show the 12 major keys outside and their relative minors inside, with the current key highlighted and its neighbours (IV and V) marked. | Planned |
+| DIAG-4.1 | The circle shall show the 12 major keys outside and their relative minors inside, with the key chosen highlighted and its neighbours (IV and V) marked. | Planned |
 | DIAG-4.2 | Tapping a key on the circle shall select it (KEY-1). | Planned |
 | DIAG-4.3 | The staff shall show a key's signature in treble clef (and bass clef on bass), in standard order of sharps or flats. | Planned |
 

@@ -10,7 +10,7 @@ import ContextBar from './ContextBar.svelte';
 
 // The bar's button: its name always has the instrument.
 const bar = () => page.getByRole('button', { name: /Guitar|Bass/ });
-const sheet = () => page.getByRole('dialog', { name: 'Key and tuning' });
+const sheet = () => page.getByRole('dialog', { name: 'Instrument and tuning' });
 
 async function openSheet() {
     await render(ContextBar);
@@ -25,50 +25,20 @@ describe('the context bar', () => {
         await customTunings.update(() => NO_CUSTOM_TUNINGS);
     });
 
-    it('APP-2.1 shows the key, the instrument and the tuning, and CTX-3.1 the capo when one is set', async () => {
+    it('APP-2.1 shows the instrument and the tuning, and CTX-3.1 the capo when one is set, with no key', async () => {
         await render(ContextBar);
-        await expect.element(page.getByText('No key')).toBeVisible();
         await expect.element(page.getByText('Guitar · Standard', { exact: true })).toBeVisible();
 
         await settings.update({ key: { root: 'F#', mode: 'dorian' }, tuning: ['D2', 'A2', 'D3', 'G3', 'B3', 'E4'] });
         await settings.update({ capo: 2 });
 
-        await expect.element(page.getByText('F♯ Dorian')).toBeVisible();
         await expect.element(page.getByText('Guitar · Drop D · Capo 2')).toBeVisible();
-    });
+        await expect.element(page.getByText('F♯', { exact: false })).not.toBeInTheDocument();
 
-    it('APP-2.1 leaves the key out on a card, which it never changes (CTX-2.8)', async () => {
-        await render(ContextBar, { card: true });
-        await expect.element(page.getByText('Guitar · Standard')).toBeVisible();
-        await expect.element(page.getByText('No key')).not.toBeInTheDocument();
-    });
-
-    it('CTX-1.1 and THY-2.2 pick a key, opening the spelling Auto prefers with the other one tap away', async () => {
-        await openSheet();
-
-        await sheet().getByText('C♯/D♭', { exact: true }).click();
-        await expect.poll(() => settings.current.key).toEqual({ root: 'Db', mode: 'major' });
-
-        await sheet().getByRole('button', { name: 'Spell as C♯' }).click();
-        await expect.poll(() => settings.current.key).toEqual({ root: 'C#', mode: 'major' });
-        await expect.element(page.getByRole('button', { name: 'Spell as D♭' })).toBeVisible();
-
-        await sheet().getByRole('button', { name: 'No key' }).click();
-        await expect.poll(() => settings.current.key).toBeNull();
-    });
-
-    it('CTX-2.6 shows major and minor first, with the other modes one tap away', async () => {
-        await openSheet();
-        await expect.element(sheet().getByRole('radio', { name: 'Dorian' })).not.toBeInTheDocument();
-
-        await sheet().getByRole('button', { name: 'More modes' }).click();
-        await sheet().getByText('Dorian', { exact: true }).click();
-        // A♯ Dorian would need F𝄪, so its button offers B♭ alone (THY-2.5).
-        await sheet().getByText('B♭', { exact: true }).click();
-        await expect.poll(() => settings.current.key).toEqual({ root: 'Bb', mode: 'dorian' });
-
-        await sheet().getByText('Mixolydian', { exact: true }).click();
-        await expect.poll(() => settings.current.key).toEqual({ root: 'Bb', mode: 'mixolydian' });
+        // Nor does its sheet have one: a view that depends on a key picks it on screen (M02 decision 1).
+        await bar().click();
+        await expect.element(sheet()).toBeVisible();
+        await expect.element(sheet().getByRole('group', { name: 'Root' })).not.toBeInTheDocument();
     });
 
     it('CTX-1.2 and CTX-2.1 switch instrument, keeping the tuning where both have it', async () => {
@@ -101,6 +71,8 @@ describe('the context bar', () => {
         await sheet().getByRole('button', { name: 'New tuning…' }).click();
 
         await expect.element(page.getByText("That's Standard, which is already in the list.")).toBeVisible();
+        // The form has Cancel and Save, so the sheet's Done steps aside.
+        await expect.element(page.getByRole('button', { name: 'Done' })).not.toBeInTheDocument();
         await page.getByRole('button', { name: 'Lower string 6' }).click();
         await page.getByRole('button', { name: 'Lower string 6' }).click();
         await page.getByRole('textbox', { name: 'Name' }).fill('Low D');
@@ -126,16 +98,6 @@ describe('the context bar', () => {
 
         await expect.element(sheet().getByRole('button', { name: 'New tuning…' })).not.toBeInTheDocument();
         await expect.element(sheet().getByText(/the most there can be/)).toBeVisible();
-    });
-
-    it('CTX-2.6 keeps the mode shown when the key is cleared', async () => {
-        await settings.update({ key: { root: 'D', mode: 'dorian' } });
-        await openSheet();
-
-        await sheet().getByRole('button', { name: 'No key' }).click();
-        await sheet().getByText('E', { exact: true }).click();
-
-        await expect.poll(() => settings.current.key).toEqual({ root: 'E', mode: 'dorian' });
     });
 
     it('closes with a tap on the backdrop, but not with a click that started in the sheet', async () => {

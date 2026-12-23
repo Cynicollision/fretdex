@@ -2,7 +2,7 @@
     The Modes overview (MODE-1): the seven modes of one major scale, Ionian to Locrian, each row its numeral and name,
     its characteristic note, its intervals, its slice of the scale's step pattern, and one position of it on a small
     neck. A row opens the mode's scale card on that position (MODE-1.7, MODE-1.12). The key is the path's
-    (`/modes/Db`), or on `/modes` the current key's parent major, or C (MODE-1.10).
+    (`/modes/Db`), or on `/modes` the last key picked, or C; picking one here remembers it (MODE-1.10, CTX-1.1).
 -->
 <script lang="ts">
     import {
@@ -42,7 +42,7 @@
     import { onMount } from 'svelte';
 
     interface Props {
-        /** The path's key; on `/modes`, none, and the overview takes the current key's parent major (MODE-1.10). */
+        /** The path's key; on `/modes`, none, and the overview takes the last key picked (MODE-1.10). */
         root?: NoteName;
     }
 
@@ -80,6 +80,7 @@
     );
     const simpler = $derived(simplerRoot(key, major));
     function openKey(next: NoteName) {
+        void settings.update({ key: { root: next, mode: 'major' } });
         void replaceCard({ kind: 'modes', root: next }, mounted ? page.url.search : '');
     }
 

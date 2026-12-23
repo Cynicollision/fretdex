@@ -19,16 +19,14 @@ function stored(page: Page, key: string): Promise<unknown> {
     );
 }
 
-test('the context bar sets the key, capo and a saved tuning, which survive a relaunch (APP-2, CTX-2.5, CTX-2.7)', async ({
+test('the context bar sets the capo and a saved tuning, which survive a relaunch (APP-2, CTX-2.5, CTX-2.7)', async ({
     page
 }) => {
     await page.goto('/');
     const bar = page.getByRole('banner').getByRole('button', { name: /Guitar|Bass/u });
-    await expect(bar).toContainText('No key');
     await bar.click();
-    const sheet = page.getByRole('dialog', { name: 'Key and tuning' });
+    const sheet = page.getByRole('dialog', { name: 'Instrument and tuning' });
 
-    await sheet.getByText('C♯/D♭', { exact: true }).click();
     await sheet.getByRole('button', { name: 'Raise capo' }).click();
     await sheet.getByRole('button', { name: 'Raise capo' }).click();
     await sheet.getByRole('button', { name: 'New tuning…' }).click();
@@ -37,15 +35,12 @@ test('the context bar sets the key, capo and a saved tuning, which survive a rel
     await page.getByRole('button', { name: 'Save' }).click();
     await sheet.getByRole('button', { name: 'Done' }).click();
 
-    await expect(bar).toContainText('D♭ major');
     await expect(bar).toContainText('Guitar · Drop C♯ · Capo 2');
     // Leaving before the last change is saved would lose it, which a relaunch can't do to a saved one.
-    await expect.poll(() => stored(page, 'settings')).toMatchObject({ key: { root: 'Db' }, capo: 2 });
+    await expect.poll(() => stored(page, 'settings')).toMatchObject({ capo: 2 });
     await expect.poll(() => stored(page, 'customTunings')).toMatchObject({ guitar: [{ name: 'Drop C♯' }] });
 
     await page.reload();
 
-    await expect(bar).toContainText('D♭ major');
     await expect(bar).toContainText('Guitar · Drop C♯ · Capo 2');
-    await expect(page.getByText('D♭ major', { exact: true }).last()).toBeVisible();
 });

@@ -9,7 +9,7 @@ Screens: **Scales** (`/scales`) and the scale card (`/scales/[root]/[scale]`, op
 | ID | Requirement | Status |
 |---|---|---|
 | SCL-1.1 | The list shall offer a root picker and about 20 scales, grouped as **Major and minor** (major, natural minor, harmonic minor, melodic minor ascending), **Pentatonic and blues** (major and minor pentatonic, major and minor blues), **Modes** (the seven modes of the major scale, brightest first, SCL-5, with a link to the Modes overview, MODE-1) and **Other** (Phrygian dominant, Lydian dominant, altered, whole tone, half-whole and whole-half diminished). | Implemented |
-| SCL-1.2 | With a current key, the list shall open each scale on the key's root, with the key's own scale first. | Implemented |
+| SCL-1.2 | The list shall open on the last key picked's root (CTX-1.1), or C before any has been, unless its URL has a root; picking a root puts it in the URL and remembers it (owner, 2026-12-23). | Implemented |
 | SCL-1.3 | Pinned scales shall be listed first (PIN-3). | Implemented |
 
 ## SCL-2 The card shows the scale on the whole neck
