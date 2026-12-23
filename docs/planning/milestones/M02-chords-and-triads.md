@@ -1,14 +1,14 @@
 # M02 — Chords and triads
 
-Status: planned (2026-11-28, while M01's trial runs; work starts once v0.1.0 is released). Release: v0.2.0.
+Status: planned (2026-11-28). Release: v0.2.0.
 
 # Plan
 
 ## Question
 
-Can Fretdex be the owner's chord reference on the stand: any chord someone calls out, found in a voicing the owner would play, in the tuning and capo they're in, heard, and a shape they're holding named?
+Can Fretdex be the owner's chord reference while they learn and play: any chord they want, found in a voicing the owner would play, in the tuning and capo they're in, heard, and a shape they're holding named?
 
-"Yes" means: for at least a week that includes a rehearsal or practice session, the owner looked up chords, voicings and inversions in Fretdex rather than a chord book or memory; every chord they opened was spelled right, and every voicing played what its name says; every chord they needed had a voicing they'd play in standard tuning, and a playable one in the alternate tunings they use; Identify named the shapes they tried; and it all worked in airplane mode. Anything they still had to look up elsewhere, within this milestone's scope, is listed in the Outcome.
+"Yes" means: the owner has used it on their own phone for chords, voicings and inversions in their own playing, with no set time and no rehearsal needed (M01 decision 16); every chord they opened was spelled right, and every voicing played what its name says; every chord they needed had a voicing they'd play in standard tuning, and a playable one in the alternate tunings they use; Identify named the shapes they tried; and it all worked in airplane mode. Anything they still had to look up elsewhere, within this milestone's scope, is listed in the Outcome.
 
 ## Scope
 
@@ -69,7 +69,7 @@ From the planning session of 2026-11-28; each is cheap to change before its task
 - [ ] The context bar has no key, and every view that uses a key has it in its URL (decision 1).
 - [ ] Every new screen loads and plays with the phone in airplane mode after install, and every view's URL reopens it as it was (APP-3.1).
 - [ ] Playwright smoke tests pass on a phone viewport for a chord card, Identify, triads and pinning a chord.
-- [ ] The trial (the Question) ran for at least a week including a rehearsal or practice session, and its findings are in the Outcome.
+- [ ] The owner has tried it on their phone (the Question), and what they found is in the Outcome.
 - [ ] `02-architecture.md` describes the app as built, its **To confirm** items on chords settled.
 - [ ] v0.2.0 is tagged and deployed; the Outcome is filled in; the roadmap says released, and M03's file is written.
 

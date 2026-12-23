@@ -16,7 +16,7 @@ An item is one bullet: a bold title, what's wrong or wanted, and where (file and
 
 ## Inbox
 
-- **A pin shows as pinned just before it's saved.** `PinsStore.update` changes the board, then writes it, so leaving the page within about 20 ms of a tap on **Pin** or **Unpin** loses the change. Nobody taps that fast, but Playwright does: all four Android tests in `pins.e2e.ts` fail on a fast Mac (they pass in CI). Either the tests wait for the write, or the store shows a change once it's saved (`app/src/lib/pins/store.svelte.ts`, PIN-1.1, PIN-6.1). (noticed in T13d)
+Nothing yet.
 
 ---
 
@@ -38,7 +38,8 @@ Nothing yet.
 - **More instruments.** 5-string bass (B E A D G) and 7-string guitar: tunings with more strings (THY-3.2), and positions and voicings that use them. **Revisit when** planning the milestones after version 1.
 - **Your own progressions**, saved like pins. **Revisit when** planning the milestones after version 1.
 - **Reuse `fretkit` and the audio package in the synth-toy projects**: decide whether to publish them or copy them. **Revisit when** a synth-toy project needs them.
-- **Collapsible groups on Home.** A long board pushes everything under it down; groups that fold, each remembering whether it's open, would shorten it without hiding the newest pins as a cap with a See all would (`PinBoard.svelte`, PIN-2). **Revisit when** M01's trial shows the board getting long. (owner's feedback, 2026-11-27, M01 decision 15)
+- **Collapsible groups on Home.** A long board pushes everything under it down; groups that fold, each remembering whether it's open, would shorten it without hiding the newest pins as a cap with a See all would (`PinBoard.svelte`, PIN-2). **Revisit when** the owner's board gets long. (owner's feedback, 2026-11-27, M01 decision 15)
+- **Checks on an iPhone and desktop browsers.** Installing, offline and touch in Safari on iOS (APP-8.1), sound with the silent switch on (AUD-1.4), and desktop Firefox and Safari (APP-8.2). WebKit's smoke tests on an iPhone viewport cover part of it. **Revisit when** someone with an iPhone can try it. (M01 T13d)
 
 ---
 
