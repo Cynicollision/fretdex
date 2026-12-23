@@ -38,12 +38,14 @@ export function chordVoicings(
     checkCapo(capo);
     const { root, type } = chord;
     const listed = new Map<string, Voicing>();
+    const fits = ({ to }: { readonly to: number }) => to + capo <= MAX_FRET;
     const add = (voicing: Voicing) => {
         const slug = voicingSlug(voicing.frets);
-        if (!listed.has(slug) && voicing.to + capo <= MAX_FRET) listed.set(slug, voicing);
+        if (!listed.has(slug) && fits(voicing)) listed.set(slug, voicing);
     };
 
-    const curated = curatedFor(strings, root, type).filter(voicing => voicing.inversion === inversion);
+    // Those that don't fit are left out first, so a search makes up for them.
+    const curated = curatedFor(strings, root, type).filter(voicing => voicing.inversion === inversion && fits(voicing));
     curated.forEach(add);
     const computed = (found: readonly Found[], family: VoicingFamily) => {
         for (const { frets, barres } of found.slice(0, MAX_PER_FAMILY))
@@ -52,7 +54,7 @@ export function chordVoicings(
     computed(dropVoicings(strings, root, type, inversion, 2), 'drop-2');
     computed(dropVoicings(strings, root, type, inversion, 3), 'drop-3');
     if (inversion === 0) computed(shellVoicings(strings, root, type), 'shell');
-    if (curated.length === 0) searched(strings, root, type, inversion).forEach(add);
+    if (curated.length === 0) searched(strings, root, type, inversion, fits).forEach(add);
 
     return [...listed.values()].sort(
         (a, b) =>
@@ -82,16 +84,18 @@ function curatedFor(strings: readonly NoteName[], root: NoteName, type: ChordTyp
 /** The most searched voicings of a family that start at the same fret. */
 const MAX_PER_START = 2;
 
-/** The easiest of a search's voicings, spread up the neck. */
+/** The easiest of a search's voicings that fit the neck, spread up it. */
 function searched(
     strings: readonly NoteName[],
     root: NoteName,
     type: ChordType,
-    inversion: InversionNumber
+    inversion: InversionNumber,
+    fits: (voicing: Voicing) => boolean
 ): Voicing[] {
     const kept: Voicing[] = [];
     for (const { frets, barres } of searchVoicings(strings, root, type, inversion)) {
         const voicing = shaped(strings, root, type, frets, barres, inversion);
+        if (!fits(voicing)) continue;
         const family = kept.filter(other => other.family === voicing.family);
         if (family.length >= MAX_PER_FAMILY) continue;
         if (family.filter(other => other.from === voicing.from).length >= MAX_PER_START) continue;

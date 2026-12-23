@@ -11,7 +11,7 @@ import {
 import { chordVoicings } from './chord-voicings';
 import { curatedVoicings } from './curated';
 import { PICKER_ROOTS, rootFor } from './root';
-import { TUNINGS } from './tuning';
+import { MAX_CAPO, TUNINGS } from './tuning';
 import { playable } from './voicing-search';
 import { fretSpan, voicingInversion, voicingNotes, voicingSlug, type Voicing } from './voicing';
 
@@ -188,9 +188,33 @@ describe('chordVoicings', () => {
         expect(() => voicings('C', 'major', 0, STANDARD, 12)).toThrow('No capo');
     });
 
-    it('THY-3.2 works for any number of strings', () => {
-        expect(slugs(voicings('C', 'major', 0, ['E1', 'A1', 'D2', 'G2'])).length).toBeGreaterThan(0);
-        expect(slugs(voicings('C', 'major', 0, ['B1', 'E2', 'A2', 'D3', 'G3', 'B3', 'E4'])).length).toBeGreaterThan(0);
+    it('CHD-3.7 and CTX-3.2 still have a voicing of every chord and inversion with the capo at its highest', () => {
+        const without = EVERY_CHORD.filter(
+            ({ root, type, inversion }) =>
+                chordVoicings(STANDARD, spellChord(root, type), inversion, MAX_CAPO).length === 0
+        ).map(({ root, type, inversion }) => chordSymbol(root, type, inversion));
+        expect(without).toEqual([]);
+        // Its one curated voicing is at the 11th fret.
+        expect(slugs(voicings('Db', 'sus2', 1))).toEqual(['11-11-11-13-14-11']);
+        expect(slugs(voicings('Db', 'sus2', 1, STANDARD, MAX_CAPO))).toContain('xx1124');
+    });
+
+    it.each([
+        ['4', ['E1', 'A1', 'D2', 'G2']],
+        ['5', ['B0', 'E1', 'A1', 'D2', 'G2']],
+        ['7', ['B1', 'E2', 'A2', 'D3', 'G3', 'B3', 'E4']]
+    ])('THY-3.2 plays whole chords on %s strings', (_, strings) => {
+        const wrong: string[] = [];
+        for (const chord of CHORD_TYPES) {
+            for (const { number } of inversions(chord)) {
+                for (const { frets } of chordVoicings(strings, spellChord('C', chord), number)) {
+                    if (voicingInversion(strings, 'C', chord, frets) !== number)
+                        wrong.push(`${chordSymbol('C', chord, number)} ${voicingSlug(frets)}`);
+                }
+            }
+        }
+        expect(wrong).toEqual([]);
+        expect(slugs(voicings('C', '7', 0, strings), 'shell').length).toBeGreaterThan(0);
     });
 });
 

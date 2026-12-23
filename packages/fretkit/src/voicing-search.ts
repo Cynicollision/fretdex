@@ -164,6 +164,8 @@ export function shellVoicings(strings: readonly NoteName[], root: NoteName, type
             ]
         ] as const) {
             const on = gaps.map(gap => lowest + gap);
+            // Four strings have no string left for the 3rd above a skipped one.
+            if ((on.at(-1) ?? 0) >= strings.length) continue;
             const voicing = place(open, on, rootPc, offsets);
             if (voicing) found.push(voicing);
         }
