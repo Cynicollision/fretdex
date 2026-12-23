@@ -8,7 +8,7 @@ Status: planned (2026-11-28). Release: v0.2.0.
 
 Can Fretdex be the owner's chord reference while they learn and play: any chord they want, found in a voicing the owner would play, in the tuning and capo they're in, heard, and a shape they're holding named?
 
-"Yes" means: the owner has used it on their own phone for chords, voicings and inversions in their own playing, with no set time and no rehearsal needed (M01 decision 16); every chord they opened was spelled right, and every voicing played what its name says; every chord they needed had a voicing they'd play in standard tuning, and a playable one in the alternate tunings they use; Identify named the shapes they tried; and it all worked in airplane mode. Anything they still had to look up elsewhere, within this milestone's scope, is listed in the Outcome.
+"Yes" means: the owner has used it on their own phone for chords, voicings and inversions (M01 decision 16); every chord they opened was spelled right, and every voicing played what its name says; every chord they needed had a voicing they'd play in standard tuning, and a playable one in the alternate tunings they use; Identify named the shapes they tried; and it all worked in airplane mode. Anything they still had to look up elsewhere, within this milestone's scope, is listed in the Outcome.
 
 ## Scope
 

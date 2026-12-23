@@ -1,12 +1,12 @@
 # Vision
 
-Fretdex is a personal, ad-free, offline-capable reference for guitar and bass: chords, scales and positions, modes, keys and progressions in one place, with pins for what the owner reaches for most. It is a lookup tool for a player learning and playing on their own, not a course.
+Fretdex is a personal, ad-free, offline-capable reference for guitar and bass: chords, scales and positions, modes, keys and progressions in one place, with pins for what the owner reaches for most. It is a lookup tool for a player, not a course.
 
 Today the owner has no app or site for this. Most of the reference lives in their head, backed by comprehensive books such as the *Keyboard & Guitar Grimoire*, which don't sit on a music stand or answer "this, in F#, in Drop D" at a glance. Fretdex puts that reference on the phone. It's built for one person first, the owner, and published as a static site anyone can install.
 
 ## Who it's for
 
-A player who already knows what they're looking for and wants it now: on a phone, on a music stand, while learning or playing on their own. It isn't meant to be needed while playing with others. They know what a Dorian mode or a drop 2 voicing is; they want to see it on the neck in F# and hear it.
+A player who already knows what they're looking for and wants it now: on a phone, on a music stand, while learning or playing. They know what a Dorian mode or a drop 2 voicing is; they want to see it on the neck in F# and hear it.
 
 ## Goals
 
@@ -37,7 +37,7 @@ Every requirement and design decision is checked against these. When two pull ag
 
 ## What "version 1" means
 
-All six modules (chords, scales and positions, triads and string sets, modes, keys and the circle of fifths, and progressions), Identify (naming a chord from its frets), the global context and settings with a capo, pins and the home board, search, and audio, installed on the owner's phone from `fretdex.seannormoyle.net` and used as the owner's reference in their own learning and playing.
+All six modules (chords, scales and positions, triads and string sets, modes, keys and the circle of fifths, and progressions), Identify (naming a chord from its frets), the global context and settings with a capo, pins and the home board, search, and audio, installed on the owner's phone from `fretdex.seannormoyle.net` and used as the owner's reference.
 
 It's built in three milestones, each released and used on the phone along the way: scales, modes and pins first ([M01](planning/milestones/M01-foundation-and-scales.md), v0.1.0), then chords and triads (M02), then keys, progressions and search (M03, v1.0.0). The tuner and metronome follow (M04); version 1 leaves room for them in the navigation, the audio engine and the privacy rules.
 
