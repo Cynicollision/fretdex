@@ -1,7 +1,10 @@
 import { expect, test, type Page } from '@playwright/test';
 
-/** Every route of M01, as a fresh install would open it from a link or a pin, with its heading. */
+/** Every route, as a fresh install would open it from a link or a pin, with its heading. */
 const ROUTES: readonly [path: string, heading: string][] = [
+    ['/chords', 'Chords'],
+    ['/chords/A/m7b5', 'Am7♭5'],
+    ['/chords/C/major?inv=1', 'C/E'],
     ['/scales', 'Scales'],
     ['/scales/G/harmonic-minor', 'G harmonic minor'],
     ['/modes', 'Modes of C major'],
@@ -61,8 +64,8 @@ test('APP-1.1 and APP-1.2 reach a card from Home, and the menu goes Home, to a m
     page
 }) => {
     await page.goto('/');
-    await expect(page.getByRole('main').getByText('Chords')).toBeVisible();
-    await expect(page.getByRole('main').getByRole('link', { name: 'Chords' })).toHaveCount(0);
+    await expect(page.getByRole('main').getByText('Triads')).toBeVisible();
+    await expect(page.getByRole('main').getByRole('link', { name: 'Triads' })).toHaveCount(0);
     await page.getByRole('main').getByRole('link', { name: 'Modes' }).click();
     await page.getByRole('link', { name: 'F Lydian' }).click();
     await expect(heading(page)).toHaveText('F Lydian');

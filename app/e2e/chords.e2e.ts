@@ -1,0 +1,165 @@
+import { expect, test, type Page } from '@playwright/test';
+import { storedSettings } from './stored.ts';
+
+/** The path and query the page is on. */
+function where(page: Page): string {
+    const url = new URL(page.url());
+    return url.pathname + url.search;
+}
+
+const heading = (page: Page) => page.getByRole('heading', { level: 1 });
+const voicing = (page: Page) => page.getByRole('group', { name: 'Voicing', exact: true });
+const strip = (page: Page) => page.getByRole('group', { name: 'Voicings', exact: true });
+
+test('CHD-1 lists the everyday chords on a root, with the rest behind More chords, still open on the way back', async ({
+    page
+}) => {
+    await page.goto('/chords');
+    await expect(page.getByRole('link', { name: 'Cm7 Minor 7th' })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Cm7♭5' })).toHaveCount(0);
+    await page.getByText('A', { exact: true }).click();
+    await expect.poll(() => where(page)).toBe('/chords?root=A');
+    await expect.poll(() => storedSettings(page)).toMatchObject({ key: { root: 'A', mode: 'major' } });
+
+    await page.getByRole('button', { name: 'More chords' }).click();
+    await page.getByRole('link', { name: 'Am7♭5' }).click();
+    await expect(heading(page)).toHaveText('Am7♭5');
+    await expect(page.getByText('A C E♭ G')).toBeVisible();
+    await expect(page.getByText('Also written Aø7, A-7♭5.')).toBeVisible();
+
+    await page.getByRole('link', { name: '‹ Back' }).click();
+    await expect(page.getByRole('link', { name: 'Am7♭5' })).toBeVisible();
+});
+
+test('CHD-3.2 and CHD-3.13 step round the voicings, kept in the URL, and open the rest', async ({ page }) => {
+    await page.goto('/chords/D/m7');
+    await expect(voicing(page)).toContainText('Dm7 shape');
+    await expect(strip(page).getByRole('button')).toHaveCount(3);
+
+    await voicing(page).getByRole('button', { name: 'Next' }).click();
+    await expect.poll(() => where(page)).toBe('/chords/D/m7?v=x57565');
+    await expect(voicing(page)).toContainText('Am7 shape');
+    await expect(voicing(page)).toContainText('Barre, 5th fret');
+    // Back to the first, whose URL has no voicing, and round to the last.
+    await voicing(page).getByRole('button', { name: 'Previous' }).click();
+    await expect.poll(() => where(page)).toBe('/chords/D/m7');
+    await voicing(page).getByRole('button', { name: 'Previous' }).click();
+    await expect(voicing(page)).toContainText('Em7 shape');
+
+    await page.getByRole('button', { name: 'More voicings (8)' }).click();
+    await expect(strip(page).getByRole('button')).toHaveCount(11);
+    await strip(page).getByRole('button', { name: 'Drop 2, Strings 5–2, 5th fret' }).click();
+    await expect.poll(() => where(page)).toBe('/chords/D/m7?v=x5756x');
+
+    // A link to one that isn't common opens on it, with the rest in the strip.
+    await page.reload();
+    await expect(voicing(page)).toContainText('Drop 2');
+    await expect(strip(page).getByRole('button')).toHaveCount(11);
+});
+
+/** Counts the audio contexts the page makes: the first sound makes one, and nothing else does (AUD-1.1). */
+async function countSounds(page: Page): Promise<() => Promise<number>> {
+    await page.addInitScript(() => {
+        const counter = window as unknown as { audioContexts: number };
+        counter.audioContexts = 0;
+        window.AudioContext = class extends window.AudioContext {
+            constructor(options?: AudioContextOptions) {
+                super(options);
+                counter.audioContexts++;
+            }
+        };
+    });
+    return () => page.evaluate(() => (window as unknown as { audioContexts: number }).audioContexts);
+}
+
+test("CHD-3.2 swipes the box to the next voicing without playing it, and ignores a v that isn't the chord", async ({
+    page
+}) => {
+    const sounds = await countSounds(page);
+    await page.goto('/chords/D/m7?v=x32010');
+    await expect(voicing(page)).toContainText('Dm7 shape');
+    const play = page.getByRole('button', { name: 'Play Dm7' });
+    const box = await play.boundingBox();
+    if (!box) throw new Error('No box');
+    const x = box.x + 250;
+    const y = box.y + box.height / 2;
+    const drag = async (dx: number, dy: number, button: 'left' | 'right' = 'left') => {
+        await page.mouse.move(x, y);
+        await page.mouse.down({ button });
+        await page.mouse.move(x + dx, y + dy, { steps: 4 });
+        await page.mouse.up({ button });
+    };
+
+    await drag(-150, 0, 'right');
+    await expect(voicing(page)).toContainText('Dm7 shape');
+    await drag(-150, 0);
+    await expect.poll(() => where(page)).toBe('/chords/D/m7?v=x57565');
+    expect(await sounds()).toBe(0);
+
+    // A drag more down than across isn't a swipe.
+    await drag(-50, 90);
+    await expect(voicing(page)).toContainText('Am7 shape');
+
+    // A finger's swipe sends no click, so the next key press must still play.
+    await page.goto('/chords/D/m7');
+    expect(await sounds()).toBe(0);
+    await play.dispatchEvent('pointerdown', { pointerId: 9, isPrimary: true, button: 0, clientX: x, clientY: y });
+    await play.dispatchEvent('pointerup', { pointerId: 9, isPrimary: true, button: 0, clientX: x - 150, clientY: y });
+    await expect.poll(() => where(page)).toBe('/chords/D/m7?v=x57565');
+    await play.press('Enter');
+    await expect.poll(sounds).toBe(1);
+});
+
+test('CHD-5 narrows the voicings to an inversion, and a new root keeps it without the voicing or key', async ({
+    page
+}) => {
+    await page.goto('/chords/C/major?v=8-10-10-9-8-8&key=G-major&labels=notes');
+    await expect(page.getByText('IV in G major')).toBeVisible();
+    await page.getByRole('button', { name: 'C/E 1st' }).click();
+    await expect(heading(page)).toHaveText('C/E');
+    await expect(page).toHaveTitle('C/E · Fretdex');
+    await expect.poll(() => where(page)).toBe('/chords/C/major?inv=1&key=G-major&labels=notes');
+
+    await page.getByText('Root: C').click();
+    await page.getByText('F♯/G♭', { exact: true }).click();
+    await expect(heading(page)).toHaveText('F♯/A♯');
+    await expect.poll(() => where(page)).toBe('/chords/Fs/major?inv=1&labels=notes');
+});
+
+test('AUD-2.2 remembers Strum or Block', async ({ page }) => {
+    await page.goto('/chords/G/major');
+    const how = page.getByRole('group', { name: 'How it plays' });
+    await expect(how.getByRole('button', { name: 'Strum' })).toHaveAttribute('aria-pressed', 'true');
+    await how.getByRole('button', { name: 'Block' }).click();
+    await expect.poll(() => storedSettings(page)).toMatchObject({ chordPlay: 'block' });
+    await page.goto('/chords/E/m');
+    await expect(how.getByRole('button', { name: 'Block' })).toHaveAttribute('aria-pressed', 'true');
+});
+
+test('CTX-3.2, CTX-3.3 and SCL-5.3 link a key’s chords as the shapes to play, saying what they sound', async ({
+    page
+}) => {
+    await page.goto('/scales/A/ionian?capo=2');
+    await expect(page.getByText('The shapes to play with the capo at 2.')).toBeVisible();
+    await page.getByRole('row', { name: 'IV C Cmaj7' }).getByRole('link', { name: 'C', exact: true }).click();
+    await expect(heading(page)).toHaveText('C');
+    await expect(page.getByText('· sounds D')).toBeVisible();
+    await expect(page.getByText('D F♯ A')).toBeVisible();
+    await expect(page.getByText('IV in A major')).toBeVisible();
+    await expect.poll(() => where(page)).toBe('/chords/C/major?key=A-major&capo=2');
+    await expect(page.locator('.fretboard .dot.ring.dim').first()).toBeVisible();
+});
+
+test('CHD-4 and CTX-2.2 show an arpeggio shape on bass, which runs, in place of the box and inversions', async ({
+    page
+}) => {
+    await page.goto('/chords/C/9?inst=bass&inv=1&v=x32010');
+    await expect(heading(page)).toHaveText('C9');
+    await expect(voicing(page)).toHaveCount(0);
+    await expect(page.getByRole('group', { name: 'Inversion' })).toHaveCount(0);
+    await expect(page.locator('.fretboard .dot:not(.dim)')).toHaveCount(5);
+    await page.getByRole('button', { name: 'Play the arpeggio' }).click();
+    await expect(page.locator('.dot.playing')).toHaveCount(1);
+    await page.getByRole('button', { name: 'Stop playing the arpeggio' }).click();
+    await expect(page.locator('.dot.playing')).toHaveCount(0);
+});

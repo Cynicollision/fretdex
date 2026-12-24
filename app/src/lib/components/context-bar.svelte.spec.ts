@@ -191,9 +191,10 @@ describe('the menu', () => {
         const links = menu().getByRole('link');
         await expect
             .poll(() => links.all().map(link => link.element().textContent.trim()))
-            .toEqual(['Home', 'Scales', 'Modes', 'Settings', 'About']);
+            .toEqual(['Home', 'Chords', 'Scales', 'Modes', 'Settings', 'About']);
         expect(links.all().map(link => link.element().getAttribute('href'))).toEqual([
             '/',
+            '/chords',
             '/scales',
             '/modes',
             '/settings',
@@ -207,7 +208,7 @@ describe('the menu', () => {
                 .all()
                 .map(row => row.element().textContent.replace(/\s+/gu, ' ').trim());
         expect(rows('Modules')).toEqual([
-            'Chords Coming later',
+            'Chords',
             'Scales',
             'Triads Coming later',
             'Modes',

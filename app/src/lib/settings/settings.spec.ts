@@ -20,7 +20,8 @@ describe('settings', () => {
             keepAwake: true,
             tempo: 100,
             volume: 80,
-            muted: false
+            muted: false,
+            chordPlay: 'strum'
         });
     });
 
@@ -38,7 +39,8 @@ describe('settings', () => {
             keepAwake: false,
             tempo: 250,
             volume: 0,
-            muted: true
+            muted: true,
+            chordPlay: 'block'
         };
 
         expect(readSettings(structuredClone(chosen))).toEqual(chosen);

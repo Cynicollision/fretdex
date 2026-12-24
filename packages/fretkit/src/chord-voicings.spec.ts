@@ -8,7 +8,7 @@ import {
     type ChordType,
     type InversionNumber
 } from './chord';
-import { chordVoicings } from './chord-voicings';
+import { chordVoicings, readVoicing } from './chord-voicings';
 import { curatedVoicings } from './curated';
 import { PICKER_ROOTS, rootFor } from './root';
 import { MAX_CAPO, TUNINGS } from './tuning';
@@ -325,5 +325,40 @@ describe('the curated set', () => {
         // Bm without the 5th chords-db puts under it.
         expect(changed).toContain('x24432');
         expect(changed).not.toContain('799777');
+    });
+});
+
+describe('readVoicing', () => {
+    const read = (root: string, id: string, frets: readonly (number | null)[], capo = 0) =>
+        readVoicing(STANDARD, spellChord(root, type(id)), frets, capo);
+
+    it("CHD-3.2 reads a voicing the chord's list doesn't have, with its family, shape and barres", () => {
+        const frets = [1, 3, 3, 2, 1, null];
+        expect(slugs(voicings('F', 'major'))).not.toContain(voicingSlug(frets));
+        expect(read('F', 'major', frets)).toEqual({
+            frets,
+            family: 'barre',
+            inversion: 0,
+            shape: 'E',
+            barres: [{ fret: 1, from: 6, to: 2 }],
+            from: 1,
+            to: 3
+        });
+        expect(read('C', 'major', [0, 3, 2, 0, 1, 0])?.inversion).toBe(1);
+    });
+
+    it("CHD-3.2 gives nothing for frets that aren't the chord, or that pass the last fret with the capo", () => {
+        expect(read('C', 'major', [null, 0, 2, 2, 2, 0])).toBeUndefined();
+        expect(read('C', 'major', [null, null, null, null, null, null])).toBeUndefined();
+        // The open D shape an octave up, whose 15th fret is the 26th above the capo.
+        const high = [null, null, 12, 14, 15, 14];
+        expect(read('D', 'major', high)).toBeDefined();
+        expect(read('D', 'major', high, MAX_CAPO)).toBeUndefined();
+    });
+
+    it('CTX-3 refuses a capo that no instrument has, as the rest of fretkit does', () => {
+        for (const capo of [-5, 20, 1.5]) {
+            expect(() => readVoicing(STANDARD, spellChord('C', type('major')), [null, 3, 2, 0, 1, 0], capo)).toThrow();
+        }
     });
 });

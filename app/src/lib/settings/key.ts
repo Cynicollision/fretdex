@@ -6,6 +6,7 @@ import {
     scaleType,
     type Accidentals,
     type NoteName,
+    type Rooted,
     type ScaleType
 } from '@fretdex/fretkit';
 import { KEY_MODES, type PickedKey, type KeyMode } from './settings';
@@ -28,14 +29,19 @@ export function modeScale(mode: KeyMode): ScaleType {
 }
 
 /**
- * A root picker's 12 buttons for a scale (THY-2.2, THY-2.5): each shows the spellings `fretkit` offers for it, so
+ * A root picker's 12 buttons for a scale or chord quality (THY-2.2, THY-2.5, THY-2.6): each shows the spellings `fretkit` offers for it, so
  * a black key whose other spelling would need a double sharp or flat shows one name.
  */
-export function rootButtons(type: ScaleType): KeyRootButton[] {
+export function rootButtons(type: Rooted): KeyRootButton[] {
     return PICKER_ROOTS.map(({ pitchClass, spellings }) => {
         const offered = spellings.filter(spelling => isOfferedRoot(spelling, type));
         return { pitchClass, spellings: offered, label: offered.map(noteLabel).join('/') };
     });
+}
+
+/** A key's name as shown: "C major", "F♯ Dorian". */
+export function keyLabel({ root, mode }: PickedKey): string {
+    return `${noteLabel(root)} ${KEY_MODES.find(candidate => candidate.id === mode)?.name ?? mode}`;
 }
 
 /** The key a root button opens: the spelling `rootChoices` gives on the accidentals setting (THY-2.2). */

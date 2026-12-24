@@ -6,6 +6,7 @@ import {
     MAX_PER_FAMILY,
     dropVoicings,
     isWide,
+    playable,
     searchVoicings,
     shellVoicings,
     voicingEffort,
@@ -70,6 +71,23 @@ export function chordVoicings(
     // A curated voicing is offered however wide it is, as people play it.
     const reachable = all.filter(({ frets, fingers }) => fingers !== undefined || !isWide(frets));
     return commonFirst(strings, chord, reachable.length > 0 ? reachable : all);
+}
+
+/**
+ * A voicing of a chord from its frets, as a URL's `v` gives them, whether or not `chordVoicings` lists it: a pin may
+ * hold one that has since left the list. `undefined` where the frets aren't a voicing of the chord (`voicingInversion`)
+ * or, with the capo, pass `MAX_FRET`.
+ */
+export function readVoicing(
+    strings: readonly NoteName[],
+    { root, type }: SpelledChord,
+    frets: VoicingFrets,
+    capo = 0
+): Voicing | undefined {
+    checkCapo(capo);
+    const inversion = voicingInversion(strings, root, type, frets);
+    if (inversion === undefined || fretSpan(frets).to + capo > MAX_FRET) return undefined;
+    return shaped(strings, root, type, frets, playable(frets)?.barres ?? [], inversion);
 }
 
 /**

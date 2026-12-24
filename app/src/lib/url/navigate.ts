@@ -34,11 +34,11 @@ export function setViewOption<K extends keyof ViewOptions>(
 }
 
 /**
- * Opens another card in place of this one, keeping the query, as the card's root picker does (THY-2.2): back leaves
- * for where the card was opened from, not the root it showed before.
+ * Opens another card in place of this one with a query, as the card's root picker does (THY-2.2): back leaves for where
+ * the card was opened from, not the root it showed before.
  */
 export function replaceCard(card: Card, search: string): Promise<void> {
-    // A resolved card path, with the query it had.
+    // A resolved card path, with a query.
     // eslint-disable-next-line svelte/no-navigation-without-resolve -- see above
     return goto(cardHref(card) + search, { replace: true });
 }

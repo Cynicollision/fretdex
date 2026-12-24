@@ -20,6 +20,7 @@
     --neck: #221c18;
     --fret: #7d8089;
     --nut: #d9d2c3;
+    --nut-edge: #d9d2c3; /* a chord box's nut, against the page */
     --string: #a8a296;
     --inlay: #40372f;
     --note: #e8e2d4; /* a note's dot; an outlined note's ring and label */
@@ -62,6 +63,7 @@
     --neck: #eadcc3;
     --fret: #8b8a84;
     --nut: #fbf8f1;
+    --nut-edge: #8b8a84;
     --string: #6d675d;
     --inlay: #cdb991;
     --note: #23262c;
@@ -89,6 +91,7 @@
     --neck: #000000;
     --fret: #ffffff;
     --nut: #ffffff;
+    --nut-edge: #ffffff;
     --string: #ffffff;
     --inlay: #5a5a5a;
     --note: #ffffff;

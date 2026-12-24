@@ -16,7 +16,7 @@ An item is one bullet: a bold title, what's wrong or wanted, and where (file and
 
 ## Inbox
 
-Nothing yet.
+- **Offline support isn't installed when a card is opened first.** The service worker is registered as `./sw.js`, relative to the page, so on a card's own address (`/scales/G/dorian`, from a link) the browser gets the fallback page instead and registers nothing, and the app works offline only once a list or Home has been opened afresh. The manifest's link had the same problem and is made absolute in `app/src/routes/+layout.svelte`; the registration needs the same, with a smoke test that starts on a card (APP-4.2) (noticed in T5a)
 
 ---
 

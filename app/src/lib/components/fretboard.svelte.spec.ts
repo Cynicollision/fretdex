@@ -36,6 +36,7 @@ interface Options {
     labels?: 'notes' | 'intervals' | 'degrees' | 'none';
     width?: number;
     focus?: { from: number; to: number; cells: readonly { string: number; fret: number }[] };
+    roam?: boolean;
     ontap?: (tapped: TappedFret) => void;
 }
 
@@ -51,6 +52,7 @@ async function show(options: Options = {}) {
         handedness: options.handedness ?? 'right',
         title: 'C major on guitar',
         ...(options.focus ? { focus: options.focus } : {}),
+        ...(options.roam ? { roam: true } : {}),
         ...(options.ontap ? { ontap: options.ontap } : {})
     });
 }
@@ -160,7 +162,9 @@ describe('Fretboard', () => {
 
         const dimmed = dot(6, 5);
         expect(dimmed?.classList.contains('dim')).toBe(true);
-        expect(getComputedStyle(dimmed as Element).opacity).toBe('0.3');
+        // An outlined note keeps more of its strength than a filled one.
+        expect(getComputedStyle(dimmed as Element).opacity).toBe('0.45');
+        expect(getComputedStyle(dot(3, 5) as Element).opacity).toBe('0.3');
         expect(dot(6, 3)?.classList.contains('ring')).toBe(false); // G, the 5th
         expect(dot(6, 1)?.classList.contains('ring')).toBe(true); // F, the 4th
         expect(dot(5, 3)?.classList.contains('ring')).toBe(false); // C, the root, never outlined
@@ -354,6 +358,18 @@ describe('Fretboard', () => {
         for (let i = 0; i < 4; i++) await page.getByRole('button', { name: /Higher/u }).click();
         expect(frets()).toBe('7-12');
         await expect.element(page.getByRole('button', { name: /Higher/u })).toBeDisabled();
+    });
+
+    it('CHD-2.5 opens an upright neck on a chord’s shape, and moves along the rest of the range', async () => {
+        const set = scale('G', 'major');
+        const shape = scalePositions(BASS, set, 'bass').find(group => group.kind === 'octave')?.positions[0];
+        if (!shape) throw new Error('No box');
+        await show({ width: UPRIGHT, tuning: BASS, set, focus: shape, roam: true });
+        const frets = () => document.querySelector('.fretboard svg')?.getAttribute('data-frets');
+        expect(frets()).toBe('2-7');
+        await page.getByRole('button', { name: /Lower/u }).click();
+        expect(frets()).toBe('0-6');
+        await expect.element(page.getByRole('button', { name: /Higher/u })).toBeEnabled();
     });
 
     /** Where fret `fret`'s slot is on the strip of frets 0 to 15, from its left edge. */

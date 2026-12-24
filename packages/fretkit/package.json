@@ -4,6 +4,7 @@
     "private": true,
     "description": "Theory engine: notes, intervals, scales, chords, tunings and fretboard mapping. Framework-free.",
     "type": "module",
+    "sideEffects": false,
     "exports": {
         ".": "./src/index.ts"
     },

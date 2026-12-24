@@ -23,7 +23,7 @@ One context drives every view: the instrument and tuning, and how diagrams are d
 | ID | Requirement | Status |
 |---|---|---|
 | CTX-2.1 | Switching instrument shall switch the tuning list with it, keeping the tuning's name where both instruments have it (Drop D, Half-step down) and otherwise falling back to Standard. | Implemented |
-| CTX-2.2 | On bass, chord cards shall show root-position arpeggio shapes instead of chord boxes (CHD-4), and Triads shall say it's a guitar module (TRI-1.4). | Planned |
+| CTX-2.2 | On bass, chord cards shall show root-position arpeggio shapes instead of chord boxes (CHD-4), and Triads shall say it's a guitar module (TRI-1.4). | Partial |
 | CTX-2.3 | A view that depends on a key shall keep it in its URL, with a key picker on screen; with no key in the URL, it opens on the last key picked in any of them (CTX-1.1). The Scales list, the Modes overview and, as they're built, the Chords list filtered to a key (CHD-1.3), the circle and progressions do. | Partial |
 | CTX-2.4 | Label mode, handedness, accidentals and fret range shall apply to every diagram, unless the card's URL sets them (`labels`). | Implemented |
 | CTX-2.5 | Settings shall be remembered on the device across launches. | Implemented |
@@ -38,16 +38,15 @@ With a capo, the app treats it as the nut: chords are named and drawn as the sha
 
 | ID | Requirement | Status |
 |---|---|---|
-| CTX-3.1 | With a capo set, fretboards and chord boxes shall draw it (DIAG-1.9, DIAG-2.6), and the context bar shall show it ("Capo 2"). | Partial |
-| CTX-3.2 | Chords shall be named by the shape played, with what it sounds beside it: "G · sounds A" with the capo at 2. An inversion's bass follows: "G/B · sounds A/C♯". A chord card's URL names the shape. | Planned |
-| CTX-3.3 | A view's key is the key that sounds. With a capo, key-relative views (diatonic chords, progressions, a list filtered to the key) shall list the shapes that sound it: "Key of A, capo 2: G C D". | Planned |
+| CTX-3.1 | With a capo set, fretboards and chord boxes shall draw it (DIAG-1.9, DIAG-2.6), and the context bar shall show it ("Capo 2"). | Implemented |
+| CTX-3.2 | Chords shall be named by the shape played, with what it sounds beside it: "G · sounds A" with the capo at 2. An inversion's bass follows: "G/B · sounds A/C♯". A chord card's URL names the shape. | Implemented |
+| CTX-3.3 | A view's key is the key that sounds. With a capo, key-relative views (diatonic chords, progressions, a list filtered to the key) shall list the shapes that sound it: "Key of A, capo 2: G C D". | Partial |
 | CTX-3.4 | Scales and modes shall show the notes that sound, on the frets above the capo. | Implemented |
 | CTX-3.5 | Audio shall play the pitch that sounds (THY-4.1). | Implemented |
-| CTX-3.6 | Chords are named by shape, but notes by what sounds: with the capo at 2, the G shape's card shall give its notes as A C♯ E, in its text, on its box, neck and keyboard. Intervals are the same either way (owner, 2026-12-23). | Planned |
+| CTX-3.6 | Chords are named by shape, but notes by what sounds: with the capo at 2, the G shape's card shall give its notes as A C♯ E, in its text, on its box, neck and keyboard. Intervals are the same either way (owner, 2026-12-23). | Implemented |
 
 ## Known gaps
 
-- **CTX-2.2, CTX-3.2, CTX-3.6:** chord cards come in M02. `fretkit` already names what a shape sounds with a capo, and the shape that sounds a chord or key.
+- **CTX-2.2:** chord cards show the arpeggio shape; Triads comes later in M02, if it stays a module (T7).
 - **CTX-2.3:** the Scales list and the Modes overview remember and open on the last key picked; chords, progressions and the circle join them with their modules (M02, M03).
-- **CTX-3.3:** key-relative views come with chords and keys (M02, M03).
-- **CTX-3.1:** the context bar shows the capo and fretboards draw it (DIAG-1.9); chord boxes come in M02.
+- **CTX-3.3:** a scale card's chords are listed as the shapes that sound them; the Chords list's key filter (M02 T5b), keys and progressions (M03) come later.

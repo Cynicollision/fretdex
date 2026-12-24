@@ -65,6 +65,8 @@
         marked?: (cell: FretboardCell) => boolean;
         /** A position (SCL-3): its frets and its notes; the other notes are dimmed, and the neck shows past `range` to hold it. */
         focus?: Focus;
+        /** Lets an upright neck move past the position's frets, which it opens on: a card with no Full neck of its own. */
+        roam?: boolean;
         /** The note sounding in a scale run, lit in the accent colour over whatever else it is (AUD-3.2). */
         playing?: { readonly string: number; readonly fret: number };
         ontap?: (tapped: TappedFret) => void;
@@ -83,6 +85,7 @@
         outlined,
         marked,
         focus,
+        roam = false,
         playing,
         ontap
     }: Props = $props();
@@ -103,17 +106,19 @@
 
     const whole = $derived(layNeck(neck.from, neck.to, width, stringCount));
     // Upright, a stretch along the position's frets, or along the whole range, starting on any fret.
-    const along: FretRange = $derived(focus ? { from: focus.from, to: focus.to } : neck);
+    const along: FretRange = $derived(focus && !roam ? { from: focus.from, to: focus.to } : neck);
     const length = $derived(stretchLength(width));
     const starts = $derived(stretchStarts(along, length));
     /**
      * The fret the stretch starts on, chosen with Lower, Higher or the strip, for the frets it was chosen along; until
-     * then, or once the capo, the range or the width changes them, the capo's or the bottom of the range's.
+     * then, or once the capo, the range or the width changes them, the position's, the capo's or the bottom of the
+     * range's.
      */
     let chosen: { readonly among: string; readonly start: number } | undefined = $state();
-    const among = $derived(`${String(capo)}:${String(along.from)}-${String(along.to)}:${String(length)}`);
+    const opens = $derived(focus ? focus.from : capo);
+    const among = $derived(`${String(opens)}:${String(along.from)}-${String(along.to)}:${String(length)}`);
     const start = $derived(
-        Math.min(Math.max(chosen?.among === among ? chosen.start : capo, starts.first), starts.last)
+        Math.min(Math.max(chosen?.among === among ? chosen.start : opens, starts.first), starts.last)
     );
     const shown: FretRange = $derived(whole ? neck : stretchAt(along, length, start));
     const layout = $derived(
@@ -467,6 +472,11 @@
 
     .dot.dim {
         opacity: 0.3;
+    }
+
+    /* An outline is thin already, so it keeps more of its strength. */
+    .dot.ring.dim {
+        opacity: 0.45;
     }
 
     .dot.playing circle:not(.mark, .halo),

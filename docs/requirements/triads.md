@@ -10,7 +10,7 @@ Screens: **Triads** (`/triads`) and the triad card (`/triads/[root]/[quality]`, 
 |---|---|---|
 | TRI-1.1 | The list shall offer a root picker and the qualities **Major**, **Minor**, **Diminished** and **Augmented**. | Planned |
 | TRI-1.2 | The card shall show, for the chosen string set (`set`: 1 is strings 1–3, 4 is strings 4–6), every voicing of the triad on those strings across the fret range, as a strip of the neck, each labeled with its inversion. | Planned |
-| TRI-1.3 | The user can filter to one inversion (`inv`: root, 1st, 2nd) to see where it falls on each set. | Planned |
+| TRI-1.3 | The user can filter to one inversion (`inv`: 0 for root position, 1 or 2, numbered as a chord card's are) to see where it falls on each set. | Planned |
 | TRI-1.4 | On bass, the module shall say it's for guitar and offer to switch instrument for this view (APP-3.3). | Planned |
 | TRI-1.5 | Each shape shall play as a block chord when tapped (AUD-2). | Planned |
 | TRI-1.6 | Pinned triads shall be listed first (PIN-3). | Planned |
