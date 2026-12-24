@@ -5,11 +5,13 @@
 //
 // chords-db names chords its own way, and some of its voicings have notes the chord hasn't, a fingering no hand could
 // play, or the 5th under the root of a shape usually played without it. This keeps what sounds like the chord as
-// fretkit spells it, corrects fingerings (FINGERINGS, oneBarre), adds each shape without its low 5th, and keeps at most
-// MAX_VOICINGS for each chord and bass note. Those it changes are marked.
+// fretkit spells it, corrects fingerings (FINGERINGS, oneBarre), adds each shape without its low 5th, marks the common
+// shapes in common-voicings.ts and adds those missing, and keeps at most MAX_VOICINGS for each chord and bass note,
+// the common ones before the rest. Those it changes or adds are marked.
 import { readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { runnerImport } from 'vite';
+import { MOVABLE_SHAPES, OPEN_CHORDS, OTHER_SHAPES } from './common-voicings.ts';
 
 type Fretkit = typeof import('@fretdex/fretkit');
 
@@ -27,10 +29,12 @@ interface ChordsDb {
 interface Entry {
     readonly frets: readonly (number | null)[];
     readonly fingers: readonly number[];
-    readonly changed: boolean;
+    readonly source: 'chords-db' | 'changed' | 'added';
 }
 
 const MAX_VOICINGS = 6;
+/** The highest fret a movable shape is added at. From the 12th up it's the open position's again. */
+const HIGHEST_START = 11;
 const MAX_INNER_MUTES = 1;
 /** The fewest strings left sounding when the low 5th is muted. */
 const MIN_SOUNDING = 4;
@@ -101,7 +105,7 @@ if (file === undefined || commit === undefined) throw new Error('Give the path t
 
 const packageDir = path.resolve(import.meta.dirname, '../../packages/fretkit');
 const { module: fretkit } = await runnerImport<Fretkit>(path.join(packageDir, 'src/index.ts'));
-const { TUNINGS, chordType, voicingInversion, voicingSlug } = fretkit;
+const { TUNINGS, chordType, openStrings, parseVoicing, voicingInversion, voicingSlug } = fretkit;
 const strings = TUNINGS.guitar[0]?.strings ?? [];
 const db = JSON.parse(await readFile(file, 'utf8')) as ChordsDb;
 
@@ -154,8 +158,20 @@ for (const [id, suffix] of Object.entries(SUFFIXES)) {
             if (!whole) kept.set(slug, entry);
         }
 
+        const common = new Set<string>();
+        for (const { shape, isCommon } of handPicked(id, root)) {
+            const [slug = '', fingering = ''] = shape.split(' ');
+            const frets = parseVoicing(slug, strings.length) ?? [];
+            const entry: Entry = { frets, fingers: [...fingering].map(Number), source: 'added' };
+            if (voicingInversion(strings, root, type, frets) === undefined || !canFinger(entry))
+                throw new Error(`${shape} isn't a ${root}${type.symbol} a hand can play`);
+            if (!kept.has(slug)) kept.set(slug, entry);
+            if (isCommon) common.add(slug);
+        }
+        const ordered = [...kept].sort(([a], [b]) => Number(common.has(b)) - Number(common.has(a)));
+
         const perBass = new Map<number, number>();
-        byRoot[root] = [...kept].flatMap(([slug, { frets, fingers, changed }]) => {
+        byRoot[root] = ordered.flatMap(([slug, { frets, fingers, source }]) => {
             const inversion = voicingInversion(strings, root, type, frets) ?? 0;
             const count = (perBass.get(inversion) ?? 0) + 1;
             perBass.set(inversion, count);
@@ -163,7 +179,8 @@ for (const [id, suffix] of Object.entries(SUFFIXES)) {
                 dropped.extra++;
                 return [];
             }
-            return `${slug} ${fingers.join('')}${changed ? ' changed' : ''}`;
+            const marks = [common.has(slug) ? 'common' : '', source === 'chords-db' ? '' : source];
+            return [slug, fingers.join(''), ...marks].filter(mark => mark !== '').join(' ');
         });
     }
 }
@@ -182,7 +199,7 @@ function read({ frets: written, fingers, baseFret }: Position): Entry {
     const given = fingers.map(finger => Math.max(finger, 0));
     const corrected = FINGERINGS[voicingSlug(frets)];
     const right = corrected === undefined ? oneBarre(frets, given) : [...corrected].map(Number);
-    return { frets, fingers: right, changed: right.some((finger, i) => finger !== given[i]) };
+    return { frets, fingers: right, source: right.some((finger, i) => finger !== given[i]) ? 'changed' : 'chords-db' };
 }
 
 /**
@@ -203,13 +220,39 @@ function oneBarre(frets: Entry['frets'], given: readonly number[]): number[] {
     return fingers;
 }
 
+/** The shapes chosen by hand for a chord on a root, the movable ones moved to it. */
+function handPicked(id: string, root: (typeof ROOTS)[number]): { shape: string; isCommon: boolean }[] {
+    const moved = (shapes: readonly string[]) =>
+        shapes.flatMap(shape => {
+            const [slug = '', fingering = ''] = shape.split(' ');
+            const frets = parseVoicing(slug, strings.length) ?? [];
+            const rootPc = ROOTS.indexOf(root);
+            for (let up = 0; up < HIGHEST_START; up++) {
+                const at = frets.map(fret => (fret === null ? null : fret + up));
+                const [lowest] = openStrings(strings).flatMap((open, i) => {
+                    const fret = at[i];
+                    return fret === null || fret === undefined ? [] : [open + fret];
+                });
+                if (lowest !== undefined && lowest % 12 === rootPc) return `${voicingSlug(at)} ${fingering}`;
+            }
+            return [];
+        });
+    return [
+        ...[...(OPEN_CHORDS[id]?.[root] ?? []), ...moved(MOVABLE_SHAPES[id] ?? [])].map(shape => ({
+            shape,
+            isCommon: true
+        })),
+        ...moved(OTHER_SHAPES[id] ?? []).map(shape => ({ shape, isCommon: false }))
+    ];
+}
+
 /** An entry with its lowest string muted. */
 function muteLowest({ frets, fingers }: Entry): Entry {
     const lowest = frets.findIndex(fret => fret !== null);
     return {
         frets: frets.map((fret, i) => (i === lowest ? null : fret)),
         fingers: fingers.map((finger, i) => (i === lowest ? 0 : finger)),
-        changed: true
+        source: 'changed'
     };
 }
 

@@ -111,17 +111,62 @@ describe('chordVoicings', () => {
         expect(first('E', 'm7')).toBe('020000 020000');
     });
 
-    it('CHD-3.1 and CHD-3.3 list open voicings first, then each family up the neck', () => {
+    it('CHD-3.13 opens every root on a shape most players use, not an odd open one', () => {
+        const first = (root: string, id: string) => slugs(voicings(root, id))[0];
+        expect(first('G', 'm')).toBe('355333');
+        expect(first('C', 'm')).toBe('x35543');
+        expect(first('Ab', 'major')).toBe('466544');
+        expect(first('C', '9')).toBe('x32333');
+        expect(slugs(voicings('G', 'major', 1))[0]).toBe('x20003');
+        expect(slugs(voicings('D', 'major', 1))[0]).toBe('200232');
+    });
+
+    it('CHD-3.13 lists the common voicings first, open ones and then up the neck', () => {
+        const list = voicings('E', '7');
+        expect(slugs(list.filter(({ common }) => common))).toEqual(['020100', '022130', 'x79797']);
+        expect(slugs(list).slice(0, 3)).toEqual(['020100', '022130', 'x79797']);
+        for (const id of ['standard', 'dadgad']) {
+            const wrong = everyList(id).filter(({ list: every }) => {
+                if (every.length === 0) return false;
+                const count = every.filter(({ common }) => common).length;
+                return count === 0 || count > 5 || !every.slice(0, count).every(({ common }) => common);
+            });
+            expect(wrong.map(({ name }) => `${name} in ${id}`)).toEqual([]);
+        }
+    }, 30_000);
+
+    it('CHD-3.13 puts the easiest first where no voicing is marked common', () => {
+        const openG = voicings('C', 'major', 0, tuning('open-g'));
+        expect(slugs(openG)[0]).toBe('x55555');
+        expect(slugs(openG.filter(({ common }) => common))).toEqual(['x55555']);
+        expect(slugs(voicings('D', 'major', 0, tuning('drop-d')))[0]).toBe('000232');
+        // A full chord, though a shell takes fewer fingers.
+        expect(
+            voicings('A', 'm7', 1)
+                .slice(0, 1)
+                .map(({ family }) => family)
+        ).toEqual(['barre']);
+    });
+
+    it('CHD-3.4 has the common shapes chords-db hasn’t got', () => {
+        expect(slugs(voicings('E', '7'))).toContain('022130');
+        expect(voicings('G', 'maj7').find(({ frets }) => voicingSlug(frets) === 'xx5432')).toMatchObject({
+            fingers: [null, null, 4, 3, 2, 1]
+        });
+    });
+
+    it('CHD-3.1 and CHD-3.3 list the rest open first, then each family up the neck', () => {
         const list = voicings('F', 'major');
         expect(list.map(({ family, shape, from }) => `${family} ${shape ?? '-'} ${String(from)}`)).toEqual([
             'barre E 1',
+            'barre A 8',
             'barre E 1',
             'barre C 5',
-            'barre A 8',
             'movable D 3'
         ]);
-        const seventh = voicings('C', 'maj7').map(({ family, from }) => FAMILIES.indexOf(family) * 100 + from);
-        expect(seventh).toEqual([...seventh].sort((a, b) => a - b));
+        const others = voicings('C', 'maj7').filter(({ common }) => !common);
+        const order = others.map(({ family, from }) => FAMILIES.indexOf(family) * 100 + from);
+        expect(order).toEqual([...order].sort((a, b) => a - b));
     });
 
     it('CHD-3.4 shows a curated voicing over a computed one with the same frets', () => {
@@ -164,11 +209,22 @@ describe('chordVoicings', () => {
     it('CHD-3.5 computes the shapes people play in other tunings', () => {
         expect(slugs(voicings('D', 'major', 0, tuning('drop-d')))).toContain('000232');
         expect(slugs(voicings('F', 'major', 0, tuning('drop-d')))).toContain('333211');
-        expect(slugs(voicings('G', 'major', 0, tuning('open-g')))[0]).toBe('x00000');
+        expect(slugs(voicings('G', 'major', 0, tuning('open-g')))).toContain('x00000');
         expect(slugs(voicings('D', 'major', 0, tuning('open-d')))[0]).toBe('000000');
         expect(slugs(voicings('F', 'major', 0, tuning('open-d')))).toContain('333333');
         expect(voicings('D', 'major', 0, tuning('drop-d')).every(({ fingers }) => fingers === undefined)).toBe(true);
     });
+
+    it('CHD-3.5 finds nothing in another tuning only for a few chords of five notes or more', () => {
+        const without = (id: string) => everyList(id).filter(({ list }) => list.length === 0);
+        expect(without('drop-d')).toEqual([]);
+        expect(without('half-step-down')).toEqual([]);
+        for (const id of ['dadgad', 'open-g', 'open-d']) {
+            const names = without(id).map(({ name }) => name);
+            expect(names.length, names.join(' ')).toBeLessThan(15);
+            expect(without(id).every(({ type }) => ['7s11', '7b13', '13', 'm13'].includes(type.id))).toBe(true);
+        }
+    }, 30_000);
 
     it('CHD-3.5 gives a tuning with standard’s intervals the curated shapes', () => {
         const lowered = voicings('Eb', 'major', 0, tuning('half-step-down'));

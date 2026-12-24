@@ -2,7 +2,15 @@ import type { ChordType, InversionNumber, SpelledChord } from './chord';
 import { curatedVoicings } from './curated';
 import { notePitchClass, type NoteName } from './note';
 import { MAX_FRET, checkCapo } from './tuning';
-import { MAX_PER_FAMILY, dropVoicings, isWide, searchVoicings, shellVoicings, type Found } from './voicing-search';
+import {
+    MAX_PER_FAMILY,
+    dropVoicings,
+    isWide,
+    searchVoicings,
+    shellVoicings,
+    voicingEffort,
+    type Found
+} from './voicing-search';
 import {
     barresOf,
     fretSpan,
@@ -17,10 +25,11 @@ import {
 } from './voicing';
 
 const FAMILIES: readonly VoicingFamily[] = ['open', 'barre', 'movable', 'drop-2', 'drop-3', 'shell'];
+const FULL_FAMILIES: ReadonlySet<VoicingFamily> = new Set(['open', 'barre', 'movable']);
 
 /**
- * The voicings a chord card offers in an inversion, open ones first and then family by family, each up the neck
- * (CHD-3.3), the fuller first of two that start at the same fret. The chord is the shape's, whatever it sounds with a capo (CTX-3.2), and the frets count from the capo.
+ * The voicings a chord card offers in an inversion: the common ones first (CHD-3.13), then the rest family by
+ * family, each up the neck (CHD-3.3), the fuller first of two that start at the same fret. The chord is the shape's, whatever it sounds with a capo (CTX-3.2), and the frets count from the capo.
  *
  * - In a tuning with standard's intervals, the curated set's (CHD-3.4), or where it has none, a search's.
  * - In any other tuning, a search's (CHD-3.5).
@@ -60,13 +69,33 @@ export function chordVoicings(
     const all = [...listed.values()];
     // A curated voicing is offered however wide it is, as people play it.
     const reachable = all.filter(({ frets, fingers }) => fingers !== undefined || !isWide(frets));
-    return (reachable.length > 0 ? reachable : all).sort(
-        (a, b) =>
-            FAMILIES.indexOf(a.family) - FAMILIES.indexOf(b.family) ||
-            a.from - b.from ||
-            mutedStrings(a) - mutedStrings(b) ||
-            a.to - b.to
-    );
+    return commonFirst(strings, chord, reachable.length > 0 ? reachable : all);
+}
+
+/**
+ * Puts a chord's voicings in a card's order (CHD-3.3, CHD-3.13): the common ones, open before the rest and then up the
+ * neck, and after them the others, family by family.
+ */
+function commonFirst(
+    strings: readonly NoteName[],
+    { root, type }: SpelledChord,
+    voicings: readonly Voicing[]
+): Voicing[] {
+    const position = (a: Voicing, b: Voicing) => a.from - b.from || mutedStrings(a) - mutedStrings(b) || a.to - b.to;
+    const family = (a: Voicing, b: Voicing) => FAMILIES.indexOf(a.family) - FAMILIES.indexOf(b.family);
+    const others = voicings.filter(({ common }) => !common).sort((a, b) => family(a, b) || position(a, b));
+    const common = voicings
+        .filter(voicing => voicing.common)
+        .sort((a, b) => Number(b.family === 'open') - Number(a.family === 'open') || position(a, b));
+    if (common.length > 0) return [...common, ...others];
+
+    // Full chords before drops and shells, which leave most strings out.
+    const full = others.filter(voicing => FULL_FAMILIES.has(voicing.family));
+    const [easiest] = (full.length > 0 ? full : others)
+        .map(voicing => ({ voicing, effort: voicingEffort(strings, root, type, voicing.frets) }))
+        .sort((a, b) => a.effort - b.effort);
+    if (easiest === undefined) return [];
+    return [{ ...easiest.voicing, common: true }, ...others.filter(voicing => voicing !== easiest.voicing)];
 }
 
 function mutedStrings({ frets }: Voicing): number {
@@ -77,11 +106,15 @@ function mutedStrings({ frets }: Voicing): number {
 function curatedFor(strings: readonly NoteName[], root: NoteName, type: ChordType): Voicing[] {
     const offset = standardOffset(strings);
     if (offset === undefined) return [];
-    return curatedVoicings(type, notePitchClass(root) - offset).map(({ frets, fingers }) => {
+    return curatedVoicings(type, notePitchClass(root) - offset).map(({ frets, fingers, common }) => {
         const inversion = voicingInversion(strings, root, type, frets);
         if (inversion === undefined) throw new Error(`${voicingSlug(frets)} isn't ${root}${type.symbol}`);
         const barres = fingers === undefined ? [] : barresOf(frets, fingers);
-        return { ...shaped(strings, root, type, frets, barres, inversion), ...(fingers && { fingers }) };
+        return {
+            ...shaped(strings, root, type, frets, barres, inversion),
+            ...(fingers && { fingers }),
+            ...(common && { common })
+        };
     });
 }
 

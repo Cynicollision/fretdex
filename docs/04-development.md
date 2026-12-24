@@ -46,7 +46,7 @@ Both are generated once and committed; rerun the script only to change them.
 
 ## Chord voicings
 
-`packages/fretkit/src/data/voicings.json` is written from [chords-db](https://github.com/tombatossals/chords-db) and committed; don't edit it by hand. To change a voicing or its fingering, or take a newer chords-db, download its `lib/guitar.json`, edit the tables in `app/scripts/import-chords-db.ts` if need be, and run `node app/scripts/import-chords-db.ts <guitar.json> <commit>` with the commit it came from (the current one is in the file's `source`). Then regenerate the golden table ([05-testing.md](05-testing.md)) and check both diffs.
+`packages/fretkit/src/data/voicings.json` is written from [chords-db](https://github.com/tombatossals/chords-db) and committed; don't edit it by hand. To change a voicing or its fingering, or take a newer chords-db, download its `lib/guitar.json`, edit the tables in `app/scripts/import-chords-db.ts`, or the common shapes in `app/scripts/common-voicings.ts`, if need be, and run `node app/scripts/import-chords-db.ts <guitar.json> <commit>` with the commit it came from (the current one is in the file's `source`). Then regenerate the golden table ([05-testing.md](05-testing.md)) and check both diffs.
 
 ## Before opening a PR
 

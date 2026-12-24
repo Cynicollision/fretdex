@@ -26,16 +26,19 @@ const EVERYDAY = ['major', 'm', '7', 'maj7', 'm7', 'sus4'];
 
 function table(strings: readonly string[], type: ChordType, everyInversion: boolean): string {
     const lines = [
-        `| Chord | ${FAMILIES.map(([, name]) => name).join(' | ')} |`,
-        `|---|${FAMILIES.map(() => '---').join('|')}|`
+        `| Chord | Common | ${FAMILIES.map(([, name]) => name).join(' | ')} |`,
+        `|---|---|${FAMILIES.map(() => '---').join('|')}|`
     ];
     for (const { number } of inversions(type).slice(0, everyInversion ? undefined : 1)) {
         for (const { pitchClass } of PICKER_ROOTS) {
             const root = rootFor(pitchClass, type, 'auto');
             const list = chordVoicings(strings, spellChord(root, type), number);
-            const cells = FAMILIES.map(([family]) =>
-                list
-                    .filter(voicing => voicing.family === family)
+            const columns = [
+                list.filter(({ common }) => common),
+                ...FAMILIES.map(([family]) => list.filter(voicing => voicing.family === family && !voicing.common))
+            ];
+            const cells = columns.map(voicings =>
+                voicings
                     // A curated voicing, which has fingers, is in bold.
                     .map(({ frets, fingers, shape }) => {
                         const slug = fingers === undefined ? voicingSlug(frets) : `**${voicingSlug(frets)}**`;
@@ -54,7 +57,7 @@ describe('golden table of voicings', () => {
         const intro = [
             '# Golden table: voicings',
             '',
-            "What a chord card lists (CHD-3), family by family and up the neck (CHD-3.3), each voicing as its URL writes it, lowest string first, with the open chord whose shape it is in parentheses (CHD-3.1). Curated voicings are in bold; the rest are computed. In standard tuning, every quality on every picker root as Auto spells it, in every inversion (CHD-5.2); in the other tunings, the everyday qualities in root position. Half-step down isn't listed, as it has standard's shapes (CHD-3.5).",
+            "What a chord card lists (CHD-3), the common voicings first (CHD-3.13) and then the others family by family and up the neck (CHD-3.3), each voicing as its URL writes it, lowest string first, with the open chord whose shape it is in parentheses (CHD-3.1). Curated voicings are in bold; the rest are computed. In standard tuning, every quality on every picker root as Auto spells it, in every inversion (CHD-5.2); in the other tunings, the everyday qualities in root position. Half-step down isn't listed, as it has standard's shapes (CHD-3.5).",
             '',
             "Written by `src/golden-voicings.spec.ts` from `fretkit`'s answers, which fail the test if they change. To change one on purpose, run `npx vitest run -u` in `packages/fretkit` and check the diff by hand."
         ].join('\n');

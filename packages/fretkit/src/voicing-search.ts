@@ -240,13 +240,9 @@ export function searchVoicings(
         extend(0, 0, 0, 0);
     }
 
-    const missing = (frets: VoicingFrets) => {
-        const played = frets.flatMap((fret, i) => (fret === null ? [] : [pitchClass((open[i] ?? 0) + fret)]));
-        return tones.size - new Set(played).size;
-    };
     const reachable = found.filter(({ frets }) => !isWide(frets));
     const ranked = (reachable.length > 0 ? reachable : found)
-        .map(voicing => ({ voicing, effort: effort(voicing, missing(voicing.frets)) }))
+        .map(voicing => ({ voicing, effort: effort(voicing, missingTones(open, tones, rootPc, voicing.frets)) }))
         .sort((a, b) => a.effort - b.effort);
     const limit = (ranked[0]?.effort ?? 0) + MAX_EXTRA_EFFORT;
     const wholes = ranked.filter(({ effort }) => effort <= limit + WORTH_MUTING);
@@ -259,6 +255,29 @@ export function searchVoicings(
                 )
         )
         .map(({ voicing }) => voicing);
+}
+
+/** How many of a chord's notes some frets leave out. */
+function missingTones(
+    open: readonly number[],
+    tones: ReadonlyMap<number, IntervalCode>,
+    rootPc: number,
+    frets: VoicingFrets
+): number {
+    const played = frets.flatMap((fret, i) => (fret === null ? [] : [pitchClass((open[i] ?? 0) + fret - rootPc)]));
+    return tones.size - new Set(played).size;
+}
+
+/** How hard a voicing of a chord is to play, less being easier; `Infinity` past CHD-3.9's limits. */
+export function voicingEffort(
+    strings: readonly NoteName[],
+    root: NoteName,
+    type: ChordType,
+    frets: VoicingFrets
+): number {
+    const held = playable(frets);
+    if (held === undefined) return Infinity;
+    return effort(held, missingTones(openStrings(strings), tonesBySemitone(type), notePitchClass(root), frets));
 }
 
 /** Whether some frets are another voicing's with one string or more muted. */

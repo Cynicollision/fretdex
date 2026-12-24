@@ -39,6 +39,11 @@ export interface Voicing {
     /** The finger on each string, 1 (index) to 4 (little), `null` where there's none. Curated voicings only (CHD-3.8). */
     readonly fingers?: readonly (number | null)[];
     readonly barres: readonly Barre[];
+    /**
+     * Whether it's one of the few a card shows first (CHD-3.13): a shape most players use, or the easiest where the
+     * chord has none marked so.
+     */
+    readonly common?: true;
     /** The lowest and highest frets a finger is on, counted from the capo; both 0 when every string is open. */
     readonly from: number;
     readonly to: number;
