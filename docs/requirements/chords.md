@@ -11,6 +11,7 @@ Screens: **Chords** (`/chords`) and the chord card (`/chords/[root]/[quality]`, 
 | CHD-1.1 | The list shall offer a root picker (THY-2.2) and 33 chord qualities, grouped as **Triads** (`major m dim aug`), **Sixths and sevenths** (`6 m6 7 maj7 m7 m(maj7) m7b5 dim7 7sus4`), **Extended** (`9 maj9 m9 11 m11 13 maj13 m13`), **Suspended and added** (`sus2 sus4 add9 madd9 6/9`) and **Altered** (`7b9 7#9 7b5 7#5 7#11 7b13 7alt`). | Planned |
 | CHD-1.2 | Pinned chords shall be listed first (PIN-3). | Planned |
 | CHD-1.3 | The list can be filtered to a key's diatonic triads and sevenths (KEY-2), shown with their roman numerals, the key being the URL's and picked on screen (CTX-2.3). | Planned |
+| CHD-1.4 | The list shall show the everyday qualities first (`major m 7 m7 maj7 sus2 sus4 add9`), with the rest of CHD-1.1's groups behind **More chords** (owner, 2026-12-24). Identify still names every chord (CHD-6.2). | Planned |
 
 ## CHD-2 The chord card explains the chord
 
@@ -27,17 +28,19 @@ Screens: **Chords** (`/chords`) and the chord card (`/chords/[root]/[quality]`, 
 
 | ID | Requirement | Status |
 |---|---|---|
-| CHD-3.1 | The card shall show one voicing at a time as a chord box (DIAG-2), with its family (**Open**, **Barre**, **Movable** for a shape moved up the neck without a barre, **Drop 2**, **Drop 3**, **Shell**) and its position on the neck. An open, barre or movable voicing that has a CAGED shape is named by its open chord, as scale positions are: "E shape", "Em shape", "Am7 shape". | Planned |
-| CHD-3.2 | The user can move between voicings by swiping the box or with previous and next buttons (APP-5.2), and by a strip of small boxes under it; the chosen voicing is the URL's `v` (APP-3.1). | Planned |
-| CHD-3.3 | Voicings shall be ordered open first, then by position up the neck within each family. | Planned |
-| CHD-3.4 | In standard tuning, voicings shall come from the curated dataset, with computed drop 2, drop 3 and shell voicings for qualities the dataset lacks. | Planned |
-| CHD-3.5 | In any other tuning, voicings shall be computed for that tuning, within the limits of CHD-3.9. Curated sets for alternate tunings are later (the backlog). | Planned |
+| CHD-3.1 | The card shall show one voicing at a time as a chord box (DIAG-2), with its family (**Open**, **Barre**, **Movable** for a shape moved up the neck without a barre, **Drop 2**, **Drop 3**, **Shell**) and its position on the neck. An open, barre or movable voicing that has a CAGED shape is named by its open chord, as scale positions are: "E shape", "Em shape", "Am7 shape". Any voicing with an open string is Open, whatever else it is, unless it was found as a drop or a shell. | Planned |
+| CHD-3.2 | The user can move between voicings by swiping the box or with previous and next buttons (APP-5.2), and by a strip of small boxes under it; the chosen voicing is the URL's `v` (APP-3.1). `v` is the voicing's frets, lowest string first, `x` for a muted one, with hyphens between them where any has two digits: `v=x32010`, `v=8-10-10-9-8-8`. They count from the capo, as a shape is written, so a pinned shape is the same whatever the capo; the box numbers its frets from the nut (DIAG-2.2). | Planned |
+| CHD-3.3 | Voicings shall be ordered with the common ones first (CHD-3.13), then the rest open first and by position up the neck within each family. Of two that start at the same fret, the one sounding more strings is first. | Partial |
+| CHD-3.4 | In standard tuning, voicings shall come first from the curated dataset, with computed ones where it has none for the chord or the inversion chosen. Every chord that has drop 2, drop 3 or shell voicings (CHD-3.10) shall offer them too, in root position and, for the drops, in each inversion; where a curated voicing has the same frets, it's the one shown (owner, 2026-12-23). | Partial |
+| CHD-3.5 | In any other tuning, voicings shall be computed for that tuning, within the limits of CHD-3.9. One whose strings are standard's distances apart, such as Half-step down, has the curated voicings too, as its shapes are the same. Curated sets for alternate tunings are later (the backlog). A chord with no voicing within those limits (20 rare chords and inversions across DADGAD, Open G and Open D, such as `Ab7b13` in DADGAD) shall say so on its card. | Partial |
 | CHD-3.6 | The user can hide a voicing they'd never play; hidden voicings are remembered on the device, left out of the list, and can be shown again from the card's menu. | Planned |
-| CHD-3.7 | Every chord quality the list offers shall have at least one voicing in standard tuning. | Planned |
+| CHD-3.7 | Every chord quality the list offers shall have at least one voicing in standard tuning. | Partial |
 | CHD-3.8 | Curated voicings shall show finger numbers under the box where the dataset has them; computed voicings show none. | Planned |
-| CHD-3.9 | A computed voicing shall span at most 4 frets (5 with an open string), use at most 4 fretted fingers plus one barre, mute only outer strings or one inner string, and have the root lowest unless an inversion is chosen; there shall be at most 8 per family. The chords task may adjust these numbers. | Planned |
-| CHD-3.10 | Drop 2 voicings shall be offered on strings 1–4, 2–5 and 3–6; drop 3 with the bass on string 6 or 5; shells (1, 3, 7) with the root on string 6 or 5. | Planned |
-| CHD-3.11 | The curated set shall start from an open-source chord dataset whose licence allows it (chords-db, MIT, credited in CREDITS.md), keep at most 6 voicings per chord, and record which voicings were changed by hand. | Planned |
+| CHD-3.9 | A computed voicing shall span at most 4 frets, or 5 with an open string where the chord has no other voicing (owner, 2026-12-23); use at most 4 fingers, one of which may lie across its lowest fret and, where that isn't enough, another across neighbouring strings at its highest (Drop D's `333211`); mute only outer strings or one inner string; start no higher than the 12th fret; and have the root lowest unless an inversion is chosen. There shall be at most 8 per family. Of the open, barre and movable ones it finds, the app shall offer the easiest, spread up the neck. | Partial |
+| CHD-3.10 | Drop 2 voicings shall be offered on strings 1–4, 2–5 and 3–6, and drop 3 with the bass on string 6 or 5, for every chord with a 7th or 6th that four notes can play (CHD-3.12); shells (1, 3, 7), with the root on string 6 or 5, for `6 m6 7 maj7 m7 m(maj7) 7sus4`, the 4 or 6 standing in for the 3 or 7. Any other chord's shell would lose the note that names it. | Partial |
+| CHD-3.11 | The curated set shall start from an open-source chord dataset whose licence allows it (chords-db, MIT, credited in CREDITS.md), keep at most 6 voicings per chord and bass note, and record which voicings were changed or added by hand. | Partial |
+| CHD-3.12 | A voicing may leave out the perfect 5th of a chord of four notes or more, and the 9 of `m11`, `13`, `maj13` and `m13`, and nothing else. A note stays where the rest would be a simpler chord on the same root: the 5th of `7#11` and `7b13` (which would be `7b5` and `7#5`) and the 9 of `11` (`7sus4`). `7alt` shall have its root, 3 and b7, with at least one altered 9 (`b9`, `#9`) and one altered 5 (`#11`, `b13`). | Partial |
+| CHD-3.13 | A chord shall open on a shape most players use for it, whatever its place on the neck: Gm on `355333`, not `310033` (owner, 2026-12-24). The common shapes are chosen by hand: the open chords everyone learns, and the barre shapes that move to every root. Where a chord has none marked, as in other tunings, its easiest voicing is first. The card shall show the common voicings, with the others behind **More voicings**. | Partial |
 
 ## CHD-4 Bass shows the chord as an arpeggio shape
 
@@ -50,7 +53,7 @@ Screens: **Chords** (`/chords`) and the chord card (`/chords/[root]/[quality]`, 
 | ID | Requirement | Status |
 |---|---|---|
 | CHD-5.1 | The card shall offer **Root position**, **1st inversion**, **2nd inversion** and, for chords of four or more notes, **3rd inversion**, the choice being the URL's `inv`. An inversion goes by its bass note: the 3rd, or a suspended chord's 2 or 4, is the 1st; the 5th the 2nd; and the 7th or 6th, or `add9`'s 9, the 3rd. The 9, 11 or 13 of a chord with a 7th or 6th is never its bass, and an inversion whose note the chord lacks isn't offered (`11` has no 1st, `7alt` no 2nd). | Planned |
-| CHD-5.2 | Choosing an inversion shall show its slash-chord name (`C/E`) and narrow the voicings to those with that chord tone in the bass. | Planned |
+| CHD-5.2 | Choosing an inversion shall show its slash-chord name (`C/E`) and narrow the voicings to those with that chord tone in the bass. A voicing goes by its lowest note, so one with the 5th lowest is a 2nd inversion, never listed in root position. | Planned |
 | CHD-5.3 | Slash chords that aren't inversions (`C/D`) shall not have cards; search opens the chord above the slash with a note naming the bass (SRCH-1.3). | Planned |
 
 ## CHD-6 The user can name a chord from its frets
@@ -62,12 +65,15 @@ Screens: **Chords** (`/chords`) and the chord card (`/chords/[root]/[quality]`, 
 | CHD-6.1 | On guitar, Identify shall offer a blank chord box where the user sets a fret, open or mute on each string; on bass, a fretboard where the user taps notes. Its dots shall show note names whatever the label mode, as there's no root until the shape has a name. | Planned |
 | CHD-6.2 | As notes are set, it shall list the chord names they fit, simplest first, each linking to its chord card: inversions and slash chords included (`C/E`, `Am7/G`), and every name where the notes fit more than one (`Am7` and `C6/A`). Two notes shall be named as an interval (`b3`, minor third). | Planned |
 | CHD-6.3 | It shall work in the current tuning and with a capo, naming the shape and what it sounds (CTX-3.2), its dots showing the notes that sound (CTX-3.6). | Planned |
-| CHD-6.4 | The frets set shall be in the URL (`f=x32010`), so a shape can be pinned, and the box shall play like any chord box (AUD-2). | Planned |
+| CHD-6.4 | The frets set shall be in the URL (`f=x32010`, written as `v` is, CHD-3.2), so a shape can be pinned, and the box shall play like any chord box (AUD-2). | Planned |
 
 ## Known gaps
 
 - **CHD-1.1, CHD-1.3, CHD-2.1, CHD-2.3, CHD-2.6, CHD-5.1, CHD-5.2:** `fretkit` has the qualities, their symbols, formulas and spelling, the inversions and the numerals, but no screen shows them yet (M02 T5).
+- **CHD-3.3 to CHD-3.5, CHD-3.7, CHD-3.9 to CHD-3.13, CHD-5.2:** `fretkit` gives a chord's voicings (`chordVoicings`), but no screen shows them yet (M02 T5).
 
 ## Notes
 
 - **The golden table** `packages/fretkit/golden/chords.md` has every quality on every picker root, in both spellings, with its inversions (THY's Notes).
+- **The voicings' golden table** `packages/fretkit/golden/voicings.md` has what a card lists for every quality on every root in every inversion in standard tuning, and for the everyday qualities in the other tunings.
+- **The curated set** is `packages/fretkit/src/data/voicings.json`, written from chords-db by `app/scripts/import-chords-db.ts`, which says what it leaves out and changes, and `common-voicings.ts` beside it, which has the common shapes. chords-db has no usable `11`, `m13`, `7#11`, `7b13` or `7alt`, so those are all computed.

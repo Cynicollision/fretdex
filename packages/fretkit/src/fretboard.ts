@@ -63,7 +63,7 @@ export function mapKeyboard(set: NoteSet, from: number, to: number): MappedNote[
 }
 
 /** Finds a pitch's note in the set, spelled as the set spells it; the first of two spellings of a pitch class wins. */
-function finder(set: NoteSet): (midi: number) => MappedNote | undefined {
+export function finder(set: NoteSet): (midi: number) => MappedNote | undefined {
     const byPitchClass = new Map<number, number>();
     set.notes.forEach((note, index) => {
         if (!byPitchClass.has(notePitchClass(note))) byPitchClass.set(notePitchClass(note), index);
