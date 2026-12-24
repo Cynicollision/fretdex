@@ -101,7 +101,7 @@
             {layout.startsAt}{full ? 'fr' : ''}
         </text>
     {/if}
-    {#each barres as barre (barre.fret)}
+    {#each barres as barre (`${String(barre.fret)}:${String(barre.from)}`)}
         {@const { x0, x1 } = barreSpan(layout, barre)}
         <rect
             class="barre"

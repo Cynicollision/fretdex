@@ -5,6 +5,7 @@ import {
     readVoicing,
     spellChord,
     voicingNotes,
+    type Barre,
     type NoteName
 } from '@fretdex/fretkit';
 import { describe, expect, it } from 'vitest';
@@ -20,6 +21,7 @@ interface Options {
     labels?: 'notes' | 'intervals' | 'none';
     size?: 'full' | 'strip';
     fingers?: readonly (number | null)[];
+    barres?: readonly Barre[];
 }
 
 async function show(root: NoteName, quality: string, slug: string, options: Options = {}) {
@@ -31,7 +33,7 @@ async function show(root: NoteName, quality: string, slug: string, options: Opti
     await render(ChordBox, {
         frets: voicing.frets,
         notes: voicingNotes(STANDARD, spellChord(options.sounds ?? root, type), voicing.frets, options.capo),
-        barres: voicing.barres,
+        barres: options.barres ?? voicing.barres,
         ...(options.fingers ? { fingers: options.fingers } : {}),
         capo: options.capo ?? 0,
         labels: options.labels ?? 'intervals',
@@ -68,6 +70,16 @@ describe('ChordBox', () => {
             expect(box(dot.querySelector('rect, circle') ?? undefined).height).toBeCloseTo(bar.height, 0);
         }
         expect(all('.dot.root rect')).toHaveLength(3);
+    });
+
+    it('DIAG-2.3 draws two barres on one fret, as in C9/G', async () => {
+        await show('C', '9', '332333', {
+            barres: [
+                { fret: 3, from: 6, to: 5 },
+                { fret: 3, from: 3, to: 1 }
+            ]
+        });
+        expect(all('.barre')).toHaveLength(2);
     });
 
     it('DIAG-2.2 and DIAG-2.6 number a box up the neck from the nut, and draw the capo as its nut below', async () => {
