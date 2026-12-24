@@ -1,5 +1,6 @@
-import type { IntervalCode } from './interval';
-import type { NoteName } from './note';
+import { intervalName, intervalSemitones, type IntervalCode } from './interval';
+import { notePitchClass, type NoteName } from './note';
+import { pitchClass } from './pitch';
 import { noteSet, spell, type NoteSet } from './scale';
 
 /** The Chords list's groups (CHD-1.1). */
@@ -386,6 +387,35 @@ export interface SpelledChord extends NoteSet {
  */
 export function spellChord(root: NoteName, type: ChordType): SpelledChord {
     return { ...noteSet(root, type.intervals), type };
+}
+
+/**
+ * A chord's notes with a scale's others after them (CHD-2.5), each interval counted from the chord's root: Dm7 on C
+ * major is D F A C, then E G B as its 2, 4 and 6. A `degree` past the chord's own notes is one of the scale's.
+ */
+export function chordOnScale(chord: NoteSet, scale: NoteSet): NoteSet {
+    const played = new Set(chord.notes.map(notePitchClass));
+    const others = scale.notes
+        .filter(note => !played.has(notePitchClass(note)))
+        .map(note => ({ note, code: intervalAbove(chord.root, note) }))
+        .sort((a, b) => intervalSemitones(a.code) - intervalSemitones(b.code));
+    const codes = [...chord.codes, ...others.map(({ code }) => code)];
+    return {
+        root: chord.root,
+        notes: [...chord.notes, ...others.map(({ note }) => note)],
+        codes,
+        intervals: codes.map(intervalName)
+    };
+}
+
+/** Intervals within an octave as they're usually named, by semitones, for a note that isn't spelled from the root. */
+const USUAL: readonly IntervalCode[] = ['1P', '2m', '2M', '3m', '3M', '4P', '5d', '5P', '6m', '6M', '7m', '7M'];
+
+/** A note's interval above a root, as the two are spelled, or as it's usually named where that's a doubled one. */
+function intervalAbove(root: NoteName, note: NoteName): IntervalCode {
+    const semitones = pitchClass(notePitchClass(note) - notePitchClass(root));
+    const usual = USUAL[semitones] ?? '1P';
+    return ['2A', '4A', '5A'].find(code => spell(root, [code])[0] === note) ?? usual;
 }
 
 /** Root position (0) or an inversion by its number (CHD-5.1). */

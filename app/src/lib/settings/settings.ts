@@ -36,6 +36,8 @@ export interface PickedKey {
 export type Handedness = 'right' | 'left';
 export type Labels = 'notes' | 'intervals' | 'degrees' | 'none';
 export type Theme = 'dark' | 'light' | 'contrast';
+/** How a chord box sounds when tapped (AUD-2): its notes one after another, or all at once. */
+export type ChordPlay = 'strum' | 'block';
 
 /** Every setting of CTX-1, as stored on the device (CTX-2.5). */
 export interface Settings {
@@ -58,6 +60,8 @@ export interface Settings {
     readonly volume: number;
     /** Silences every sound, keeping the volume (AUD-1.2). */
     readonly muted: boolean;
+    /** The last of **Strum** and **Block** chosen (AUD-2.2). */
+    readonly chordPlay: ChordPlay;
 }
 
 /** The strings v1 offers on each instrument (THY-3.2). */
@@ -86,7 +90,8 @@ export const DEFAULT_SETTINGS: Settings = {
     keepAwake: true,
     tempo: 100,
     volume: 80,
-    muted: false
+    muted: false,
+    chordPlay: 'strum'
 };
 
 /**
@@ -110,7 +115,8 @@ export function readSettings(data: unknown): Settings {
         keepAwake: typeof stored.keepAwake === 'boolean' ? stored.keepAwake : d.keepAwake,
         tempo: wholeIn(stored.tempo, MIN_TEMPO, MAX_TEMPO) ?? d.tempo,
         volume: wholeIn(stored.volume, 0, 100) ?? d.volume,
-        muted: typeof stored.muted === 'boolean' ? stored.muted : d.muted
+        muted: typeof stored.muted === 'boolean' ? stored.muted : d.muted,
+        chordPlay: oneOf(stored.chordPlay, ['strum', 'block'] as const, d.chordPlay)
     };
 }
 

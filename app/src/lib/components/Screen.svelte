@@ -10,6 +10,8 @@
     interface Props {
         /** The screen's heading, and its title before " · Fretdex". */
         title: string;
+        /** Words after the heading, smaller, that the title leaves out, such as a chord's quality in words. */
+        aside?: string;
         /** Where the back control goes when there's no history to go back through; no back control without it. */
         back?: ScreenPath;
         /** Lets a screen with a fretboard use a wide window, so it shows the whole neck in landscape (DIAG-1.10). */
@@ -19,7 +21,7 @@
         children: Snippet;
     }
 
-    let { title, back, wide = false, actions, children }: Props = $props();
+    let { title, aside, back, wide = false, actions, children }: Props = $props();
 </script>
 
 <svelte:head>
@@ -30,10 +32,13 @@
     {#if back !== undefined}
         <BackLink href={back} />
     {/if}
-    {#if actions}
+    {#if actions || aside !== undefined}
         <div class="heading">
-            <h1>{title}</h1>
-            {@render actions()}
+            <div class="name">
+                <h1>{title}</h1>
+                {#if aside !== undefined}<p>{aside}</p>{/if}
+            </div>
+            {@render actions?.()}
         </div>
     {:else}
         <h1>{title}</h1>
@@ -62,8 +67,22 @@
         gap: 12px;
     }
 
-    .heading h1 {
+    .name {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: baseline;
+        column-gap: 10px;
         min-width: 0;
+    }
+
+    .name h1 {
+        min-width: 0;
+    }
+
+    .name p {
+        margin: 0;
+        color: var(--muted);
+        font-size: var(--text-m);
     }
 
     main.wide {

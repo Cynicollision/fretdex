@@ -12,26 +12,27 @@
         mapScale,
         modeInfo,
         noteLabel,
-        notePitchClass,
-        rootChoices,
         scalePositions,
+        shapeRoot,
         simplerRoot,
         spellScale,
         stepFormula,
         unavoidableDoubles,
+        type DiatonicChord,
         type FretboardCell,
         type PositionKind
     } from '@fretdex/fretkit';
-    import type { Playback } from '@fretdex/audio';
-    import { instrumentVoice, playFret, playKey, sound } from '#lib/audio/sound.ts';
+    import { RunPlayer } from '#lib/audio/run-player.svelte.ts';
+    import { playFret, playKey } from '#lib/audio/sound.ts';
     import Choice from '#lib/components/Choice.svelte';
     import Fretboard from '#lib/components/Fretboard.svelte';
     import Keyboard from '#lib/components/Keyboard.svelte';
     import PinButton from '#lib/components/PinButton.svelte';
+    import RootPicker from '#lib/components/RootPicker.svelte';
     import Screen from '#lib/components/Screen.svelte';
     import type { TappedFret } from '#lib/diagrams/fretboard.ts';
     import { parentKey } from '#lib/modes/overview.ts';
-    import { brightnessRow, chordLabel, numeralLabel, parentLine, tappedLine } from '#lib/scales/card.ts';
+    import { brightnessRow, chordLabel, numeralLabel, parentLine, scaleKey, tappedLine } from '#lib/scales/card.ts';
     import {
         KIND_LABELS,
         POSITION_OPTION,
@@ -40,8 +41,7 @@
         positionTitle,
         stepIndex
     } from '#lib/scales/positions.ts';
-    import { runNotes, runTrack, type RunNote } from '#lib/scales/run.ts';
-    import { rootButtons } from '#lib/settings/key.ts';
+    import { runNotes } from '#lib/scales/run.ts';
     import type { Labels } from '#lib/settings/settings.ts';
     import { settings } from '#lib/settings/store.svelte.ts';
     import { tuningName } from '#lib/settings/tunings.ts';
@@ -57,6 +57,7 @@
         POSITION_OPTIONS,
         readViewOptions,
         writeDegrees,
+        writeKey,
         type ScaleCardRef
     } from '#lib/url/routes.ts';
     import { page } from '$app/state';
@@ -110,15 +111,6 @@
         `${title} on ${instrumentText}, ${tuningText} tuning${chosenName ? `, ${chosenName}` : ''}`
     );
 
-    // The root picker (THY-2.2, THY-2.5): the spellings this scale offers, and the other one a tap away.
-    const buttons = $derived(rootButtons(type));
-    const rootOptions = $derived(buttons.map(button => ({ value: String(button.pitchClass), label: button.label })));
-    const pitchClass = $derived(notePitchClass(card.root));
-    // A linked root this scale doesn't offer (A♯ Dorian) leaves every button unchosen, so B♭ is one tap (THY-2.5).
-    const chosenRoot = $derived(buttons.some(button => button.spellings.includes(card.root)) ? String(pitchClass) : '');
-    const otherSpelling = $derived(
-        buttons.find(button => button.pitchClass === pitchClass)?.spellings.find(spelling => spelling !== card.root)
-    );
     const simpler = $derived(simplerRoot(card.root, type));
     const doubles = $derived(unavoidableDoubles(card.root, type));
 
@@ -144,6 +136,9 @@
     );
     const triads = $derived(mode ? diatonicChords(card.root, type, 3) : []);
     const sevenths = $derived(mode ? diatonicChords(card.root, type, 4) : []);
+    // The key its chords' cards open in, for their numerals and the scale behind them (SCL-5.3, CHD-2.3).
+    const key = $derived(scaleKey(card));
+    const chordOptions = $derived(key ? { key: writeKey(key) } : {});
     const row = $derived(mode ? brightnessRow(card.root, settings.current.accidentals) : []);
     // The Modes overview of this mode's parent major (MODE-1.10).
     const modesKey = $derived(parentKey(card.root, type, settings.current.accidentals));
@@ -152,50 +147,7 @@
     const runCells = $derived(
         runNotes(chosen ? [] : mapScale(view.tuning, set, settings.current.fretRange, view.capo), chosen?.position)
     );
-    let playback: Playback | undefined;
-    let lit: RunNote | undefined = $state();
-    let running = $state(false);
-    /** Notes handed over ahead of their time, lit once the audio clock reaches it (AUD-3.2). */
-    let due: { readonly note: RunNote; readonly time: number }[] = [];
-    let frame: number | undefined;
-
-    // Read from the audio clock on each frame rather than timed by the page's, as the clock stands still while a
-    // phone starts audio on the first sound.
-    function light() {
-        const now = sound.currentTime;
-        while (due[0] && due[0].time <= now) lit = due.shift()?.note;
-        frame = requestAnimationFrame(light);
-    }
-
-    function play() {
-        stopRun();
-        if (runCells.length === 0) return;
-        const voice = instrumentVoice(view.instrument);
-        running = true;
-        playback = sound.run(runTrack(runCells), {
-            bpm: settings.current.tempo,
-            note: ({ cell }) => ({ midi: cell.midi, voice, channel: `string:${String(cell.string)}` }),
-            onevent: (note, time) => due.push({ note, time }),
-            onend: finished,
-            // Stopped by a tap or another sound (AUD-1.3).
-            onstop: finished
-        });
-        frame = requestAnimationFrame(light);
-    }
-
-    function finished() {
-        if (frame !== undefined) cancelAnimationFrame(frame);
-        frame = undefined;
-        due = [];
-        playback = undefined;
-        lit = undefined;
-        running = false;
-    }
-
-    function stopRun() {
-        if (playback) playback.stop();
-        else finished();
-    }
+    const run = new RunPlayer();
 
     // A run stops when its notes change (the card, the position, the neck) and when the card closes.
     const runKey = $derived(
@@ -203,7 +155,7 @@
     );
     $effect(() => {
         void runKey;
-        return () => untrack(stopRun);
+        return () => untrack(() => run.stop());
     });
 
     // The last fret tapped, named under the neck (DIAG-1.6); cleared when the card or the neck it was tapped on changes.
@@ -217,6 +169,18 @@
         tapped = { neck, line: tappedLine(fret) };
     }
 </script>
+
+<!-- The shape that sounds the chord with the capo, linked to its card, which says what it is in this key (CTX-3.3). -->
+{#snippet chord({ root, type: quality, suffix }: DiatonicChord)}
+    {#if quality}
+        {@const shape = shapeRoot(root, quality, view.capo, settings.current.accidentals)}
+        <a href={cardLink({ kind: 'chord', root: shape, chord: quality }, override, chordOptions)}>
+            {chordLabel(shape, suffix)}
+        </a>
+    {:else}
+        {chordLabel(root, suffix)}
+    {/if}
+{/snippet}
 
 <Screen {title} back={cardModule(card.kind)} wide>
     {#snippet actions()}
@@ -256,25 +220,7 @@
         </p>
     {/if}
 
-    <details class="root">
-        <summary>Root: {noteLabel(card.root)} <span class="change">Change</span></summary>
-        <div class="root-picker">
-            <Choice
-                legend="Root"
-                name="card-root"
-                options={rootOptions}
-                value={chosenRoot}
-                columns={4}
-                hideLegend
-                onchange={value => openRoot(rootChoices(Number(value), type, settings.current.accidentals).root)}
-            />
-            {#if otherSpelling}
-                <button type="button" onclick={() => openRoot(otherSpelling)}>
-                    Spell as {noteLabel(otherSpelling)}
-                </button>
-            {/if}
-        </div>
-    </details>
+    <RootPicker root={card.root} {type} onpick={openRoot} />
 
     {#if groups.length > 0}
         <div class="positions">
@@ -320,7 +266,7 @@
         {...dimmed ? { dimmed } : {}}
         {...marked ? { marked } : {}}
         {...chosen ? { focus: chosen.position } : {}}
-        {...lit ? { playing: lit.cell } : {}}
+        {...run.lit ? { playing: run.lit.cell } : {}}
         ontap={tap}
     />
     <div class="under-neck">
@@ -329,11 +275,11 @@
         <button
             type="button"
             class="play"
-            aria-label={running ? 'Stop playing the scale' : 'Play the scale'}
-            disabled={!running && runCells.length === 0}
-            onclick={() => (running ? stopRun() : play())}
+            aria-label={run.running ? 'Stop playing the scale' : 'Play the scale'}
+            disabled={!run.running && runCells.length === 0}
+            onclick={() => (run.running ? run.stop() : run.play(runCells, view.instrument, settings.current.tempo))}
         >
-            <span aria-hidden="true">{running ? '■' : '▶'}</span>
+            <span aria-hidden="true">{run.running ? '■' : '▶'}</span>
         </button>
     </div>
 
@@ -360,7 +306,7 @@
         </div>
     </div>
 
-    <Keyboard {set} {labels} {title} {...lit?.key !== undefined ? { playing: lit.key } : {}} ontap={playKey} />
+    <Keyboard {set} {labels} {title} {...run.lit?.key !== undefined ? { playing: run.lit.key } : {}} ontap={playKey} />
 
     {#if mode && characteristic}
         <section class="mode" aria-labelledby="mode-heading">
@@ -388,6 +334,9 @@
                 The seven modes of {noteLabel(modesKey)} major
             </a>
             <h3>Chords</h3>
+            {#if view.capo > 0}
+                <p class="muted">The shapes to play with the capo at {view.capo}.</p>
+            {/if}
             <table>
                 <thead>
                     <tr><th scope="col"></th><th scope="col">Triad</th><th scope="col">7th</th></tr>
@@ -397,8 +346,10 @@
                         {@const seventh = sevenths[i]}
                         <tr>
                             <th scope="row">{numeralLabel(triad.numeral)}</th>
-                            <td>{chordLabel(triad.root, triad.suffix)}</td>
-                            <td>{seventh ? chordLabel(seventh.root, seventh.suffix) : ''}</td>
+                            <td>{@render chord(triad)}</td>
+                            <td>
+                                {#if seventh}{@render chord(seventh)}{/if}
+                            </td>
                         </tr>
                     {/each}
                 </tbody>
@@ -472,30 +423,6 @@
         padding: 8px 12px;
         border-left: 3px solid var(--accent);
         background: var(--surface);
-    }
-
-    .root summary {
-        min-height: var(--tap);
-        display: flex;
-        align-items: center;
-        font-size: var(--text-m);
-        cursor: pointer;
-    }
-
-    .root summary .change {
-        margin-left: 12px;
-        color: var(--accent);
-    }
-
-    .root[open] summary .change {
-        display: none;
-    }
-
-    .root-picker {
-        display: grid;
-        gap: 8px;
-        justify-items: start;
-        padding-top: 8px;
     }
 
     .positions {
@@ -625,9 +552,18 @@
 
     th,
     td {
-        padding: 8px;
+        padding: 2px 8px;
         border-bottom: 1px solid var(--line);
         text-align: left;
+    }
+
+    td a {
+        display: inline-flex;
+        align-items: center;
+        min-width: var(--tap);
+        min-height: var(--tap);
+        color: var(--accent);
+        font-size: var(--text-m);
     }
 
     thead th {

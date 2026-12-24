@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { playFret, playKey, sound } from './sound';
+import { playChord, playFret, playKey, sound } from './sound';
 
 describe('sound', () => {
     afterEach(() => {
@@ -15,6 +15,32 @@ describe('sound', () => {
         expect(play.mock.calls).toEqual([
             [{ midi: 43, voice: 'guitar', channel: 'string:6' }],
             [{ midi: 28, voice: 'bass', channel: 'string:4' }]
+        ]);
+    });
+
+    it('AUD-2.1 and AUD-2.2 strum a chord 30 ms a note from the lowest, or play it all at once', () => {
+        const run = vi.spyOn(sound, 'run').mockReturnValue({ setTempo: () => {}, stop: () => {}, playing: true });
+        const notes = [
+            { string: 5, midi: 48 },
+            { string: 4, midi: 52 },
+            { string: 3, midi: 55 }
+        ];
+
+        playChord(notes, 'strum', 'guitar');
+        playChord(notes, 'block', 'guitar');
+
+        const seconds = run.mock.calls.map(([track, { bpm }]) =>
+            track.events.map(({ beat }) => Number(((beat * 60) / bpm).toFixed(3)))
+        );
+        expect(seconds).toEqual([
+            [0, 0.03, 0.06],
+            [0, 0, 0]
+        ]);
+        const [track, options] = run.mock.calls[0] ?? [];
+        expect(track?.events.map(({ event }) => options?.note(event))).toEqual([
+            { midi: 48, voice: 'guitar', channel: 'string:5' },
+            { midi: 52, voice: 'guitar', channel: 'string:4' },
+            { midi: 55, voice: 'guitar', channel: 'string:3' }
         ]);
     });
 

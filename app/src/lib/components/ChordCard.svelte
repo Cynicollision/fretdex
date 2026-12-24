@@ -1,0 +1,611 @@
+<!--
+    A chord card (CHD-2 to CHD-5), its box first: the voicing the URL chooses, which a tap plays (AUD-2) and a swipe or
+    Previous and Next change, over a strip of the others; its inversions and root picker; its notes on the neck, with
+    the scale of the key it was opened from behind them, and on a keyboard. On bass the neck comes first, with the
+    chord's arpeggio shape, in place of the box and inversions (CHD-4). With a capo the card is named by the shape, and
+    its notes are the ones that sound (CTX-3.2, CTX-3.6). Its options are the URL's (APP-3.1).
+-->
+<script lang="ts">
+    import {
+        arpeggioShape,
+        chordOnScale,
+        chordVoicings,
+        intervalLabel,
+        inversions,
+        noteLabel,
+        parseVoicing,
+        readVoicing,
+        simplerRoot,
+        spellChord,
+        stringNumber,
+        voicingNotes,
+        voicingSlug,
+        type FretboardCell,
+        type InversionNumber,
+        type Voicing
+    } from '@fretdex/fretkit';
+    import { RunPlayer } from '#lib/audio/run-player.svelte.ts';
+    import { playChord, playFret, playKey } from '#lib/audio/sound.ts';
+    import { chordLabels, chordSounds, keyScale, numeralIn } from '#lib/chords/card.ts';
+    import { chordName, symbolLabel } from '#lib/chords/names.ts';
+    import { chooseVoicing, sameVoicing, voicingDetail, voicingName } from '#lib/chords/voicings.ts';
+    import ChordBox from '#lib/components/ChordBox.svelte';
+    import Choice from '#lib/components/Choice.svelte';
+    import Fretboard from '#lib/components/Fretboard.svelte';
+    import Keyboard from '#lib/components/Keyboard.svelte';
+    import RootPicker from '#lib/components/RootPicker.svelte';
+    import Screen from '#lib/components/Screen.svelte';
+    import { describeBox } from '#lib/diagrams/chord-box.ts';
+    import type { TappedFret } from '#lib/diagrams/fretboard.ts';
+    import { tappedLine } from '#lib/scales/card.ts';
+    import { runNotes } from '#lib/scales/run.ts';
+    import { keyLabel } from '#lib/settings/key.ts';
+    import type { ChordPlay, Labels } from '#lib/settings/settings.ts';
+    import { settings } from '#lib/settings/store.svelte.ts';
+    import { tuningName } from '#lib/settings/tunings.ts';
+    import { customTunings } from '#lib/settings/tunings.svelte.ts';
+    import { readOverride, viewContext } from '#lib/url/context.ts';
+    import { cardLink } from '#lib/url/href.ts';
+    import { replaceCard, setViewOption } from '#lib/url/navigate.ts';
+    import {
+        cardModule,
+        cardPath,
+        cardTitle,
+        readKey,
+        readViewOptions,
+        writeQuery,
+        type ChordCardRef
+    } from '#lib/url/routes.ts';
+    import { page } from '$app/state';
+    import { untrack } from 'svelte';
+
+    interface Props {
+        card: ChordCardRef;
+    }
+
+    let { card }: Props = $props();
+
+    const options = $derived(readViewOptions(card.kind, page.url.searchParams));
+    // The card's override, kept on its links to other cards (APP-1.5).
+    const override = $derived(readOverride(page.url.searchParams, settings.current));
+    const view = $derived(viewContext(settings.current, override));
+    const bass = $derived(view.instrument === 'bass');
+    const type = $derived(card.chord);
+    const key = $derived(readKey(options.key));
+    const labels = $derived(chordLabels(options.labels ?? settings.current.labels));
+
+    // An inversion the chord doesn't have is ignored, as is any on bass, which has the root-position shape (CTX-2.2).
+    const offered = $derived(bass ? [] : inversions(type));
+    const inversion: InversionNumber = $derived(
+        offered.some(({ number }) => number === options.inv) ? (options.inv ?? 0) : 0
+    );
+    const title = $derived(chordName(card.root, type, inversion));
+
+    // The chord is named by its shape and its notes by what sounds (CTX-3.2, CTX-3.6); with no capo they're the same.
+    const shape = $derived(spellChord(card.root, type));
+    const soundingRoot = $derived(chordSounds(card, view.capo, settings.current.accidentals, key));
+    const sounding = $derived(spellChord(soundingRoot, type));
+    const soundingName = $derived(chordName(soundingRoot, type, inversion));
+    const aside = $derived(view.capo > 0 ? `· sounds ${soundingName}` : type.name.toLowerCase());
+    const numeral = $derived(key && numeralIn(soundingRoot, card, key));
+    const facts = $derived([
+        sounding.notes.map(noteLabel).join(' '),
+        type.intervals.map(intervalLabel).join(' '),
+        ...(numeral === undefined ? [] : [numeral])
+    ]);
+    const simpler = $derived(simplerRoot(card.root, type));
+
+    // Voicings (CHD-3): the list for this inversion, and the one the URL chooses, whether or not it's in the list.
+    const list = $derived(bass ? [] : chordVoicings(view.tuning, shape, inversion, view.capo));
+    const asked = $derived.by(() => {
+        const frets = options.v === undefined || bass ? undefined : parseVoicing(options.v, view.tuning.length);
+        const voicing = frets && readVoicing(view.tuning, shape, frets, view.capo);
+        return voicing?.inversion === inversion ? voicing : undefined;
+    });
+    // What the strip was opened to, and any voicing it took from the URL, for as long as the list is the same one.
+    const listKey = $derived([cardPath(card), String(inversion), view.tuning.join('-'), String(view.capo)].join(' '));
+    let opened: { readonly listKey: string; readonly extra: Voicing | undefined } | undefined = $state.raw();
+    const open = $derived(opened?.listKey === listKey);
+    const choice = $derived(chooseVoicing(list, asked, open, open ? opened?.extra : undefined));
+    const chosen = $derived(choice.chosen);
+
+    function notesOf(voicing: Voicing) {
+        return voicingNotes(view.tuning, sounding, voicing.frets, view.capo);
+    }
+
+    function openAll() {
+        const extra = choice.shown.find(voicing => !list.includes(voicing));
+        opened = { listKey, extra };
+    }
+
+    function show(voicing: Voicing | undefined) {
+        if (!voicing) return;
+        // Once every voicing is shown they stay so, whichever is chosen next.
+        if (choice.more === 0) openAll();
+        const first = list[0];
+        const v = first && sameVoicing(first, voicing) ? undefined : voicingSlug(voicing.frets);
+        void setViewOption(page.url, card.kind, settings.current, 'v', v);
+    }
+
+    /** Previous and Next, or a swipe: they go round (CHD-3.2). */
+    function step(by: -1 | 1) {
+        const at = choice.shown.findIndex(voicing => sameVoicing(voicing, chosen));
+        show(choice.shown[(at + by + choice.shown.length) % choice.shown.length]);
+    }
+
+    // Playing (AUD-2): a tap on the box repeats the last way chosen.
+    function playVoicing(how: ChordPlay) {
+        if (!chosen) return;
+        const notes = notesOf(chosen).flatMap((note, i) =>
+            note === undefined ? [] : { string: stringNumber(i, view.tuning.length), midi: note.midi }
+        );
+        playChord(notes, how, view.instrument);
+    }
+
+    function choosePlay(how: ChordPlay) {
+        playVoicing(how);
+        if (how !== settings.current.chordPlay) void settings.update(s => ({ ...s, chordPlay: how }));
+    }
+
+    // A swipe across the box steps as the buttons do, and isn't a tap. `touch-action` leaves up and down to the page.
+    const SWIPE = 40;
+    let swipeFrom: { readonly id: number; readonly x: number } | undefined;
+    let swiped = false;
+    function swipeStart(event: PointerEvent) {
+        swiped = false;
+        swipeFrom = event.isPrimary ? { id: event.pointerId, x: event.clientX } : undefined;
+    }
+    function swipeEnd(event: PointerEvent) {
+        if (swipeFrom?.id !== event.pointerId) return;
+        const moved = event.clientX - swipeFrom.x;
+        swipeFrom = undefined;
+        if (Math.abs(moved) < SWIPE || choice.shown.length < 2) return;
+        swiped = true;
+        step(moved < 0 ? 1 : -1);
+    }
+    function tapBox() {
+        if (!swiped) playVoicing(settings.current.chordPlay);
+        swiped = false;
+    }
+
+    // The strip scrolls sideways to its chosen tile, never moving the page.
+    let strip: HTMLElement | undefined = $state();
+    $effect(() => {
+        void choice;
+        const tile = strip?.querySelector<HTMLElement>('[aria-pressed="true"]');
+        if (strip && tile) strip.scrollLeft = tile.offsetLeft - (strip.clientWidth - tile.offsetWidth) / 2;
+    });
+
+    // The neck (CHD-2.5): the chord's tones, with the rest of the key's scale outlined and dimmed behind them.
+    const set = $derived(key ? chordOnScale(sounding, keyScale(key)) : sounding);
+    const behind = (cell: FretboardCell) => cell.degree > type.intervals.length;
+    const instrumentText = $derived(bass ? 'bass' : 'guitar');
+    const neckTitle = $derived(
+        `${view.capo > 0 ? soundingName : title} on ${instrumentText}, ${tuningName(view.instrument, view.tuning, customTunings.current)} tuning${key ? `, over ${keyLabel(key)}` : ''}`
+    );
+
+    // Bass (CHD-4): the arpeggio shape, and its run (AUD-3).
+    const arpeggio = $derived(bass ? arpeggioShape(view.tuning, sounding, view.capo) : undefined);
+    const run = new RunPlayer();
+    const runCells = $derived(arpeggio ? runNotes([], arpeggio) : []);
+    const neckKey = $derived([cardPath(card), view.instrument, view.tuning.join('-'), String(view.capo)].join(' '));
+    $effect(() => {
+        void neckKey;
+        return () => untrack(() => run.stop());
+    });
+
+    // The last fret tapped, named under the neck (DIAG-1.6), until the card or the neck changes.
+    let tapped: { readonly on: string; readonly line: string } | undefined = $state.raw();
+    function tap(fret: TappedFret) {
+        playFret(fret, view.instrument);
+        const inKey = key && fret.cell && behind(fret.cell);
+        tapped = {
+            on: neckKey,
+            line: tappedLine(fret, 'not in the chord') + (inKey ? ` · in ${keyLabel(key)}, not the chord` : '')
+        };
+    }
+
+    function openRoot(root: string) {
+        // The voicing is the old root's, and the new chord may not be in the key it was opened from.
+        const kept = { ...(options.inv && { inv: options.inv }), ...(options.labels && { labels: options.labels }) };
+        void replaceCard({ ...card, root }, writeQuery(card.kind, kept, override));
+    }
+
+    const alternatives = $derived(
+        type.alternatives.map(symbol => noteLabel(card.root) + symbolLabel(symbol)).join(', ')
+    );
+    /** A symbol longer than this doesn't fit a quarter of a phone's width, so the inversions take two rows. */
+    const LONG_NAME = 6;
+    const INVERSION_NAMES = ['Root', '1st', '2nd', '3rd'];
+    const PLAYS: readonly { readonly how: ChordPlay; readonly label: string }[] = [
+        { how: 'strum', label: 'Strum' },
+        { how: 'block', label: 'Block' }
+    ];
+</script>
+
+{#snippet neck()}
+    <Fretboard
+        tuning={view.tuning}
+        {set}
+        range={settings.current.fretRange}
+        capo={view.capo}
+        {labels}
+        handedness={settings.current.handedness}
+        accidentals={settings.current.accidentals}
+        title={neckTitle}
+        {...key ? { dimmed: behind, outlined: behind } : {}}
+        {...arpeggio ? { focus: arpeggio, roam: true } : {}}
+        {...run.lit ? { playing: run.lit.cell } : {}}
+        ontap={tap}
+    />
+    <div class="under">
+        <p class="muted" aria-live="polite">
+            {tapped?.on === neckKey ? tapped.line : 'Tap a fret to hear and name it.'}
+        </p>
+        {#if arpeggio}
+            <button
+                type="button"
+                class="run"
+                aria-label={run.running ? 'Stop playing the arpeggio' : 'Play the arpeggio'}
+                onclick={() => (run.running ? run.stop() : run.play(runCells, view.instrument, settings.current.tempo))}
+            >
+                <span aria-hidden="true">{run.running ? '■' : '▶'}</span>
+            </button>
+        {/if}
+    </div>
+{/snippet}
+
+<Screen {title} {aside} back={cardModule(card.kind)} wide>
+    <p class="facts">
+        {#each facts as fact, i (i)}{#if i > 0}<span class="dot" aria-hidden="true">·</span>{/if}<span>
+                {fact}
+            </span>{/each}
+    </p>
+
+    {#if simpler}
+        <div class="note">
+            <p>
+                {title}'s key needs a double sharp or flat; it's usually written as {cardTitle({
+                    ...card,
+                    root: simpler
+                })}.
+            </p>
+            <a class="link" href={cardLink({ ...card, root: simpler }, override)}>
+                Open {cardTitle({ ...card, root: simpler })}
+            </a>
+        </div>
+    {/if}
+
+    {#if bass}
+        {#if !arpeggio}
+            <p class="muted">No shape of this chord fits on the neck above the capo.</p>
+        {/if}
+        {@render neck()}
+    {:else if chosen}
+        {@const alone = choice.shown.length < 2}
+        <div class="steps" role="group" aria-label="Voicing">
+            <button type="button" disabled={alone} onclick={() => step(-1)}>‹ Previous</button>
+            <p class="name" aria-live="polite">
+                <b>{voicingName(chosen)}</b>
+                <small>{voicingDetail(chosen, view.capo)}</small>
+            </p>
+            <button type="button" disabled={alone} onclick={() => step(1)}>Next ›</button>
+        </div>
+
+        <div class="voicing">
+            <button
+                type="button"
+                class="box"
+                aria-label="Play {title}"
+                onpointerdown={swipeStart}
+                onpointerup={swipeEnd}
+                onpointercancel={() => (swipeFrom = undefined)}
+                onclick={tapBox}
+            >
+                <ChordBox
+                    frets={chosen.frets}
+                    notes={notesOf(chosen)}
+                    barres={chosen.barres}
+                    {...chosen.fingers ? { fingers: chosen.fingers } : {}}
+                    capo={view.capo}
+                    {labels}
+                    handedness={settings.current.handedness}
+                />
+            </button>
+            <!-- A button's own name hides what's drawn in it, so the box is described beside it (APP-6.4). -->
+            <p class="visually-hidden">
+                {describeBox(`${title}, ${voicingName(chosen)}`, { ...chosen, notes: notesOf(chosen) }, view.capo)}
+            </p>
+        </div>
+
+        <div class="under">
+            <p class="muted">Tap the box to hear it.</p>
+            <div class="plays" role="group" aria-label="How it plays">
+                {#each PLAYS as { how, label } (how)}
+                    <button
+                        type="button"
+                        aria-pressed={settings.current.chordPlay === how}
+                        onclick={() => choosePlay(how)}
+                    >
+                        {label}
+                    </button>
+                {/each}
+            </div>
+        </div>
+
+        <div class="voicings">
+            <div class="strip" role="group" aria-label="Voicings" bind:this={strip}>
+                {#each choice.shown as voicing (voicingSlug(voicing.frets))}
+                    <button
+                        type="button"
+                        aria-pressed={sameVoicing(voicing, chosen)}
+                        aria-label="{voicingName(voicing)}, {voicingDetail(voicing, view.capo)}"
+                        onclick={() => show(voicing)}
+                    >
+                        <ChordBox
+                            size="strip"
+                            frets={voicing.frets}
+                            notes={notesOf(voicing)}
+                            barres={voicing.barres}
+                            capo={view.capo}
+                            handedness={settings.current.handedness}
+                        />
+                        <span>{voicingName(voicing)}</span>
+                    </button>
+                {/each}
+            </div>
+            {#if choice.more > 0}
+                <button type="button" class="more" onclick={openAll}>More voicings ({choice.more})</button>
+            {/if}
+        </div>
+    {:else}
+        <p class="note">
+            {title} has no voicing a hand can hold in this tuning. Its notes are on the neck below.
+        </p>
+    {/if}
+
+    {#if offered.length > 1}
+        <div class="inversions" class:long={cardTitle(card).length > LONG_NAME} role="group" aria-label="Inversion">
+            {#each offered as { number } (number)}
+                <button
+                    type="button"
+                    aria-pressed={number === inversion}
+                    onclick={() =>
+                        setViewOption(page.url, card.kind, settings.current, 'inv', number === 0 ? undefined : number)}
+                >
+                    <!-- A long name breaks before its bass note rather than anywhere. -->
+                    <span>
+                        {cardTitle(card)}<wbr />{chordName(card.root, type, number).slice(cardTitle(card).length)}
+                    </span>
+                    <small>{INVERSION_NAMES[number]}</small>
+                </button>
+            {/each}
+        </div>
+    {/if}
+
+    <RootPicker root={card.root} {type} onpick={openRoot} />
+
+    {#if !bass}
+        {@render neck()}
+    {/if}
+
+    <Keyboard
+        set={sounding}
+        {labels}
+        title={view.capo > 0 ? soundingName : title}
+        {...run.lit?.key !== undefined ? { playing: run.lit.key } : {}}
+        ontap={playKey}
+    />
+
+    {#if alternatives}
+        <p>Also written {alternatives}.</p>
+    {/if}
+
+    <Choice
+        legend="Labels on this card"
+        name="card-labels"
+        options={[
+            { value: 'intervals', label: 'Intervals' },
+            { value: 'notes', label: 'Note names' },
+            { value: 'none', label: 'None' }
+        ]}
+        value={labels}
+        onchange={(next: Labels) =>
+            setViewOption(
+                page.url,
+                card.kind,
+                settings.current,
+                'labels',
+                next === chordLabels(settings.current.labels) ? undefined : next
+            )}
+    />
+</Screen>
+
+<style>
+    p {
+        margin: 0;
+    }
+
+    .muted {
+        color: var(--muted);
+    }
+
+    .facts {
+        margin-top: -8px;
+        font-weight: 600;
+    }
+
+    .facts .dot {
+        margin-inline: 6px;
+        color: var(--muted);
+        font-weight: 400;
+    }
+
+    .note {
+        display: grid;
+        padding: 8px 12px;
+        border-left: 3px solid var(--accent);
+        background: var(--surface);
+    }
+
+    .link {
+        display: inline-flex;
+        align-items: center;
+        min-height: var(--tap);
+        justify-self: start;
+        color: var(--accent);
+        font-size: var(--text-m);
+    }
+
+    button {
+        min-height: var(--tap);
+        min-width: var(--tap);
+        padding: 0 12px;
+        border: 1px solid var(--line);
+        border-radius: var(--radius);
+        background: var(--surface-2);
+        color: var(--text);
+        font: inherit;
+        font-size: var(--text-m);
+        cursor: pointer;
+    }
+
+    button:disabled {
+        color: var(--muted);
+        opacity: 0.5;
+        cursor: default;
+    }
+
+    button[aria-pressed='true'] {
+        background: var(--accent);
+        border-color: var(--accent);
+        color: var(--accent-ink);
+        font-weight: 600;
+    }
+
+    small {
+        font-size: var(--text-xs);
+        font-weight: 400;
+    }
+
+    .steps {
+        display: grid;
+        grid-template-columns: auto 1fr auto;
+        align-items: center;
+        gap: 6px;
+    }
+
+    .steps .name {
+        display: grid;
+        line-height: 1.25;
+        text-align: center;
+    }
+
+    .steps .name b {
+        font-size: var(--text-m);
+    }
+
+    .steps .name small {
+        color: var(--muted);
+    }
+
+    .voicing {
+        display: grid;
+        justify-items: center;
+    }
+
+    .box {
+        max-width: 100%;
+        padding: 0;
+        border: 0;
+        background: none;
+        /* Sideways is a swipe; up and down still scrolls the page. */
+        touch-action: pan-y;
+        -webkit-tap-highlight-color: transparent;
+    }
+
+    .under {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+    }
+
+    .run {
+        flex: none;
+        padding: 0;
+    }
+
+    .plays {
+        display: flex;
+        flex: none;
+    }
+
+    .plays button:first-child {
+        border-radius: var(--radius) 0 0 var(--radius);
+    }
+
+    .plays button:last-child {
+        border-left: 0;
+        border-radius: 0 var(--radius) var(--radius) 0;
+    }
+
+    .voicings {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        gap: 8px;
+    }
+
+    .strip {
+        position: relative;
+        display: flex;
+        gap: 8px;
+        /* To the screen's edges, so a tile cut off there shows that there are more. */
+        margin-inline: -16px;
+        padding: 3px 16px 8px;
+        overflow-x: auto;
+        scrollbar-width: none;
+    }
+
+    .strip button {
+        flex: none;
+        display: grid;
+        align-content: start;
+        justify-items: center;
+        gap: 2px;
+        width: 88px;
+        padding: 6px 0;
+        background: var(--surface);
+        font-size: var(--text-xs);
+    }
+
+    .strip button[aria-pressed='true'] {
+        color: var(--text);
+        font-weight: 400;
+        box-shadow: 0 0 0 2px var(--accent);
+    }
+
+    .more {
+        justify-self: start;
+    }
+
+    .inversions {
+        display: grid;
+        grid-auto-flow: column;
+        grid-auto-columns: minmax(0, 1fr);
+        gap: 8px;
+    }
+
+    .inversions.long {
+        grid-auto-flow: row;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .inversions button {
+        min-width: 0;
+        display: grid;
+        align-content: center;
+        padding: 5px 2px;
+        line-height: 1.25;
+    }
+</style>

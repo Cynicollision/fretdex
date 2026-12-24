@@ -30,7 +30,7 @@ Behavior that applies across the whole app: how the user moves around, the conte
 | APP-3.3 | Any URL may carry `inst`, `tuning` and `capo`, which override the global setting for that view only. | Implemented |
 | APP-3.4 | Sharps in paths shall be written `s` (`/scales/Fs/major`), and `%23` shall be accepted and rewritten to `s`. | Implemented |
 | APP-3.5 | A URL the app can't read (an unknown chord quality, a bad root) shall show a "Not found" card with a link to the module's list, not a blank screen. | Implemented |
-| APP-3.6 | The browser tab and installed-app title shall name the card: "A m7b5 · Fretdex". | Implemented |
+| APP-3.6 | The browser tab and installed-app title shall name the card: "Am7♭5 · Fretdex". | Implemented |
 
 ## APP-4 It installs and works offline
 
@@ -83,6 +83,6 @@ Behavior that applies across the whole app: how the user moves around, the conte
 - **APP-1.1:** the context bar has ☰ Fretdex and the menu; Search joins it in M03. The modules and tools later milestones build are in the menu and Home's grid in their places, marked as coming later.
 - **APP-1.4:** the context bar is at the top of every screen; search comes in M03.
 - **APP-1.5:** every cross-link of M01 keeps the view's override (`cardLink`); chords, keys and progressions add theirs with their modules.
-- **APP-3.1:** every route of M01 opens from its URL with its options and override, and the Scales list takes its root (`root`); the chord, triad and progression options come with their modules (M02, M03).
-- **APP-6.4:** the fretboard, its compact form, the Modes overview's necks and the keyboard have text alternatives; the chord box (M02), circle and staff (M03) will need theirs.
+- **APP-3.1:** every route of M01 opens from its URL with its options and override, and so do chord cards; the Scales and Chords lists take their root (`root`). The Chords list's key and the triad and progression options come with their screens (M02, M03).
+- **APP-6.4:** the fretboard, its compact form, the Modes overview's necks, the keyboard and the chord box have text alternatives; the circle and staff (M03) will need theirs.
 - **APP-8.1:** used on Chrome on Android (a Pixel 10); on iOS only the smoke tests have run, in WebKit on an iPhone viewport, as the owner has no iPhone (the backlog's Parked).

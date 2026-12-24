@@ -17,8 +17,8 @@ Tap to hear anything on screen, synthesized in the browser with no sample files:
 
 | ID | Requirement | Status |
 |---|---|---|
-| AUD-2.1 | **Strum** shall play the shown voicing's notes, low to high, about 30 ms apart, at the pitches the voicing sounds (THY-4.1). | Planned |
-| AUD-2.2 | **Block** shall play them all at once. The last choice is remembered. | Planned |
+| AUD-2.1 | **Strum** shall play the shown voicing's notes, low to high, about 30 ms apart, at the pitches the voicing sounds (THY-4.1). | Implemented |
+| AUD-2.2 | **Block** shall play them all at once. Tapping either plays the chord that way, and the last choice is remembered for a tap on the box. | Implemented |
 
 ## AUD-3 Scales and modes
 

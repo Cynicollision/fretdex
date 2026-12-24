@@ -1,4 +1,4 @@
-import { PICKER_ROOTS, SCALE_TYPES } from '@fretdex/fretkit';
+import { CHORD_TYPES, PICKER_ROOTS, SCALE_TYPES } from '@fretdex/fretkit';
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_SETTINGS } from '#lib/settings/settings.ts';
 import {
@@ -8,12 +8,15 @@ import {
     cardTitle,
     moduleOfPath,
     readCardPath,
+    readChordCard,
+    readKey,
     readModesCard,
     readScaleCard,
     degreesOf,
     readListRoot,
     readViewOptions,
     writeDegrees,
+    writeKey,
     writeListQuery,
     withViewOption,
     type Card
@@ -34,6 +37,9 @@ describe('card paths', () => {
         for (const root of ROOT_SLUGS) {
             for (const scale of SCALE_TYPES) {
                 expect(path(readScaleCard(root, scale.id))).toBe(`/scales/${root}/${scale.id}`);
+            }
+            for (const chord of CHORD_TYPES) {
+                expect(path(readCardPath(`/chords/${root}/${chord.id}`))).toBe(`/chords/${root}/${chord.id}`);
             }
         }
     });
@@ -61,7 +67,8 @@ describe('card paths', () => {
         expect(path(readCardPath('/modes/Db'))).toBe('/modes/Db');
         expect(readCardPath('/scales')).toBeUndefined();
         expect(readCardPath('/scales/G/major/extra')).toBeUndefined();
-        expect(readCardPath('/chords/G/major')).toBeUndefined();
+        expect(readCardPath('/chords/G')).toBeUndefined();
+        expect(readCardPath('/triads/G/major')).toBeUndefined();
     });
 
     it("APP-3.5 reads nothing for a root or scale it doesn't know", () => {
@@ -109,7 +116,8 @@ describe('modules', () => {
         expect(cardModule('scale')).toBe('/scales');
         expect(moduleOfPath('/scales/H/major')?.name).toBe('Scales');
         expect(moduleOfPath('/intervals/b3')).toBeUndefined();
-        expect(moduleOfPath('/chords/A/m7')).toBeUndefined();
+        expect(moduleOfPath('/chords/A/m7')?.name).toBe('Chords');
+        expect(moduleOfPath('/triads/A/m')).toBeUndefined();
         expect(moduleOfPath('/nowhere')).toBeUndefined();
     });
 });
@@ -143,6 +151,49 @@ describe('view options', () => {
     });
 });
 
+describe('chord card options', () => {
+    const options = (query: string) => readViewOptions('chord', new URLSearchParams(query));
+
+    it('APP-3.5 and APP-3.6 name a chord card by its symbol, and read no other quality', () => {
+        expect(title(readChordCard('A', 'm7b5'))).toBe('Am7♭5');
+        expect(title(readChordCard('Bb', '7s9'))).toBe('B♭7♯9');
+        expect(readChordCard('A', 'm7#5')).toBeUndefined();
+        expect(readChordCard('H', 'm7')).toBeUndefined();
+        expect(cardModule('chord')).toBe('/chords');
+    });
+
+    it('CHD-3.2 and CHD-5.1 read a voicing and an inversion, dropping what they cannot be', () => {
+        expect(options('inv=1&v=x32010')).toEqual({ inv: 1, v: 'x32010' });
+        expect(options('v=X-3-2-0-1-0')).toEqual({ v: 'x32010' });
+        expect(options('v=8-10-10-9-8-8')).toEqual({ v: '8-10-10-9-8-8' });
+        for (const bad of ['inv=0', 'inv=4', 'v=', 'v=x3y010', 'v=99-1-1-1-1-1', 'pos=2', 'deg=1']) {
+            expect(options(bad), bad).toEqual({});
+        }
+    });
+
+    it('CHD-2.3 reads a key as it writes it', () => {
+        expect(writeKey({ root: 'F#', mode: 'dorian' })).toBe('Fs-dorian');
+        expect(readKey('Bb-minor')).toEqual({ root: 'Bb', mode: 'minor' });
+        expect(options('key=f%23-major')).toEqual({ key: 'Fs-major' });
+        for (const bad of ['key=C', 'key=C-ionian', 'key=H-major', 'key=C-major-x']) {
+            expect(options(bad), bad).toEqual({});
+        }
+    });
+
+    it('DIAG-2.4 takes no scale degrees', () => {
+        expect(options('labels=notes')).toEqual({ labels: 'notes' });
+        expect(options('labels=degrees')).toEqual({});
+    });
+
+    it('CHD-5.2 drops the voicing when the inversion changes, and keeps it otherwise', () => {
+        const from = new URLSearchParams('v=x32010&key=G-major&capo=2');
+        expect(withViewOption('chord', from, DEFAULT_SETTINGS, 'inv', 2)).toBe('?inv=2&key=G-major&capo=2');
+        expect(withViewOption('chord', from, DEFAULT_SETTINGS, 'labels', 'notes')).toBe(
+            '?v=x32010&key=G-major&labels=notes&capo=2'
+        );
+    });
+});
+
 describe('degrees', () => {
     it('SCL-2.3 writes chosen degrees in order, each once, and reads them back', () => {
         expect(writeDegrees([5, 1, 3, 3])).toBe('135');
@@ -160,8 +211,9 @@ describe('list queries', () => {
         expect(readListRoot(new URLSearchParams(''))).toBeUndefined();
     });
 
-    it('APP-3.1 writes the root before the override, and only on the Scales list', () => {
+    it('APP-3.1 writes the root before the override, and only on the Scales and Chords lists', () => {
         expect(writeListQuery('/scales', 'F#', { capo: 2 })).toBe('?root=Fs&capo=2');
+        expect(writeListQuery('/chords', 'Bb', {})).toBe('?root=Bb');
         expect(writeListQuery('/modes', 'F#', {})).toBe('');
     });
 });

@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { CHORD_TYPES, chordSymbol, chordType, inversions, spellChord, type ChordType } from './chord';
+import { CHORD_TYPES, chordOnScale, chordSymbol, chordType, inversions, spellChord, type ChordType } from './chord';
 import { intervalName, intervalSemitones } from './interval';
 import { notePitchClass } from './note';
 import { pitchClass } from './pitch';
-import { scaleType } from './scale';
+import { scaleType, spellScale } from './scale';
 
 function type(id: string): ChordType {
     const found = chordType(id);
@@ -174,5 +174,26 @@ describe('chordSymbol', () => {
 
     it("throws for an inversion the chord doesn't have", () => {
         expect(() => chordSymbol('C', type('major'), 3)).toThrow('major has no inversion 3');
+    });
+});
+
+describe('chordOnScale', () => {
+    const on = (root: string, id: string, keyRoot: string, scale: string) => {
+        const key = scaleType(scale);
+        if (!key) throw new Error(`No scale ${scale}`);
+        const set = chordOnScale(spellChord(root, type(id)), spellScale(keyRoot, key));
+        return set.notes.map((note, i) => `${note} ${set.intervals[i] ?? ''}`).join(', ');
+    };
+
+    it("CHD-2.5 puts a scale's other notes after the chord's, by interval from the chord's root", () => {
+        expect(on('D', 'm7', 'C', 'major')).toBe('D 1, F b3, A 5, C b7, E 2, G 4, B 6');
+        expect(on('F', 'major', 'C', 'major')).toBe('F 1, A 3, C 5, G 2, B #4, D 6, E 7');
+        expect(on('B', 'dim', 'C', 'major')).toBe('B 1, D b3, F b5, C b2, E 4, G b6, A b7');
+    });
+
+    it('CHD-2.5 names the notes of a chord outside the scale too, each pitch once', () => {
+        expect(on('C#', 'm', 'G', 'major')).toBe('C# 1, E b3, G# 5, D b2, F# 4, G b5, A b6, B b7, C 7');
+        // Spelled the other way from the key, as a capo's sounding chord may be.
+        expect(on('Db', 'major', 'C#', 'major')).toBe('Db 1, F 3, Ab 5, D# 2, F# 4, A# 6, B# 7');
     });
 });

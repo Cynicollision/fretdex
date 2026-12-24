@@ -1,7 +1,7 @@
 import { scaleType, type ScaleType } from '@fretdex/fretkit';
 import { describe, expect, it } from 'vitest';
 import { cardTitle } from '#lib/url/routes.ts';
-import { brightnessRow, chordLabel, numeralLabel, parentLine, tappedLine } from './card';
+import { brightnessRow, chordLabel, numeralLabel, ordinal, parentLine, scaleKey, tappedLine } from './card';
 
 function type(id: string): ScaleType {
     const found = scaleType(id);
@@ -38,6 +38,20 @@ describe('the scale card', () => {
         expect(chordLabel('Bb', 'maj7')).toBe('B♭maj7');
         expect(numeralLabel('bIII')).toBe('♭III');
         expect(numeralLabel('#iv°')).toBe('♯iv°');
+    });
+
+    it('SCL-5.3 reads a mode’s chords in its own key, Ionian and Aeolian as major and minor', () => {
+        const key = (id: string) => scaleKey({ kind: 'scale', root: 'D', scale: type(id) });
+        expect(key('dorian')).toEqual({ root: 'D', mode: 'dorian' });
+        expect(key('ionian')).toEqual({ root: 'D', mode: 'major' });
+        expect(key('aeolian')).toEqual({ root: 'D', mode: 'minor' });
+        expect(key('whole-tone')).toBeUndefined();
+    });
+
+    it('CHD-3.1 counts frets in words', () => {
+        expect([1, 2, 3, 4, 11, 12, 13, 21, 22].map(ordinal).join(' ')).toBe(
+            '1st 2nd 3rd 4th 11th 12th 13th 21st 22nd'
+        );
     });
 
     it('DIAG-1.6 names a tapped fret, in the scale or not', () => {

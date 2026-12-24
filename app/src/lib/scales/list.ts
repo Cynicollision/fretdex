@@ -28,7 +28,7 @@ export interface ScaleList {
     }[];
 }
 
-/** The root the Scales list opens on (SCL-1.2): the query's if it has one, else the last key picked's, else C. */
+/** The root the Scales and Chords lists open on (SCL-1.2, CTX-1.1): the query's if it has one, else the last key picked's, else C. */
 export function listRoot(root: NoteName | undefined, picked: PickedKey | null): NoteName {
     return root ?? picked?.root ?? 'C';
 }

@@ -1,6 +1,6 @@
-import { scaleType } from '@fretdex/fretkit';
+import { chordType, scaleType } from '@fretdex/fretkit';
 import { describe, expect, it } from 'vitest';
-import { pickKey, rootButtons } from './key';
+import { keyLabel, pickKey, rootButtons } from './key';
 
 function buttons(id: string) {
     const type = scaleType(id);
@@ -9,6 +9,17 @@ function buttons(id: string) {
 }
 
 describe('the key picker', () => {
+    it('THY-2.6 offers a chord quality the roots its family has', () => {
+        const type = chordType('dim7');
+        if (!type) throw new Error('No dim7');
+        expect(rootButtons(type).map(button => button.label)).toContain('G♯');
+    });
+
+    it('CTX-2.6 names a key by its root and mode', () => {
+        expect(keyLabel({ root: 'F#', mode: 'dorian' })).toBe('F♯ Dorian');
+        expect(keyLabel({ root: 'Bb', mode: 'minor' })).toBe('B♭ minor');
+    });
+
     it('THY-2.2 offers the 12 roots, a black key showing both its names where both are offered', () => {
         // D♭ minor would need B𝄫, and G♭ minor E𝄫 too (THY-2.5).
         expect(buttons('natural-minor').map(button => button.label)).toEqual([

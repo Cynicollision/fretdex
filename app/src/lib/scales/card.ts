@@ -11,28 +11,33 @@ import {
     type NoteName,
     type ScaleType
 } from '@fretdex/fretkit';
+import { symbolLabel } from '#lib/chords/names.ts';
 import type { TappedFret } from '#lib/diagrams/fretboard.ts';
+import { KEY_MODES, type PickedKey } from '#lib/settings/settings.ts';
 import { cardTitle, type ScaleCardRef } from '#lib/url/routes.ts';
-
-/** Text written with `b` and `#`, as `fretkit` writes chord suffixes and numerals, as shown on screen (THY-1.5). */
-function symbols(text: string): string {
-    return text.replaceAll('b', '♭').replaceAll('#', '♯');
-}
 
 /** A chord's name as the card lists it: `B°`, `Bm7♭5`, `F♯maj7`. */
 export function chordLabel(root: NoteName, suffix: string): string {
-    return noteLabel(root) + symbols(suffix.replace(/^dim$/u, '°'));
+    return noteLabel(root) + symbolLabel(suffix.replace(/^dim$/u, '°'));
 }
 
 /** A roman numeral as shown: `♭III`, `vi°`, `viiø7`. */
 export function numeralLabel(numeral: string): string {
-    return symbols(numeral);
+    return symbolLabel(numeral);
 }
 
-/** "1st", "2nd", "3rd", "4th" … for a mode's degree. */
+/** The key a mode's chords are read in (SCL-5.3): the mode itself, Ionian and Aeolian as major and minor (CTX-2.6). */
+export function scaleKey({ root, scale }: ScaleCardRef): PickedKey | undefined {
+    const id = { ionian: 'major', aeolian: 'natural-minor' }[scale.id] ?? scale.id;
+    const mode = KEY_MODES.find(candidate => candidate.scale === id);
+    return mode && { root, mode: mode.id };
+}
+
+/** "1st", "2nd", "11th", "21st" … for a mode's degree or a fret. */
 export function ordinal(n: number): string {
-    const suffix = n === 1 ? 'st' : n === 2 ? 'nd' : n === 3 ? 'rd' : 'th';
-    return `${String(n)}${suffix}`;
+    const teen = n % 100 >= 11 && n % 100 <= 13;
+    const suffix = teen ? undefined : { 1: 'st', 2: 'nd', 3: 'rd' }[n % 10];
+    return `${String(n)}${suffix ?? 'th'}`;
 }
 
 /** A mode's line naming its parent scale (SCL-5.1): "D Dorian is the 2nd mode of C major." */
@@ -59,10 +64,10 @@ export function brightnessRow(root: NoteName, accidentals: Accidentals): ScaleCa
 
 /**
  * What the card says about a tapped fret (DIAG-1.6): its note, where it is, and its interval in the scale, or that
- * it's outside it. "G3 · string 3, open · 4" or "C♯4 · string 2, fret 2 · not in the scale".
+ * it's outside it, in a card's own words (`outside`). "G3 · string 3, open · 4" or "C♯4 · string 2, fret 2 · not in the scale".
  */
-export function tappedLine(tapped: TappedFret): string {
+export function tappedLine(tapped: TappedFret, outside = 'not in the scale'): string {
     const where = `string ${String(tapped.string)}, ${tapped.fret === 0 ? 'open' : `fret ${String(tapped.fret)}`}`;
-    const what = tapped.cell ? intervalLabel(tapped.cell.code) : 'not in the scale';
+    const what = tapped.cell ? intervalLabel(tapped.cell.code) : outside;
     return `${noteLabel(tapped.note)} · ${where} · ${what}`;
 }

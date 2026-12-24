@@ -25,6 +25,7 @@ export {
 } from './scale';
 export {
     CHORD_TYPES,
+    chordOnScale,
     chordSymbol,
     chordType,
     inversions,
@@ -79,7 +80,8 @@ export {
     type ModeInfo
 } from './mode';
 export { scalePositions, type CagedShape, type Position, type PositionGroup, type PositionKind } from './position';
-export { chordVoicings } from './chord-voicings';
+export { chordVoicings, readVoicing } from './chord-voicings';
+export { arpeggioShape, type ArpeggioShape } from './arpeggio';
 export {
     parseVoicing,
     voicingInversion,
