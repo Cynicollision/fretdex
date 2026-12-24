@@ -147,24 +147,28 @@
         if (how !== settings.current.chordPlay) void settings.update(s => ({ ...s, chordPlay: how }));
     }
 
-    // A swipe across the box steps as the buttons do, and isn't a tap. `touch-action` leaves up and down to the page.
+    // A swipe across the box, by one finger or the main button, steps as the buttons do, and isn't a tap.
+    // `touch-action` leaves up and down to the page.
     const SWIPE = 40;
-    let swipeFrom: { readonly id: number; readonly x: number } | undefined;
+    let swipeFrom: { readonly id: number; readonly x: number; readonly y: number } | undefined;
     let swiped = false;
     function swipeStart(event: PointerEvent) {
         swiped = false;
-        swipeFrom = event.isPrimary ? { id: event.pointerId, x: event.clientX } : undefined;
+        const main = event.isPrimary && event.button === 0;
+        swipeFrom = main ? { id: event.pointerId, x: event.clientX, y: event.clientY } : undefined;
     }
     function swipeEnd(event: PointerEvent) {
         if (swipeFrom?.id !== event.pointerId) return;
         const moved = event.clientX - swipeFrom.x;
+        const across = Math.abs(moved) > Math.abs(event.clientY - swipeFrom.y);
         swipeFrom = undefined;
-        if (Math.abs(moved) < SWIPE || choice.shown.length < 2) return;
+        if (!across || Math.abs(moved) < SWIPE || choice.shown.length < 2) return;
         swiped = true;
         step(moved < 0 ? 1 : -1);
     }
-    function tapBox() {
-        if (!swiped) playVoicing(settings.current.chordPlay);
+    function tapBox(event: MouseEvent) {
+        // After a swipe a mouse still clicks but a finger doesn't, so a key press, whose `detail` is 0, always plays.
+        if (!swiped || event.detail === 0) playVoicing(settings.current.chordPlay);
         swiped = false;
     }
 
@@ -194,13 +198,14 @@
         return () => untrack(() => run.stop());
     });
 
-    // The last fret tapped, named under the neck (DIAG-1.6), until the card or the neck changes.
+    // The last fret tapped, named under the neck (DIAG-1.6), until the card, the neck or the key changes.
+    const lineKey = $derived([neckKey, options.key ?? '', settings.current.accidentals].join(' '));
     let tapped: { readonly on: string; readonly line: string } | undefined = $state.raw();
     function tap(fret: TappedFret) {
         playFret(fret, view.instrument);
         const inKey = key && fret.cell && behind(fret.cell);
         tapped = {
-            on: neckKey,
+            on: lineKey,
             line: tappedLine(fret, 'not in the chord') + (inKey ? ` · in ${keyLabel(key)}, not the chord` : '')
         };
     }
@@ -240,7 +245,7 @@
     />
     <div class="under">
         <p class="muted" aria-live="polite">
-            {tapped?.on === neckKey ? tapped.line : 'Tap a fret to hear and name it.'}
+            {tapped?.on === lineKey ? tapped.line : 'Tap a fret to hear and name it.'}
         </p>
         {#if arpeggio}
             <button

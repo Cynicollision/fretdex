@@ -12,10 +12,14 @@ export function symbolLabel(text: string): string {
     return text.replaceAll('b', '♭').replaceAll('#', '♯');
 }
 
-/** A chord's symbol as shown, an inversion with its bass note (CHD-5.2): `Am7♭5`, `C/E`. */
+/**
+ * A chord's symbol as shown, an inversion with its bass note (CHD-5.2): `Am7♭5`, `C/E`. An inversion the chord doesn't
+ * have (CHD-5.1) gives the symbol alone.
+ */
 export function chordName(root: NoteName, type: ChordType, inversion: InversionNumber = 0): string {
     const name = noteLabel(root) + symbolLabel(type.symbol);
     const bass = inversions(type).find(({ number }) => number === inversion)?.bass;
-    const note = spellChord(root, type).notes[type.intervals.indexOf(bass ?? '1P')];
-    return inversion === 0 || note === undefined ? name : `${name}/${noteLabel(note)}`;
+    if (inversion === 0 || bass === undefined) return name;
+    const note = spellChord(root, type).notes[type.intervals.indexOf(bass)];
+    return note === undefined ? name : `${name}/${noteLabel(note)}`;
 }

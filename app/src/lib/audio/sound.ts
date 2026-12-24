@@ -35,9 +35,10 @@ const STRUM_GAP = 0.03;
 
 /**
  * Plays a chord's notes, given lowest string first, one after another (**Strum**) or all at once (**Block**), stopping
- * what was sounding (AUD-2, AUD-1.3). Each rings on its own string's channel.
+ * what was sounding (AUD-2, AUD-1.3). Each rings on its own string's channel. No notes play nothing.
  */
 export function playChord(notes: readonly StringNote[], how: ChordPlay, instrument: Instrument): void {
+    if (notes.length === 0) return;
     const voice = instrumentVoice(instrument);
     const gap = how === 'strum' ? STRUM_GAP : 0;
     sound.run(

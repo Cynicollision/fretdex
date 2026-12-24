@@ -57,19 +57,57 @@ test('CHD-3.2 and CHD-3.13 step round the voicings, kept in the URL, and open th
     await expect(strip(page).getByRole('button')).toHaveCount(11);
 });
 
+/** Counts the audio contexts the page makes: the first sound makes one, and nothing else does (AUD-1.1). */
+async function countSounds(page: Page): Promise<() => Promise<number>> {
+    await page.addInitScript(() => {
+        const counter = window as unknown as { audioContexts: number };
+        counter.audioContexts = 0;
+        window.AudioContext = class extends window.AudioContext {
+            constructor(options?: AudioContextOptions) {
+                super(options);
+                counter.audioContexts++;
+            }
+        };
+    });
+    return () => page.evaluate(() => (window as unknown as { audioContexts: number }).audioContexts);
+}
+
 test("CHD-3.2 swipes the box to the next voicing without playing it, and ignores a v that isn't the chord", async ({
     page
 }) => {
+    const sounds = await countSounds(page);
     await page.goto('/chords/D/m7?v=x32010');
     await expect(voicing(page)).toContainText('Dm7 shape');
-    const box = await page.getByRole('button', { name: 'Play Dm7' }).boundingBox();
+    const play = page.getByRole('button', { name: 'Play Dm7' });
+    const box = await play.boundingBox();
     if (!box) throw new Error('No box');
+    const x = box.x + 250;
     const y = box.y + box.height / 2;
-    await page.mouse.move(box.x + 250, y);
-    await page.mouse.down();
-    await page.mouse.move(box.x + 100, y, { steps: 4 });
-    await page.mouse.up();
+    const drag = async (dx: number, dy: number, button: 'left' | 'right' = 'left') => {
+        await page.mouse.move(x, y);
+        await page.mouse.down({ button });
+        await page.mouse.move(x + dx, y + dy, { steps: 4 });
+        await page.mouse.up({ button });
+    };
+
+    await drag(-150, 0, 'right');
+    await expect(voicing(page)).toContainText('Dm7 shape');
+    await drag(-150, 0);
     await expect.poll(() => where(page)).toBe('/chords/D/m7?v=x57565');
+    expect(await sounds()).toBe(0);
+
+    // A drag more down than across isn't a swipe.
+    await drag(-50, 90);
+    await expect(voicing(page)).toContainText('Am7 shape');
+
+    // A finger's swipe sends no click, so the next key press must still play.
+    await page.goto('/chords/D/m7');
+    expect(await sounds()).toBe(0);
+    await play.dispatchEvent('pointerdown', { pointerId: 9, isPrimary: true, button: 0, clientX: x, clientY: y });
+    await play.dispatchEvent('pointerup', { pointerId: 9, isPrimary: true, button: 0, clientX: x - 150, clientY: y });
+    await expect.poll(() => where(page)).toBe('/chords/D/m7?v=x57565');
+    await play.press('Enter');
+    await expect.poll(sounds).toBe(1);
 });
 
 test('CHD-5 narrows the voicings to an inversion, and a new root keeps it without the voicing or key', async ({

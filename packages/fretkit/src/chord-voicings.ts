@@ -84,6 +84,7 @@ export function readVoicing(
     frets: VoicingFrets,
     capo = 0
 ): Voicing | undefined {
+    checkCapo(capo);
     const inversion = voicingInversion(strings, root, type, frets);
     if (inversion === undefined || fretSpan(frets).to + capo > MAX_FRET) return undefined;
     return shaped(strings, root, type, frets, playable(frets)?.barres ?? [], inversion);

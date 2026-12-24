@@ -355,4 +355,10 @@ describe('readVoicing', () => {
         expect(read('D', 'major', high)).toBeDefined();
         expect(read('D', 'major', high, MAX_CAPO)).toBeUndefined();
     });
+
+    it('CTX-3 refuses a capo that no instrument has, as the rest of fretkit does', () => {
+        for (const capo of [-5, 20, 1.5]) {
+            expect(() => readVoicing(STANDARD, spellChord('C', type('major')), [null, 3, 2, 0, 1, 0], capo)).toThrow();
+        }
+    });
 });

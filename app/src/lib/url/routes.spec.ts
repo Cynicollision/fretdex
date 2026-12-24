@@ -166,7 +166,18 @@ describe('chord card options', () => {
         expect(options('inv=1&v=x32010')).toEqual({ inv: 1, v: 'x32010' });
         expect(options('v=X-3-2-0-1-0')).toEqual({ v: 'x32010' });
         expect(options('v=8-10-10-9-8-8')).toEqual({ v: '8-10-10-9-8-8' });
-        for (const bad of ['inv=0', 'inv=4', 'v=', 'v=x3y010', 'v=99-1-1-1-1-1', 'pos=2', 'deg=1']) {
+        for (const bad of [
+            'inv=0',
+            'inv=4',
+            'v=',
+            'v=x3y010',
+            'v=99-1-1-1-1-1',
+            'v=1',
+            'v=000000000',
+            'v=xxxxxx',
+            'pos=2',
+            'deg=1'
+        ]) {
             expect(options(bad), bad).toEqual({});
         }
     });

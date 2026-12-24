@@ -49,6 +49,12 @@ describe('chord names', () => {
         expect(chordName('G', type('add9'), 3)).toBe('Gadd9/A');
     });
 
+    it("CHD-5.1 names an inversion the chord doesn't have by its symbol alone", () => {
+        expect(chordName('C', type('11'), 1)).toBe('C11');
+        expect(chordName('C', type('7alt'), 2)).toBe('C7alt');
+        expect(chordName('C', type('major'), 3)).toBe('C');
+    });
+
     it('CTX-3.2 names what a shape sounds with a capo, spelled as its key spells it', () => {
         expect(chordSounds(card('G', 'major'), 2, 'auto', undefined)).toBe('A');
         expect(chordSounds(card('F', 'major'), 1, 'auto', undefined)).toBe('F#');

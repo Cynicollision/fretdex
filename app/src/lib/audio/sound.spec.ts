@@ -44,6 +44,13 @@ describe('sound', () => {
         ]);
     });
 
+    it('AUD-2 plays nothing for no notes', () => {
+        const run = vi.spyOn(sound, 'run');
+        run.mockClear();
+        playChord([], 'strum', 'guitar');
+        expect(run).not.toHaveBeenCalled();
+    });
+
     it('AUD-4.1 and AUD-7.1 play a tapped key in the electric piano, each key on its own channel', () => {
         const play = vi.spyOn(sound, 'play').mockImplementation(() => {});
 

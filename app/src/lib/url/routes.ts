@@ -1,4 +1,6 @@
 import {
+    MAX_STRINGS,
+    MIN_STRINGS,
     chordType,
     noteAlteration,
     noteLabel,
@@ -222,13 +224,15 @@ export function readKey(text: string | null | undefined): PickedKey | undefined 
 }
 
 /**
- * A voicing's frets rewritten as the app writes them, or `undefined` if they aren't any. Whether they suit the tuning
- * and the chord is for the card to say, as the same URL can open in another tuning.
+ * A voicing's frets rewritten as the app writes them, or `undefined` if they can't be any: on more or fewer strings
+ * than a tuning has, or all muted. Whether they suit the tuning and the chord is for the card to say, as the same URL
+ * can open in another tuning.
  */
 function tidyVoicing(text: string | null): string | undefined {
     if (text === null) return undefined;
     const frets = parseVoicing(text, text.includes('-') ? text.split('-').length : text.length);
-    return frets === undefined || frets.length === 0 ? undefined : voicingSlug(frets);
+    if (!frets || frets.length < MIN_STRINGS || frets.length > MAX_STRINGS) return undefined;
+    return frets.every(fret => fret === null) ? undefined : voicingSlug(frets);
 }
 
 /**
