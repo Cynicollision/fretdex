@@ -76,7 +76,7 @@ export function sameVoicing(a: Voicing, b: Voicing | undefined): boolean {
  * Chooses what a card shows of a chord's voicings (CHD-3.2, CHD-3.13): the URL's (`asked`), or the first. The common ones
  * are shown, and all of them once **More voicings** is opened, when the chosen one isn't common, and where the chord
  * has only one common, as there'd be nothing to step through. A voicing the list doesn't have, as an old pin's may not
- * be, comes first: the URL's, or an `earlier` one the card was opened on.
+ * be, or one that's hidden (CHD-3.6), comes first: the URL's, or an `earlier` one the card was opened on.
  */
 export function chooseVoicing(
     list: readonly Voicing[],
@@ -94,6 +94,17 @@ export function chooseVoicing(
         list
     );
     const common = list.filter(voicing => voicing.common);
-    const shown = opened || common.length < 2 || !chosen?.common ? all : common;
+    const isCommon = chosen !== undefined && common.some(voicing => sameVoicing(voicing, chosen));
+    const shown = opened || common.length < 2 || !isCommon ? all : common;
     return { chosen, shown, more: all.length - shown.length };
+}
+
+/**
+ * The voicing a card moves to when the one it shows is hidden (CHD-3.6): the next in the strip, going round, or
+ * `undefined` when it was the last left.
+ */
+export function voicingAfter(shown: readonly Voicing[], hidden: Voicing): Voicing | undefined {
+    const at = shown.findIndex(voicing => sameVoicing(voicing, hidden));
+    const next = shown[(at + 1) % shown.length];
+    return next && sameVoicing(next, hidden) ? undefined : next;
 }
