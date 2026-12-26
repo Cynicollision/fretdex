@@ -108,6 +108,15 @@ describe('readShape', () => {
         expect(notes('4x2010')[0]).toBe('Ab2');
     });
 
+    it('CHD-6.1 spells a lowest note the chord hasn’t as the name does, never doubly flat', () => {
+        expect(names('x03121')).toEqual(['Db/A']);
+        expect(notes('x03121')[1]).toBe('A2');
+        expect(notes('xx0322', { accidentals: 'flats' })[2]).toBe('D3');
+        const capoed = read('4x2010', { capo: 1 });
+        expect(capoed.names[0]?.sounding).toEqual({ root: 'Db', bass: 'A' });
+        expect(capoed.notes[0]?.note).toBe('A2');
+    });
+
     it('CHD-6.1 spells notes with no name as lone notes with no root', () => {
         const { notes: lone } = read('x4xxxx', { accidentals: 'flats' });
         expect(lone[1]).toMatchObject({ note: 'Db3', degree: 0 });

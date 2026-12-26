@@ -1,10 +1,10 @@
 import { CHORD_TYPES, inversions, type ChordType, type InversionNumber } from './chord';
 import { finder, type MappedNote } from './fretboard';
-import type { IntervalCode } from './interval';
+import { intervalName, type IntervalCode } from './interval';
 import { noteAlteration, notePitchClass, spellMidi, type NoteName } from './note';
 import { pitchClass } from './pitch';
 import { rootFor, soundingRoot, spellPitchClass, type Accidentals } from './root';
-import { noteSet, spell } from './scale';
+import { noteSet, spell, type NoteSet } from './scale';
 import { openStrings } from './tuning';
 import { checkLength, keepsChord, tonesBySemitone, type VoicingFrets } from './voicing';
 
@@ -106,10 +106,7 @@ export function readShape(
     const [first] = fits;
     const [name] = names;
     if (first && name) {
-        const codes = first.type.intervals.includes(first.bass)
-            ? first.type.intervals
-            : [...first.type.intervals, first.bass];
-        const find = finder(noteSet(name.sounding.root, codes));
+        const find = finder(namedSet(name, first.bass));
         return { notes: midis.map(midi => (midi === undefined ? undefined : find(midi))), names };
     }
 
@@ -124,6 +121,18 @@ export function readShape(
         return { ...noteOf(midi, spelling(midi), code), degree: 0 };
     });
     return { notes, names, ...(interval && { interval }) };
+}
+
+/** The notes a name's chord sounds, with its lowest where the chord hasn't it, spelled as the name spells it. */
+function namedSet({ type, sounding: { root, bass } }: ChordName, code: IntervalCode): NoteSet {
+    const chord = noteSet(root, type.intervals);
+    if (bass === undefined || type.intervals.includes(code)) return chord;
+    return {
+        root,
+        notes: [...chord.notes, bass],
+        codes: [...chord.codes, code],
+        intervals: [...chord.intervals, intervalName(code)]
+    };
 }
 
 /** A note counted from another by an interval. */
