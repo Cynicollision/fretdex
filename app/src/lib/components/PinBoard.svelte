@@ -13,6 +13,7 @@
         cleanGroupName,
         groupNamed,
         pinTile,
+        type DrawChord,
         readPinnedView,
         type Pin,
         type PinGroup,
@@ -22,9 +23,11 @@
     import { settings } from '#lib/settings/store.svelte.ts';
     import { customTunings } from '#lib/settings/tunings.svelte.ts';
     import { cardHref } from '#lib/url/href.ts';
+    import { TILE_BOX } from '#lib/diagrams/chord-box.ts';
     import { resolve } from '$app/paths';
     import { untrack } from 'svelte';
     import Choice from './Choice.svelte';
+    import ChordBox from './ChordBox.svelte';
     import FretboardMini from './FretboardMini.svelte';
     import Sheet from './Sheet.svelte';
 
@@ -37,11 +40,22 @@
     const tileContext = $derived(
         [settings.current.instrument, settings.current.tuning.join('-'), String(settings.current.capo)].join(' ')
     );
+    // Drawing a chord takes the voicing data, which only a board with one loads. Offline it's from the precache.
+    let drawChord: DrawChord | undefined = $state.raw();
+    const hasChord = $derived(board.pins.some(pin => pin.url.startsWith('/chords/')));
+    $effect(() => {
+        if (!hasChord || drawChord) return;
+        import('#lib/chords/tile.ts').then(
+            ({ chordTile }) => (drawChord = chordTile),
+            // The tiles keep their names, and still open.
+            (error: unknown) => console.warn('Chord tiles could not be drawn', error)
+        );
+    });
     const tiles = $derived.by(() => {
         void tileContext;
         const saved = customTunings.current;
         const current = untrack(() => settings.current);
-        return new Map(board.pins.map(pin => [pin.id, pinTile(pin.url, current, saved)]));
+        return new Map(board.pins.map(pin => [pin.id, pinTile(pin.url, current, saved, drawChord)]));
     });
 
     /** Where a tile goes: its view's path, resolved against its route, with the pin's query. */
@@ -176,7 +190,21 @@
 </script>
 
 {#snippet body(pin: Pin, tile: PinTile)}
-    {#if tile.diagram}
+    {#if tile.diagram === 'later'}
+        <!-- Room for the box, so the board doesn't move when it's drawn. -->
+        <div class="later" style:height="{TILE_BOX.height}px"></div>
+    {:else if tile.diagram?.kind === 'box'}
+        {@const { voicing, notes, capo, title } = tile.diagram}
+        <ChordBox
+            size="tile"
+            frets={voicing.frets}
+            {notes}
+            barres={voicing.barres}
+            {capo}
+            handedness={settings.current.handedness}
+            description={title}
+        />
+    {:else if tile.diagram}
         <FretboardMini
             tuning={tile.diagram.tuning}
             set={tile.diagram.set}
@@ -188,7 +216,8 @@
         />
     {/if}
     <span class="label">{pin.label}</span>
-    {#if tile.detail}<span class="sub">{tile.detail}</span>{/if}
+    {#if tile.detail}<span class="sub">{tile.detail}</span>
+    {:else if tile.diagram === 'later'}<span class="sub">&nbsp;</span>{/if}
     {#if tile.context}<span class="sub">{tile.context}</span>{/if}
 {/snippet}
 

@@ -9,8 +9,8 @@ Screens: **Chords** (`/chords`) and the chord card (`/chords/[root]/[quality]`, 
 | ID | Requirement | Status |
 |---|---|---|
 | CHD-1.1 | The list shall offer a root picker (THY-2.2) and 33 chord qualities, grouped as **Triads** (`major m dim aug`), **Sixths and sevenths** (`6 m6 7 maj7 m7 m(maj7) m7b5 dim7 7sus4`), **Extended** (`9 maj9 m9 11 m11 13 maj13 m13`), **Suspended and added** (`sus2 sus4 add9 madd9 6/9`) and **Altered** (`7b9 7#9 7b5 7#5 7#11 7b13 7alt`). | Implemented |
-| CHD-1.2 | Pinned chords shall be listed first (PIN-3). | Planned |
-| CHD-1.3 | The list can be filtered to a key's diatonic triads and sevenths (KEY-2), shown with their roman numerals, the key being the URL's and picked on screen (CTX-2.3). | Planned |
+| CHD-1.2 | Pinned chords shall be listed first (PIN-3). | Implemented |
+| CHD-1.3 | The list can be filtered to a key's diatonic triads and sevenths (KEY-2), shown with their roman numerals, the key being the URL's and picked on screen (CTX-2.3). A switch over the root grid chooses **On a root** or **In a key**, and In a key adds the mode; the list opens on a root unless its URL has a key (owner, 2026-12-24). | Implemented |
 | CHD-1.4 | The list shall show the everyday qualities first (`major m 7 m7 maj7 sus2 sus4 add9`), with the rest of CHD-1.1's groups behind **More chords** (owner, 2026-12-24). Identify still names every chord (CHD-6.2). | Implemented |
 
 ## CHD-2 The chord card explains the chord
@@ -69,7 +69,7 @@ Screens: **Chords** (`/chords`) and the chord card (`/chords/[root]/[quality]`, 
 
 ## Known gaps
 
-- **CHD-1.2, CHD-1.3, CHD-3.6:** the Chords list has its root picker and groups; its key filter, pinned chords first and hiding a voicing come next (M02 T5b).
+- **CHD-3.6:** hiding a voicing comes next (M02 T5c).
 - **CHD-2.4:** there's no Triads module to link to yet; whether there will be is decided at M02 T7.
 
 ## Notes

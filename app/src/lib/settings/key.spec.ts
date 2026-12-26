@@ -1,6 +1,6 @@
 import { chordType, scaleType } from '@fretdex/fretkit';
 import { describe, expect, it } from 'vitest';
-import { keyLabel, pickKey, rootButtons } from './key';
+import { changeMode, keyLabel, otherSpelling, pickKey, rootButtons } from './key';
 
 function buttons(id: string) {
     const type = scaleType(id);
@@ -51,5 +51,16 @@ describe('the key picker', () => {
         expect(pickKey(3, 'minor', 'auto')).toEqual({ root: 'Eb', mode: 'minor' });
         expect(pickKey(10, 'dorian', 'sharps')).toEqual({ root: 'Bb', mode: 'dorian' });
         expect(pickKey(2, 'lydian', 'flats')).toEqual({ root: 'D', mode: 'lydian' });
+    });
+
+    it('CTX-2.6 changes the mode on the same root where the mode offers it, and otherwise on the spelling it does', () => {
+        expect(changeMode({ root: 'C#', mode: 'major' }, 'minor', 'auto')).toEqual({ root: 'C#', mode: 'minor' });
+        expect(changeMode({ root: 'A#', mode: 'minor' }, 'dorian', 'auto')).toEqual({ root: 'Bb', mode: 'dorian' });
+    });
+
+    it('THY-2.2 offers a root’s other spelling where the mode has it', () => {
+        expect(otherSpelling({ root: 'Db', mode: 'major' })).toBe('C#');
+        expect(otherSpelling({ root: 'Bb', mode: 'dorian' })).toBeUndefined();
+        expect(otherSpelling({ root: 'D', mode: 'major' })).toBeUndefined();
     });
 });

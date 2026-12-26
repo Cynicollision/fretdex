@@ -23,7 +23,7 @@
             <h2 id="pins-heading">Pins</h2>
             {#if empty}
                 <p class="empty">
-                    Nothing pinned yet. Open a scale from Scales below and tap <strong>☆ Pin</strong> beside its name to
+                    Nothing pinned yet. Open a chord or scale below and tap <strong>☆ Pin</strong> beside its name to
                     keep it here, just as it is, a tap away. Once something's pinned, Home is your pins, and the modules
                     are in the menu, <strong>☰</strong>, at the top of every screen.
                 </p>

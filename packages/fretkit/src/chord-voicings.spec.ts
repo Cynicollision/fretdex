@@ -347,6 +347,22 @@ describe('readVoicing', () => {
         expect(read('C', 'major', [0, 3, 2, 0, 1, 0])?.inversion).toBe(1);
     });
 
+    it('CHD-3.1 names a listed voicing as the list does, with its fingers, in any tuning', () => {
+        for (const tuning of TUNINGS.guitar) {
+            for (const quality of CHORD_TYPES) {
+                const chord = spellChord(rootFor(9, quality, 'auto'), quality);
+                for (const { number } of inversions(quality)) {
+                    for (const listed of chordVoicings(tuning.strings, chord, number)) {
+                        const read = readVoicing(tuning.strings, chord, listed.frets);
+                        // Only the list marks the easiest as common, where the chord has no common shape.
+                        const unmarked = { ...listed, common: undefined };
+                        expect(read && { ...read, common: undefined }).toEqual(unmarked);
+                    }
+                }
+            }
+        }
+    });
+
     it("CHD-3.2 gives nothing for frets that aren't the chord, or that pass the last fret with the capo", () => {
         expect(read('C', 'major', [null, 0, 2, 2, 2, 0])).toBeUndefined();
         expect(read('C', 'major', [null, null, null, null, null, null])).toBeUndefined();

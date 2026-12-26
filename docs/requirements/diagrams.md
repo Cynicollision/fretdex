@@ -51,4 +51,4 @@ The hero visuals: the fretboard and the chord box for guitar and bass, with a sm
 
 ## Known gaps
 
-- **DIAG-5.1:** the fretboard has its compact form (`FretboardMini.svelte`), on Home's pin tiles. The chord box has the small size of a card's strip (`ChordBox.svelte`); its pin tile's comes with chord pins (M02 T5b).
+- **DIAG-5.1:** the fretboard has its compact form (`FretboardMini.svelte`), on Home's pin tiles. So does the chord box (`ChordBox.svelte`). The circle and staff (M03) will need theirs.

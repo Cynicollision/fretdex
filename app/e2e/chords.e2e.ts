@@ -163,3 +163,77 @@ test('CHD-4 and CTX-2.2 show an arpeggio shape on bass, which runs, in place of 
     await page.getByRole('button', { name: 'Stop playing the arpeggio' }).click();
     await expect(page.locator('.dot.playing')).toHaveCount(0);
 });
+
+test('CHD-1.3 and CTX-2.6 filter the list to a key picked on screen, a mode too, and remember it', async ({ page }) => {
+    await page.goto('/chords?root=D');
+    await page.getByText('In a key', { exact: true }).click();
+    await expect.poll(() => where(page)).toBe('/chords?key=D-major');
+    await expect(page.getByRole('heading', { name: 'Chords in D major' })).toBeVisible();
+    await expect(page.getByRole('row', { name: 'V A A7' })).toBeVisible();
+
+    await page.getByRole('button', { name: 'Other modes' }).click();
+    await page.getByText('Dorian', { exact: true }).click();
+    await expect.poll(() => where(page)).toBe('/chords?key=D-dorian');
+    await expect.poll(() => storedSettings(page)).toMatchObject({ key: { root: 'D', mode: 'dorian' } });
+    await page.getByRole('row', { name: 'i Dm Dm7' }).getByRole('link', { name: 'Dm7' }).click();
+    await expect(heading(page)).toHaveText('Dm7');
+    await expect(page.getByText('i7 in D Dorian')).toBeVisible();
+
+    // Back keeps the key, and the switch keeps the root.
+    await page.getByRole('link', { name: '‹ Back' }).click();
+    await expect(page.getByRole('heading', { name: 'Chords in D Dorian' })).toBeVisible();
+    await page.getByText('On a root', { exact: true }).click();
+    await expect.poll(() => where(page)).toBe('/chords?root=D');
+    await expect(page.getByRole('link', { name: 'Dm7 Minor 7th' })).toBeVisible();
+    await page.getByText('In a key', { exact: true }).click();
+    await expect.poll(() => where(page)).toBe('/chords?key=D-dorian');
+});
+
+test('CTX-3.3 lists the shapes that sound the key with a capo', async ({ page }) => {
+    await page.goto('/chords?key=A-major&capo=2');
+    await expect(page.getByText('The shapes to play with the capo at 2.')).toBeVisible();
+    await expect(page.getByRole('row', { name: 'I G Gmaj7' })).toBeVisible();
+});
+
+test('CHD-1.2, PIN-1.4 and DIAG-5.1: a pinned voicing shows its box on Home, comes first in the list, and reopens after a relaunch', async ({
+    page
+}) => {
+    await page.goto('/chords/F/major');
+    await expect(voicing(page)).toContainText('E shape');
+    await page.getByRole('button', { name: 'Pin', exact: true }).click();
+    await page.getByRole('button', { name: 'F/A 1st' }).click();
+    await expect(heading(page)).toHaveText('F/A');
+    await page.getByRole('button', { name: 'Pinned' }).click();
+    await page.getByRole('dialog', { name: 'Pinned' }).getByRole('button', { name: 'Pin again' }).click();
+
+    await page.goto('/');
+    const tiles = page.getByRole('main').getByRole('listitem');
+    await expect(tiles).toHaveCount(2);
+    await expect(tiles.nth(1)).toContainText('F/A');
+    await page.reload();
+    await expect(tiles.first().getByRole('img', { name: 'F, E shape, 1st fret' })).toBeVisible();
+    await tiles.first().getByRole('link').click();
+    await expect(heading(page)).toHaveText('F');
+    expect(where(page)).toBe('/chords/F/major?v=133211&inst=guitar');
+    await expect(page.getByRole('button', { name: 'Pinned' })).toBeVisible();
+
+    for (const list of ['/chords?root=F', '/chords?key=C-major']) {
+        await page.goto(list);
+        await expect(page.getByRole('region', { name: 'Pinned' }).getByRole('link')).toHaveText(['F Major']);
+    }
+    await page.getByRole('button', { name: 'Pin', exact: true }).click();
+    await page.goto('/');
+    await expect(tiles.nth(2)).toContainText('in C major');
+    await tiles.nth(2).getByRole('link').click();
+    await expect(page.getByRole('heading', { name: 'Chords in C major' })).toBeVisible();
+});
+
+test('CTX-2.2 pins a chord on bass as its arpeggio', async ({ page }) => {
+    await page.goto('/chords/C/9?inst=bass&inv=1&v=x32010');
+    await page.getByRole('button', { name: 'Pin', exact: true }).click();
+    await page.goto('/');
+    const tile = page.getByRole('main').getByRole('link', { name: /C9/u });
+    await expect(tile.getByRole('img', { name: /^C9, Arpeggio/u })).toBeVisible();
+    await tile.click();
+    await expect.poll(() => where(page)).toBe('/chords/C/9?inst=bass');
+});

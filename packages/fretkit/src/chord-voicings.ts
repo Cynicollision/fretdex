@@ -58,13 +58,7 @@ export function chordVoicings(
     // Those that don't fit are left out first, so a search makes up for them.
     const curated = curatedFor(strings, root, type).filter(voicing => voicing.inversion === inversion && fits(voicing));
     curated.forEach(add);
-    const computed = (found: readonly Found[], family: VoicingFamily) => {
-        for (const { frets, barres } of found.slice(0, MAX_PER_FAMILY))
-            add({ frets, family, inversion, barres, ...fretSpan(frets) });
-    };
-    computed(dropVoicings(strings, root, type, inversion, 2), 'drop-2');
-    computed(dropVoicings(strings, root, type, inversion, 3), 'drop-3');
-    if (inversion === 0) computed(shellVoicings(strings, root, type), 'shell');
+    for (const voicings of familyVoicings(strings, chord, inversion)) voicings.slice(0, MAX_PER_FAMILY).forEach(add);
     if (curated.length === 0) searched(strings, root, type, inversion, fits).forEach(add);
 
     const all = [...listed.values()];
@@ -73,21 +67,43 @@ export function chordVoicings(
     return commonFirst(strings, chord, reachable.length > 0 ? reachable : all);
 }
 
+/** A chord's drop 2, drop 3 and shell voicings in an inversion (CHD-3.10), a list for each family. */
+function familyVoicings(
+    strings: readonly NoteName[],
+    { root, type }: SpelledChord,
+    inversion: InversionNumber
+): Voicing[][] {
+    const of = (found: readonly Found[], family: VoicingFamily): Voicing[] =>
+        found.map(({ frets, barres }) => ({ frets, family, inversion, barres, ...fretSpan(frets) }));
+    return [
+        of(dropVoicings(strings, root, type, inversion, 2), 'drop-2'),
+        of(dropVoicings(strings, root, type, inversion, 3), 'drop-3'),
+        of(inversion === 0 ? shellVoicings(strings, root, type) : [], 'shell')
+    ];
+}
+
 /**
- * A voicing of a chord from its frets, as a URL's `v` gives them, whether or not `chordVoicings` lists it: a pin may
- * hold one that has since left the list. `undefined` where the frets aren't a voicing of the chord (`voicingInversion`)
+ * A voicing of a chord from its frets, as a URL's `v` gives them, named as `chordVoicings` names it without its search,
+ * and read from the frets alone where it isn't listed: a pin may hold one that has since left the list. `undefined` where the frets aren't a voicing of the chord (`voicingInversion`)
  * or, with the capo, pass `MAX_FRET`.
  */
 export function readVoicing(
     strings: readonly NoteName[],
-    { root, type }: SpelledChord,
+    chord: SpelledChord,
     frets: VoicingFrets,
     capo = 0
 ): Voicing | undefined {
     checkCapo(capo);
+    const { root, type } = chord;
     const inversion = voicingInversion(strings, root, type, frets);
     if (inversion === undefined || fretSpan(frets).to + capo > MAX_FRET) return undefined;
-    return shaped(strings, root, type, frets, playable(frets)?.barres ?? [], inversion);
+    const slug = voicingSlug(frets);
+    const same = (voicing: Voicing) => voicingSlug(voicing.frets) === slug;
+    return (
+        curatedFor(strings, root, type).find(same) ??
+        familyVoicings(strings, chord, inversion).flat().find(same) ??
+        shaped(strings, root, type, frets, playable(frets)?.barres ?? [], inversion)
+    );
 }
 
 /**

@@ -2,7 +2,8 @@ import { TUNINGS } from '@fretdex/fretkit';
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_SETTINGS, type Settings } from '#lib/settings/settings.ts';
 import { NO_CUSTOM_TUNINGS } from '#lib/settings/tunings.ts';
-import { readScaleCard, type Card } from '#lib/url/routes.ts';
+import { chordTile } from '#lib/chords/tile.ts';
+import { readChordCard, readScaleCard, type Card, type ListFilter, type ViewOptions } from '#lib/url/routes.ts';
 import {
     MAX_GROUP_NAME,
     MAX_PIN_LABEL,
@@ -19,6 +20,7 @@ import {
     readPinBoard,
     renameGroup,
     type PinBoard,
+    type PinTile,
     type Pinnable
 } from './pins';
 
@@ -26,6 +28,18 @@ function scale(root: string, type: string): Pinnable {
     const card: Card | undefined = readScaleCard(root, type);
     if (!card) throw new Error(`No card ${root} ${type}`);
     return { kind: 'card', card };
+}
+
+function chord(root: string, quality: string, options: ViewOptions): Pinnable {
+    const card = readChordCard(root, quality);
+    if (!card) throw new Error(`No card ${root} ${quality}`);
+    return { kind: 'card', card, options };
+}
+
+/** A tile's mini fretboard. */
+function neckOf({ diagram }: PinTile) {
+    if (diagram === 'later' || diagram?.kind !== 'neck') throw new Error('No neck');
+    return diagram;
 }
 
 const query = (text: string) => new URLSearchParams(text);
@@ -237,9 +251,36 @@ describe('pinning a view', () => {
     });
 
     it('PIN-1.1 saves a filtered list with its filter', () => {
-        expect(pinTarget({ kind: 'list', list: '/scales', root: 'Eb' }, query('root=Eb'), DEFAULT_SETTINGS)).toEqual({
+        expect(
+            pinTarget({ kind: 'list', list: '/scales', filter: { root: 'Eb' } }, query('root=Eb'), DEFAULT_SETTINGS)
+        ).toEqual({
             url: '/scales?root=Eb',
             label: 'Scales'
+        });
+    });
+
+    it('PIN-1.1 saves the Chords list on a root or in a key, and tells them apart', () => {
+        const key = { root: 'A', mode: 'minor' } as const;
+        const list = (filter: ListFilter): Pinnable => ({ kind: 'list', list: '/chords', filter });
+        expect(pinTarget(list({ key }), query('key=A-minor'), DEFAULT_SETTINGS)).toEqual({
+            url: '/chords?key=A-minor',
+            label: 'Chords'
+        });
+        expect(pinTarget(list({ root: 'A' }), query(''), DEFAULT_SETTINGS).url).toBe('/chords?root=A');
+        expect(pinIdentity('/chords?key=A-minor&capo=2')).toBe('/chords?key=A-minor');
+        expect(pinIdentity('/chords?root=A')).toBe('/chords?root=A');
+    });
+
+    it('PIN-1.4 saves a chord with the voicing shown and its tuning, even Standard, named with its inversion', () => {
+        const options = { inv: 1, v: '032010', key: 'G-major' } as const;
+        expect(pinTarget(chord('C', 'major', options), query('key=G-major'), DEFAULT_SETTINGS)).toEqual({
+            url: '/chords/C/major?inv=1&v=032010&key=G-major&inst=guitar',
+            label: 'C/E'
+        });
+        // Its card gives the options, not the URL, which on bass may hold what the card ignores.
+        expect(pinTarget(chord('C', 'major', {}), query('inv=1&v=032010&inst=bass'), DEFAULT_SETTINGS)).toEqual({
+            url: '/chords/C/major?inst=bass',
+            label: 'C'
         });
     });
 
@@ -256,8 +297,7 @@ describe("a pin's tile", () => {
 
         expect(tile.detail).toBe('A shape');
         expect(tile.context).toBeUndefined();
-        const diagram = tile.diagram;
-        if (!diagram) throw new Error('No diagram');
+        const diagram = neckOf(tile);
         expect(diagram.cells?.length).toBeGreaterThan(0);
         for (const cell of diagram.cells ?? []) {
             expect(cell.fret).toBeGreaterThanOrEqual(diagram.range.from);
@@ -278,8 +318,8 @@ describe("a pin's tile", () => {
         const tile = pinTile('/scales/A/minor-pentatonic?capo=2', DEFAULT_SETTINGS, NO_CUSTOM_TUNINGS);
 
         expect(tile.detail).toBe('Full neck');
-        expect(tile.diagram?.range).toEqual({ from: 2, to: 14 });
-        expect(tile.diagram?.cells).toBeUndefined();
+        expect(neckOf(tile).range).toEqual({ from: 2, to: 14 });
+        expect(neckOf(tile).cells).toBeUndefined();
     });
 
     it('PIN-2.2 names the instrument, tuning and capo when they differ from the settings', () => {
@@ -290,6 +330,41 @@ describe("a pin's tile", () => {
         expect(pinTile('/scales/G/major?tuning=drop-d&capo=2', DEFAULT_SETTINGS, NO_CUSTOM_TUNINGS).context).toBe(
             'Guitar · Drop D · Capo 2'
         );
+    });
+
+    it('DIAG-5.1 draws a chord’s voicing, named as on its card, once its drawing has loaded', () => {
+        const tile = (url: string, settings = DEFAULT_SETTINGS) => pinTile(url, settings, NO_CUSTOM_TUNINGS, chordTile);
+        expect(pinTile('/chords/F/major?v=133211', DEFAULT_SETTINGS, NO_CUSTOM_TUNINGS)).toEqual({ diagram: 'later' });
+
+        const f = tile('/chords/F/major?v=133211&inst=guitar');
+        expect(f).toMatchObject({
+            detail: 'E shape, 1st fret',
+            diagram: { kind: 'box', title: 'F, E shape, 1st fret' }
+        });
+        expect(tile('/chords/C/major?v=x32010').detail).toBe('C shape, open');
+        expect(tile('/chords/D/m7?v=x5756x').detail).toBe('Drop 2, 5th fret');
+        expect(tile('/chords/G/major?v=355433&capo=2')).toMatchObject({
+            detail: 'E shape, 5th fret',
+            context: 'Guitar · Standard · Capo 2'
+        });
+        expect(tile('/chords/C/major?inv=1&v=032010')).toMatchObject({ diagram: { title: 'C/E, C shape, open' } });
+    });
+
+    it('CHD-3.2 draws the voicing a chord’s card opens on where the URL has none it can use', () => {
+        const tile = (url: string) => pinTile(url, DEFAULT_SETTINGS, NO_CUSTOM_TUNINGS, chordTile);
+        expect(tile('/chords/C/major').detail).toBe('C shape, open');
+        expect(tile('/chords/C/major?v=x02220').detail).toBe('C shape, open');
+    });
+
+    it('CTX-2.2 draws a chord on bass as its arpeggio', () => {
+        const tile = pinTile('/chords/C/9', bass, NO_CUSTOM_TUNINGS, chordTile);
+        expect(tile.detail).toMatch(/^Arpeggio, \d+(st|nd|rd|th) fret$/u);
+        expect(neckOf(tile).cells).toHaveLength(5);
+    });
+
+    it('PIN-2.6 names the key of a pinned Chords list', () => {
+        expect(pinTile('/chords?key=Fs-dorian', DEFAULT_SETTINGS, NO_CUSTOM_TUNINGS).detail).toBe('in F♯ Dorian');
+        expect(pinTile('/chords?root=Eb', DEFAULT_SETTINGS, NO_CUSTOM_TUNINGS).detail).toBe('on E♭');
     });
 
     it("PIN-2.6 shows a pinned list's filter as text, without a diagram", () => {

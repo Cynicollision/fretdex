@@ -7,7 +7,7 @@ import {
     type VoicingFrets
 } from '@fretdex/fretkit';
 
-/** A chord box's sizes, in CSS pixels (02-architecture.md's Styling): full on its card, and small in the card's strip. */
+/** A chord box's sizes, in CSS pixels (02-architecture.md's Styling): full on its card, and small on a pin's tile and in the card's strip. */
 export const BOX_SIZES = {
     full: {
         /** Between strings, and so at least a tap target (APP-5.1). */
@@ -31,6 +31,21 @@ export const BOX_SIZES = {
         /** From the board up to the marks' centres. */
         marks: 24
     },
+    tile: {
+        gap: 17,
+        fret: 20,
+        dot: 14,
+        top: 19,
+        // The same either side, so the box is centred on its tile.
+        low: 32,
+        high: 32,
+        foot: 4,
+        nut: 4,
+        overhang: 0,
+        ring: 5,
+        cross: 4.5,
+        marks: 12
+    },
     strip: {
         gap: 10,
         fret: 13,
@@ -48,6 +63,12 @@ export const BOX_SIZES = {
 } as const;
 
 export type BoxSize = keyof typeof BOX_SIZES;
+
+/** A pin tile's box as most voicings have it, four frets high: what a tile keeps free until its box is drawn. */
+export const TILE_BOX = {
+    width: BOX_SIZES.tile.low + 5 * BOX_SIZES.tile.gap + BOX_SIZES.tile.high,
+    height: BOX_SIZES.tile.top + 4 * BOX_SIZES.tile.fret + BOX_SIZES.tile.foot
+} as const;
 
 /** The fewest frets a box shows (DIAG-2.1). */
 const MIN_ROWS = 4;

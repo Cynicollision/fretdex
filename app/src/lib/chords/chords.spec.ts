@@ -11,8 +11,11 @@ import {
     type InversionNumber
 } from '@fretdex/fretkit';
 import { describe, expect, it } from 'vitest';
+import { pickKey } from '#lib/settings/key.ts';
+import { KEY_MODES } from '#lib/settings/settings.ts';
 import type { ChordCardRef } from '#lib/url/routes.ts';
 import { chordLabels, chordSounds, numeralIn } from './card';
+import { keyChords } from './key-chords';
 import { chordList } from './list';
 import { chordName } from './names';
 import { chooseVoicing, voicingDetail, voicingName } from './voicings';
@@ -149,6 +152,41 @@ describe('chooseVoicing', () => {
 
     it('CHD-3.5 chooses none where the chord has none', () => {
         expect(chooseVoicing([], undefined, false)).toEqual({ chosen: undefined, shown: [], more: 0 });
+    });
+});
+
+describe("a key's chords", () => {
+    const names = (...args: Parameters<typeof keyChords>) =>
+        keyChords(...args).map(({ numeral, triad, seventh }) => `${numeral} ${triad.label} ${seventh.label}`);
+
+    it('CHD-1.3 lists its triads and 7ths by numeral, in a mode too', () => {
+        expect(names({ root: 'C', mode: 'major' }, 0, 'auto')).toEqual([
+            'I C Cmaj7',
+            'ii Dm Dm7',
+            'iii Em Em7',
+            'IV F Fmaj7',
+            'V G G7',
+            'vi Am Am7',
+            'vii° B° Bm7♭5'
+        ]);
+        expect(names({ root: 'D', mode: 'dorian' }, 0, 'auto').slice(0, 3)).toEqual([
+            'i Dm Dm7',
+            'ii Em Em7',
+            '♭III F Fmaj7'
+        ]);
+    });
+
+    it('CTX-3.3 lists the shapes that sound the key with a capo', () => {
+        const triads = keyChords({ root: 'A', mode: 'major' }, 2, 'auto').map(({ triad }) => triad.label);
+        expect(triads).toEqual(['G', 'Am', 'Bm', 'C', 'D', 'Em', 'F♯°']);
+    });
+
+    it('CTX-2.6 has a card for every chord of every key', () => {
+        for (const mode of KEY_MODES) {
+            for (let pitchClass = 0; pitchClass < 12; pitchClass++) {
+                expect(keyChords(pickKey(pitchClass, mode.id, 'auto'), 3, 'auto')).toHaveLength(7);
+            }
+        }
     });
 });
 

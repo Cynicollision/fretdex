@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { cardTitle } from '#lib/url/routes.ts';
-import { listRoot, pinnedCards, scaleList } from './list';
+import { listRoot, pinnedCards, pinnedRoot, scaleList } from './list';
 
 const titles = (list: ReturnType<typeof scaleList>) => list.groups.flatMap(group => group.cards.map(cardTitle));
 
@@ -43,10 +43,19 @@ describe('listRoot', () => {
     });
 });
 
+describe('pinnedRoot', () => {
+    it("PIN-1.1 saves the query's root, or the last key picked's as picking it would write it, or none", () => {
+        expect(pinnedRoot('E', { root: 'D', mode: 'major' }, 'auto')).toBe('E');
+        expect(pinnedRoot(undefined, { root: 'C#', mode: 'dorian' }, 'flats')).toBe('Db');
+        expect(pinnedRoot(undefined, null, 'auto')).toBeUndefined();
+    });
+});
+
 describe('pinnedCards', () => {
     it("PIN-3.1 lists the root's pinned scales first, matched by path, in the list's order", () => {
         const list = scaleList('D', 'auto');
-        const pinned = pinnedCards(list, new Set(['/scales/D/major', '/scales/D/dorian', '/scales/E/major']));
+        const cards = list.groups.flatMap(group => group.cards);
+        const pinned = pinnedCards(cards, new Set(['/scales/D/major', '/scales/D/dorian', '/scales/E/major']));
 
         expect(pinned.map(cardTitle)).toEqual(['D major', 'D Dorian']);
     });
