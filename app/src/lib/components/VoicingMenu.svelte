@@ -144,6 +144,7 @@
     .shown,
     section {
         display: grid;
+        grid-template-columns: minmax(0, 1fr);
         justify-items: start;
         gap: 8px;
     }
@@ -157,6 +158,7 @@
 
     ul {
         display: grid;
+        grid-template-columns: minmax(0, 1fr);
         gap: 8px;
         width: 100%;
         margin: 0;
@@ -165,12 +167,24 @@
     }
 
     li {
-        display: grid;
-        grid-template-columns: auto 1fr auto;
+        display: flex;
+        /* With large text on a narrow phone, the button goes under the name (APP-6.5). */
+        flex-wrap: wrap;
         align-items: center;
-        gap: 12px;
+        gap: 8px 12px;
         padding: 8px;
         border: 1px solid var(--line);
         border-radius: var(--radius);
+    }
+
+    li p {
+        flex: 1 1 5rem;
+        min-width: 0;
+        overflow-wrap: anywhere;
+    }
+
+    li button {
+        flex: none;
+        margin-left: auto;
     }
 </style>
