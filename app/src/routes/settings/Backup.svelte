@@ -1,11 +1,12 @@
 <!--
-    Backup on Settings (PIN-5): Export saves a file of the pins, groups, settings and saved tunings; Import reads one
-    and, once the user picks how, adds it to what's here or replaces everything with it.
+    Backup on Settings (PIN-5): Export saves a file of the pins, groups, settings, saved tunings and hidden voicings;
+    Import reads one and, once the user picks how, adds it to what's here or replaces everything with it.
 -->
 <script lang="ts">
     import Sheet from '#lib/components/Sheet.svelte';
     import {
         MAX_BACKUP_BYTES,
+        addHiddenVoicings,
         addPins,
         addTunings,
         backupFileName,
@@ -15,6 +16,8 @@
         writeBackup,
         type Backup
     } from '#lib/backup/backup.ts';
+    import { NO_HIDDEN_VOICINGS } from '#lib/chords/hidden.ts';
+    import { hiddenVoicings } from '#lib/chords/hidden.svelte.ts';
     import { pins } from '#lib/pins/store.svelte.ts';
     import { settings } from '#lib/settings/store.svelte.ts';
     import { customTunings } from '#lib/settings/tunings.svelte.ts';
@@ -33,10 +36,15 @@
     });
 
     async function exportBackup() {
-        await Promise.all([settings.ready(), customTunings.ready(), pins.ready()]);
+        await Promise.all([settings.ready(), customTunings.ready(), pins.ready(), hiddenVoicings.ready()]);
         const now = new Date();
         const text = writeBackup(
-            { settings: settings.current, customTunings: customTunings.current, pins: pins.current },
+            {
+                settings: settings.current,
+                customTunings: customTunings.current,
+                pins: pins.current,
+                hiddenVoicings: hiddenVoicings.current
+            },
             now
         );
         // A phone may ask before it downloads, and reads the file only then, so the last export's URL is kept until
@@ -76,20 +84,24 @@
 
     async function add(backup: Backup) {
         picked = undefined;
-        await Promise.all([customTunings.ready(), pins.ready()]);
+        await Promise.all([customTunings.ready(), pins.ready(), hiddenVoicings.ready()]);
         const board = addPins(pins.current, backup.pins);
         const tunings = addTunings(customTunings.current, backup.customTunings);
+        const hidden = addHiddenVoicings(hiddenVoicings.current, backup.hiddenVoicings ?? NO_HIDDEN_VOICINGS);
         await pins.update(() => board.merged);
         await customTunings.update(() => tunings.merged);
+        await hiddenVoicings.update(() => hidden.merged);
         if (board.added > 0) void requestPersistence();
         const added = [
             count(board.added, 'pin'),
             ...(board.groups > 0 ? [count(board.groups, 'group')] : []),
-            count(tunings.added, 'saved tuning')
+            count(tunings.added, 'saved tuning'),
+            ...(hidden.added > 0 ? [count(hidden.added, 'hidden voicing')] : [])
         ];
         const skipped = [
             ...(board.skipped > 0 ? [`${count(board.skipped, 'pin')} already here`] : []),
-            ...(tunings.skipped > 0 ? [`${count(tunings.skipped, 'saved tuning')} skipped`] : [])
+            ...(tunings.skipped > 0 ? [`${count(tunings.skipped, 'saved tuning')} skipped`] : []),
+            ...(hidden.skipped > 0 ? [`${count(hidden.skipped, 'hidden voicing')} already here`] : [])
         ];
         message = {
             text: `Added ${list(added)}${skipped.length > 0 ? `; ${list(skipped)}` : ''}. This device's settings are as they were.`,
@@ -102,6 +114,8 @@
         await settings.update(() => backup.settings);
         await customTunings.update(() => backup.customTunings);
         await pins.update(() => backup.pins);
+        const { hiddenVoicings: hidden } = backup;
+        if (hidden) await hiddenVoicings.update(() => hidden);
         if (backup.pins.pins.length > 0) void requestPersistence();
         message = { text: 'Replaced everything with the backup.', error: false };
     }
@@ -114,8 +128,8 @@
 
 <div class="backup">
     <p>
-        Export saves a file of your pins, groups, settings and saved tunings. Import one to restore them, here or on
-        another device.
+        Export saves a file of your pins, groups, settings, saved tunings and hidden voicings. Import one to restore
+        them, here or on another device.
     </p>
     <div class="actions">
         <button type="button" onclick={exportBackup}>Export</button>
@@ -148,11 +162,18 @@
         <div class="choices">
             <button type="button" onclick={() => add(backup)}>Add to what's here</button>
             <p class="muted">
-                Adds its pins, groups and saved tunings, skipping pins and tunings already here, and keeps this device's
-                settings.
+                Adds its pins, groups, saved tunings and hidden voicings, skipping those already here, and keeps this
+                device's settings.
             </p>
             <button type="button" class="danger" onclick={() => replace(backup)}>Replace everything</button>
-            <p class="muted">Replaces this device's pins, groups, saved tunings and settings with the backup's.</p>
+            <p class="muted">
+                {#if backup.hiddenVoicings}
+                    Replaces this device's pins, groups, saved tunings, hidden voicings and settings with the backup's.
+                {:else}
+                    Replaces this device's pins, groups, saved tunings and settings with the backup's. It was made
+                    before voicings could be hidden, so any hidden here stay hidden.
+                {/if}
+            </p>
         </div>
     {/if}
 </Sheet>

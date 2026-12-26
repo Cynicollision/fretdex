@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
+import { NO_HIDDEN_VOICINGS, type HiddenVoicings } from '#lib/chords/hidden.ts';
 import { NO_PINS, type PinBoard } from '#lib/pins/pins.ts';
 import { DEFAULT_SETTINGS } from '#lib/settings/settings.ts';
 import { MAX_CUSTOM_TUNINGS, NO_CUSTOM_TUNINGS, type CustomTunings } from '#lib/settings/tunings.ts';
 import {
+    addHiddenVoicings,
     addPins,
     addTunings,
     backupFileName,
@@ -30,10 +32,18 @@ const tunings: CustomTunings = {
     bass: []
 };
 
-const backup: Backup = {
+const hidden: HiddenVoicings = {
+    voicings: [
+        { tuning: '40-45-50-55-59-64', root: 5, chord: 'major', frets: '133211' },
+        { tuning: '38-45-50-55-59-64', root: 2, chord: 'm7', frets: 'x57565' }
+    ]
+};
+
+const backup: Required<Backup> = {
     settings: { ...DEFAULT_SETTINGS, labels: 'degrees', theme: 'light' },
     customTunings: tunings,
-    pins: board
+    pins: board,
+    hiddenVoicings: hidden
 };
 
 function refused(result: ReadBackup): string {
@@ -46,7 +56,7 @@ function file(records: Record<string, unknown>, version = 1): string {
 }
 
 describe('exporting', () => {
-    it('PIN-5.1 writes the pins, groups, settings and saved tunings, each with its version', () => {
+    it('PIN-5.1 writes the pins, groups, settings, saved tunings and hidden voicings, each with its version', () => {
         const written = JSON.parse(writeBackup(backup, new Date('2026-11-27T10:00:00Z'))) as Record<string, unknown>;
         expect(written).toEqual({
             kind: 'fretdex-backup',
@@ -55,7 +65,8 @@ describe('exporting', () => {
             records: {
                 settings: { version: 1, data: backup.settings },
                 customTunings: { version: 1, data: tunings },
-                pins: { version: 2, data: board }
+                pins: { version: 2, data: board },
+                hiddenVoicings: { version: 1, data: hidden }
             }
         });
     });
@@ -119,7 +130,9 @@ describe('reading a backup', () => {
             { ...records, settings: { version: 0, data: {} } },
             { ...records, pins: { version: 2 } },
             { ...records, pins: { version: 2, data: null } },
-            { ...records, customTunings: { version: 1, data: [] } }
+            { ...records, customTunings: { version: 1, data: [] } },
+            { ...records, hiddenVoicings: null },
+            { ...records, hiddenVoicings: { version: 1, data: [] } }
         ];
         for (const each of damaged) {
             expect(refused(await readBackup(file(each)))).toBe(
@@ -134,10 +147,25 @@ describe('reading a backup', () => {
         expect(refused(await readBackup(file({ ...records.records, pins: { version: 3, data: board } })))).toMatch(
             /newer version/u
         );
-        // A record this version doesn't keep yet, such as M02's hidden voicings.
         expect(
-            refused(await readBackup(file({ ...records.records, hiddenVoicings: { version: 1, data: {} } })))
+            refused(await readBackup(file({ ...records.records, hiddenVoicings: { version: 2, data: hidden } })))
         ).toMatch(/newer version/u);
+        // A record this version doesn't keep yet, such as M03's recents.
+        expect(refused(await readBackup(file({ ...records.records, recents: { version: 1, data: {} } })))).toMatch(
+            /newer version/u
+        );
+    });
+
+    it('PIN-5.2 reads a v0.1.0 backup, from before voicings could be hidden, as having none of them', async () => {
+        const v010 = file({
+            settings: { version: 1, data: DEFAULT_SETTINGS },
+            customTunings: { version: 1, data: tunings },
+            pins: { version: 2, data: board }
+        });
+        const result = await readBackup(v010);
+        if (!result.ok) throw new Error(result.reason);
+        expect(result.backup).toEqual({ settings: DEFAULT_SETTINGS, customTunings: tunings, pins: board });
+        expect(result.backup).not.toHaveProperty('hiddenVoicings');
     });
 });
 
@@ -195,10 +223,23 @@ describe('adding a backup to what is here', () => {
     });
 });
 
+describe("adding a backup's hidden voicings", () => {
+    it('PIN-5.2 hides what is hidden on either device, once', () => {
+        const [first, second] = hidden.voicings;
+        if (!first || !second) throw new Error('No hidden voicings');
+        const mine = { ...first, chord: 'm' };
+        const { merged, added, skipped } = addHiddenVoicings({ voicings: [mine, second] }, hidden);
+        expect(merged.voicings).toEqual([mine, second, first]);
+        expect({ added, skipped }).toEqual({ added: 1, skipped: 1 });
+        expect(addHiddenVoicings(hidden, NO_HIDDEN_VOICINGS)).toEqual({ merged: hidden, added: 0, skipped: 0 });
+    });
+});
+
 describe('the confirmation', () => {
     it('PIN-5.2 says what a backup holds', () => {
-        expect(describeBackup(backup)).toBe('3 pins, 2 groups, 1 saved tuning and settings');
-        expect(describeBackup({ ...backup, pins: NO_PINS, customTunings: NO_CUSTOM_TUNINGS })).toBe(
+        expect(describeBackup(backup)).toBe('3 pins, 2 groups, 1 saved tuning, 2 hidden voicings and settings');
+        const empty = { ...backup, pins: NO_PINS, customTunings: NO_CUSTOM_TUNINGS };
+        expect(describeBackup({ ...empty, hiddenVoicings: NO_HIDDEN_VOICINGS })).toBe(
             'no pins, no saved tunings and settings'
         );
     });

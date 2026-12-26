@@ -4,6 +4,7 @@
     import '#lib/styles/tokens.css';
     import '#lib/styles/base.css';
     import { sound } from '#lib/audio/sound.ts';
+    import { hiddenVoicings } from '#lib/chords/hidden.svelte.ts';
     import ContextBar from '#lib/components/ContextBar.svelte';
     import { pins } from '#lib/pins/store.svelte.ts';
     import { settings } from '#lib/settings/store.svelte.ts';
@@ -29,6 +30,7 @@
         void settings.ready();
         void customTunings.ready();
         void pins.ready();
+        void hiddenVoicings.ready();
     });
 
     // The URL's instrument, tuning and capo, for the context bar (APP-2.3, APP-3.3). Read once the page has
@@ -37,7 +39,7 @@
     const ready = $derived(mounted && settings.loaded);
     // Everything stored, which every screen draws from. Until it has loaded, a screen keeps its place but shows
     // nothing, rather than draw the defaults (C, guitar, no pins) and then redraw (owner's report, M01 T13c).
-    const stored = $derived(mounted && settings.loaded && customTunings.loaded && pins.loaded);
+    const stored = $derived(mounted && settings.loaded && customTunings.loaded && pins.loaded && hiddenVoicings.loaded);
     const override: ContextOverride = $derived(ready ? readOverride(page.url.searchParams, settings.current) : {});
 
     // A query the app can't read in part loses that part, so the URL always says what the view shows (APP-3.1).

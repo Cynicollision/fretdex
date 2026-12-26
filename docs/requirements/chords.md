@@ -33,7 +33,7 @@ Screens: **Chords** (`/chords`) and the chord card (`/chords/[root]/[quality]`, 
 | CHD-3.3 | Voicings shall be ordered with the common ones first (CHD-3.13), then the rest open first and by position up the neck within each family. Of two that start at the same fret, the one sounding more strings is first. | Implemented |
 | CHD-3.4 | In standard tuning, voicings shall come first from the curated dataset, with computed ones where it has none for the chord or the inversion chosen. Every chord that has drop 2, drop 3 or shell voicings (CHD-3.10) shall offer them too, in root position and, for the drops, in each inversion; where a curated voicing has the same frets, it's the one shown (owner, 2026-12-23). | Implemented |
 | CHD-3.5 | In any other tuning, voicings shall be computed for that tuning, within the limits of CHD-3.9. One whose strings are standard's distances apart, such as Half-step down, has the curated voicings too, as its shapes are the same. Curated sets for alternate tunings are later (the backlog). A chord with no voicing within those limits (20 rare chords and inversions across DADGAD, Open G and Open D, such as `Ab7b13` in DADGAD) shall say so on its card. | Implemented |
-| CHD-3.6 | The user can hide a voicing they'd never play; hidden voicings are remembered on the device, left out of the list, and can be shown again from the card's menu. | Planned |
+| CHD-3.6 | The user can hide a voicing they'd never play, from the card's ⋯ menu; hidden voicings are remembered on the device, left out of the list, and can be shown again from the same menu, which lists the ones in the inversion on screen. A voicing is hidden for its chord, however it's spelled, in its tuning, whatever the capo. The card then moves to the next, and with none left says so and offers to show them again. A pin or link to a hidden voicing still opens it (owner, 2026-12-24). | Implemented |
 | CHD-3.7 | Every chord quality the list offers shall have at least one voicing in standard tuning. | Implemented |
 | CHD-3.8 | Curated voicings shall show finger numbers under the box where the dataset has them; computed voicings show none. | Implemented |
 | CHD-3.9 | A computed voicing shall span at most 4 frets, or 5 with an open string where the chord has no other voicing (owner, 2026-12-23); use at most 4 fingers, one of which may lie across its lowest fret and, where that isn't enough, another across neighbouring strings at its highest (Drop D's `333211`); mute only outer strings or one inner string; start no higher than the 12th fret; and have the root lowest unless an inversion is chosen. There shall be at most 8 per family. Of the open, barre and movable ones it finds, the app shall offer the easiest, spread up the neck. | Implemented |
@@ -69,7 +69,6 @@ Screens: **Chords** (`/chords`) and the chord card (`/chords/[root]/[quality]`, 
 
 ## Known gaps
 
-- **CHD-3.6:** hiding a voicing comes next (M02 T5c).
 - **CHD-2.4:** there's no Triads module to link to yet; whether there will be is decided at M02 T7.
 
 ## Notes

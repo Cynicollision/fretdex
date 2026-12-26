@@ -1,9 +1,10 @@
 <!--
     A chord card (CHD-2 to CHD-5), its box first: the voicing the URL chooses, which a tap plays (AUD-2) and a swipe or
-    Previous and Next change, over a strip of the others; its inversions and root picker; its notes on the neck, with
-    the scale of the key it was opened from behind them, and on a keyboard. On bass the neck comes first, with the
-    chord's arpeggio shape, in place of the box and inversions (CHD-4). With a capo the card is named by the shape, and
-    its notes are the ones that sound (CTX-3.2, CTX-3.6). Its options are the URL's (APP-3.1).
+    Previous and Next change, over a strip of the others, without those hidden from its ⋯ menu (CHD-3.6); its inversions
+    and root picker; its notes on the neck, with the scale of the key it was opened from behind them, and on a keyboard.
+    On bass the neck comes first, with the chord's arpeggio shape, in place of the box and inversions (CHD-4). With a
+    capo the card is named by the shape, and its notes are the ones that sound (CTX-3.2, CTX-3.6). Its options are the
+    URL's (APP-3.1).
 -->
 <script lang="ts">
     import {
@@ -27,13 +28,16 @@
     import { RunPlayer } from '#lib/audio/run-player.svelte.ts';
     import { playChord, playFret, playKey } from '#lib/audio/sound.ts';
     import { chordLabels, chordSounds, keyScale, numeralIn } from '#lib/chords/card.ts';
+    import { hiddenVoicings } from '#lib/chords/hidden.svelte.ts';
+    import { hiddenVoicing } from '#lib/chords/hidden.ts';
     import { chordName, symbolLabel } from '#lib/chords/names.ts';
-    import { chooseVoicing, sameVoicing, voicingDetail, voicingName } from '#lib/chords/voicings.ts';
+    import { chooseVoicing, sameVoicing, voicingAfter, voicingDetail, voicingName } from '#lib/chords/voicings.ts';
     import ChordBox from '#lib/components/ChordBox.svelte';
     import Choice from '#lib/components/Choice.svelte';
     import Fretboard from '#lib/components/Fretboard.svelte';
     import Keyboard from '#lib/components/Keyboard.svelte';
     import PinButton from '#lib/components/PinButton.svelte';
+    import VoicingMenu from '#lib/components/VoicingMenu.svelte';
     import RootPicker from '#lib/components/RootPicker.svelte';
     import Screen from '#lib/components/Screen.svelte';
     import { describeBox } from '#lib/diagrams/chord-box.ts';
@@ -97,13 +101,23 @@
     ]);
     const simpler = $derived(simplerRoot(card.root, type));
 
-    // Voicings (CHD-3): the list for this inversion, and the one the URL chooses, whether or not it's in the list.
-    const list = $derived(bass ? [] : chordVoicings(view.tuning, shape, inversion, view.capo));
-    const asked = $derived.by(() => {
-        const frets = options.v === undefined || bass ? undefined : parseVoicing(options.v, view.tuning.length);
+    // Voicings (CHD-3): the list for this inversion without the hidden ones (CHD-3.6), and the one the URL chooses,
+    // whether or not it's in the list.
+    const hiddenSlugs = $derived(bass ? [] : hiddenVoicings.of(view.tuning, card));
+    const isHidden = (voicing: Voicing) => hiddenSlugs.includes(voicingSlug(voicing.frets));
+    const all = $derived(bass ? [] : chordVoicings(view.tuning, shape, inversion, view.capo));
+    const list = $derived(all.filter(voicing => !isHidden(voicing)));
+    const asked = $derived(options.v === undefined || bass ? undefined : voicingOf(options.v));
+    /** The ones hidden in this inversion, listed or not, that the capo leaves room for. */
+    const hiddenHere = $derived(hiddenSlugs.flatMap(slug => voicingOf(slug) ?? []));
+
+    /** The voicing with these frets, if it's this chord in this inversion. */
+    function voicingOf(slug: string): Voicing | undefined {
+        const frets = parseVoicing(slug, view.tuning.length);
         const voicing = frets && readVoicing(view.tuning, shape, frets, view.capo);
         return voicing?.inversion === inversion ? voicing : undefined;
-    });
+    }
+
     // What the strip was opened to, and any voicing it took from the URL, for as long as the list is the same one.
     const listKey = $derived([cardPath(card), String(inversion), view.tuning.join('-'), String(view.capo)].join(' '));
     let opened: { readonly listKey: string; readonly extra: Voicing | undefined } | undefined = $state.raw();
@@ -115,18 +129,43 @@
         return voicingNotes(view.tuning, sounding, voicing.frets, view.capo);
     }
 
-    function openAll() {
-        const extra = choice.shown.find(voicing => !list.includes(voicing));
-        opened = { listKey, extra };
+    /** Shows the whole list from now on, with any voicing it hasn't that the strip shows. */
+    function openAll(from: readonly Voicing[] = choice.shown) {
+        opened = { listKey, extra: from.find(voicing => !list.includes(voicing)) };
     }
 
     function show(voicing: Voicing | undefined) {
         if (!voicing) return;
         // Once every voicing is shown they stay so, whichever is chosen next.
         if (choice.more === 0) openAll();
-        const first = list[0];
-        const v = first && sameVoicing(first, voicing) ? undefined : voicingSlug(voicing.frets);
-        void setViewOption(page.url, card.kind, settings.current, 'v', v);
+        void choose(voicing, list);
+    }
+
+    /** Puts a voicing in the URL, which leaves out the first of the list, or takes the last one's out with `undefined`. */
+    function choose(voicing: Voicing | undefined, from: readonly Voicing[]): Promise<void> {
+        const v = voicing === undefined || sameVoicing(voicing, from[0]) ? undefined : voicingSlug(voicing.frets);
+        return setViewOption(page.url, card.kind, settings.current, 'v', v);
+    }
+
+    /** Hides the voicing shown and moves to the next (CHD-3.6). */
+    async function hide() {
+        if (!chosen) return;
+        const hiding = chosen;
+        const entry = hiddenVoicing(view.tuning, card, hiding.frets);
+        // Without any hidden before, which a link had opened: hiding one never moves on to another that's hidden.
+        const showing = choice.shown.filter(voicing => !isHidden(voicing));
+        const next = voicingAfter(showing, hiding);
+        if (choice.more === 0) openAll(showing.filter(voicing => voicing !== hiding));
+        // The URL moves on first: one still naming the hidden voicing would open it, as a pin's does.
+        await choose(
+            next,
+            list.filter(voicing => !sameVoicing(voicing, hiding))
+        );
+        await hiddenVoicings.hide(entry);
+    }
+
+    function showAgain(voicings: readonly Voicing[]) {
+        void hiddenVoicings.show(...voicings.map(({ frets }) => hiddenVoicing(view.tuning, card, frets)));
     }
 
     /** Previous and Next, or a swipe: they go round (CHD-3.2). */
@@ -273,6 +312,18 @@
 
 <Screen {title} {aside} back={cardModule(card.kind)} wide>
     {#snippet actions()}
+        {#if chosen || hiddenHere.length > 0}
+            <VoicingMenu
+                of={listKey}
+                title="{title} voicings"
+                {chosen}
+                hidden={hiddenHere}
+                capo={view.capo}
+                {notesOf}
+                onhide={() => void hide()}
+                onshow={showAgain}
+            />
+        {/if}
         <PinButton view={{ kind: 'card', card, options: pinned }} />
     {/snippet}
     <p class="facts">
@@ -374,8 +425,13 @@
                 {/each}
             </div>
             {#if choice.more > 0}
-                <button type="button" class="more" onclick={openAll}>More voicings ({choice.more})</button>
+                <button type="button" class="more" onclick={() => openAll()}>More voicings ({choice.more})</button>
             {/if}
+        </div>
+    {:else if hiddenHere.length > 0}
+        <div class="note">
+            <p>You've hidden every voicing of {title} in this tuning. Its notes are on the neck below.</p>
+            <button type="button" class="again" onclick={() => showAgain(hiddenHere)}>Show them again</button>
         </div>
     {:else}
         <p class="note">
@@ -465,6 +521,11 @@
         padding: 8px 12px;
         border-left: 3px solid var(--accent);
         background: var(--surface);
+    }
+
+    .again {
+        justify-self: start;
+        margin-block: 8px 4px;
     }
 
     .link {

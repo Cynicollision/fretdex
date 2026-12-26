@@ -18,7 +18,7 @@ import { chordLabels, chordSounds, numeralIn } from './card';
 import { keyChords } from './key-chords';
 import { chordList } from './list';
 import { chordName } from './names';
-import { chooseVoicing, voicingDetail, voicingName } from './voicings';
+import { chooseVoicing, voicingAfter, voicingDetail, voicingName } from './voicings';
 
 function type(id: string): ChordType {
     const found = chordType(id);
@@ -148,6 +148,25 @@ describe('chooseVoicing', () => {
         const next = chooseVoicing(all, all[1], true, asked);
         expect(next.chosen).toBe(all[1]);
         expect(slugs(next.shown)).toEqual(['13321x', ...slugs(all)]);
+    });
+
+    it("CHD-3.6 shows a hidden common voicing the URL asks for, first in a strip it isn't in otherwise", () => {
+        const all = list('D', 'm7');
+        const [hidden, ...left] = all;
+        const { chosen, shown, more } = chooseVoicing(left, hidden, false);
+        expect(chosen).toBe(hidden);
+        expect(slugs(shown)).toEqual(slugs(all));
+        expect(more).toBe(0);
+    });
+
+    it('CHD-3.6 moves to the next voicing when one is hidden, going round, and to none after the last', () => {
+        const all = list('D', 'm7');
+        const [first, second] = all;
+        const last = all.at(-1);
+        if (!first || !second || !last) throw new Error('Too few voicings');
+        expect(voicingAfter(all, first)).toBe(second);
+        expect(voicingAfter(all, last)).toBe(first);
+        expect(voicingAfter([first], first)).toBeUndefined();
     });
 
     it('CHD-3.5 chooses none where the chord has none', () => {

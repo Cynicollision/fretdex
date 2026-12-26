@@ -2,6 +2,8 @@ import '#lib/styles/tokens.css';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
+import { NO_HIDDEN_VOICINGS } from '#lib/chords/hidden.ts';
+import { hiddenVoicings } from '#lib/chords/hidden.svelte.ts';
 import { NO_PINS } from '#lib/pins/pins.ts';
 import { pins } from '#lib/pins/store.svelte.ts';
 import { DEFAULT_SETTINGS } from '#lib/settings/settings.ts';
@@ -111,12 +113,15 @@ describe("Settings' saved tunings", () => {
 
 describe("Settings' backup", () => {
     const OPEN_C = ['C2', 'G2', 'C3', 'G3', 'C4', 'E4'];
+    const F_BARRE = { tuning: '40-45-50-55-59-64', root: 5, chord: 'major', frets: '133211' };
+    const G_BARRE = { ...F_BARRE, root: 7, frets: '355433' };
     let exported: Blob | undefined;
 
     beforeEach(async () => {
         await settings.update(DEFAULT_SETTINGS);
         await customTunings.update(() => NO_CUSTOM_TUNINGS);
         await pins.update(() => NO_PINS);
+        await hiddenVoicings.update(() => NO_HIDDEN_VOICINGS);
         exported = undefined;
         vi.spyOn(URL, 'createObjectURL').mockImplementation(blob => {
             exported = blob as Blob;
@@ -152,6 +157,7 @@ describe("Settings' backup", () => {
         await customTunings.add('guitar', 'Open C', OPEN_C);
         await pins.addGroup('Gig');
         await pins.add({ url: '/scales/C/major', label: 'C major' });
+        await hiddenVoicings.hide(F_BARRE);
         await render(Settings);
         const backup = await exportNow();
         await expect.element(page.getByText(/Exported fretdex-\d{4}-\d{2}-\d{2}\.json/u)).toBeVisible();
@@ -159,9 +165,12 @@ describe("Settings' backup", () => {
         await settings.update({ labels: 'none' });
         await customTunings.update(() => NO_CUSTOM_TUNINGS);
         await pins.update(() => NO_PINS);
+        await hiddenVoicings.update(() => ({ voicings: [G_BARRE] }));
         await choose(backup);
         await expect
-            .element(page.getByText('has 1 pin, 1 group, 1 saved tuning and settings', { exact: false }))
+            .element(
+                page.getByText('has 1 pin, 1 group, 1 saved tuning, 1 hidden voicing and settings', { exact: false })
+            )
             .toBeVisible();
         await page.getByRole('button', { name: 'Replace everything' }).click();
 
@@ -170,6 +179,37 @@ describe("Settings' backup", () => {
         expect(customTunings.current.guitar).toMatchObject([{ name: 'Open C', strings: OPEN_C }]);
         expect(pins.current.pins).toMatchObject([{ url: '/scales/C/major', label: 'C major' }]);
         expect(pins.current.groups).toMatchObject([{ name: 'Gig' }]);
+        expect(hiddenVoicings.current.voicings).toEqual([F_BARRE]);
+    });
+
+    it("PIN-5.2 replaces everything with a v0.1.0 backup but leaves this device's hidden voicings", async () => {
+        await pins.add({ url: '/scales/C/major', label: 'C major' });
+        await render(Settings);
+        const file = JSON.parse(await exportNow()) as { records: Record<string, unknown> };
+        delete file.records.hiddenVoicings;
+
+        await pins.update(() => NO_PINS);
+        await hiddenVoicings.hide(G_BARRE);
+        await choose(JSON.stringify(file));
+        await expect.element(page.getByText(/any hidden here stay hidden/u)).toBeVisible();
+        await page.getByRole('button', { name: 'Replace everything' }).click();
+
+        await expect.element(page.getByText('Replaced everything with the backup.')).toBeVisible();
+        expect(pins.current.pins).toHaveLength(1);
+        expect(hiddenVoicings.current.voicings).toEqual([G_BARRE]);
+    });
+
+    it("PIN-5.2 adds a backup's hidden voicings to this device's", async () => {
+        await hiddenVoicings.hide(F_BARRE);
+        await render(Settings);
+        const backup = await exportNow();
+
+        await hiddenVoicings.update(() => ({ voicings: [G_BARRE] }));
+        await choose(backup);
+        await page.getByRole('button', { name: "Add to what's here" }).click();
+
+        await expect.element(page.getByText(/Added no pins, no saved tunings and 1 hidden voicing\./u)).toBeVisible();
+        expect(hiddenVoicings.current.voicings).toEqual([G_BARRE, F_BARRE]);
     });
 
     it("PIN-5.2 adds a backup to what's here, keeping this device's settings", async () => {

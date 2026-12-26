@@ -68,6 +68,8 @@
     }
 
     .name {
+        /* The room the buttons leave, so they sit together at the end. */
+        flex: 1;
         display: flex;
         flex-wrap: wrap;
         align-items: baseline;

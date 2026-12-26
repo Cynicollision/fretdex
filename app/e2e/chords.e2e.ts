@@ -157,6 +157,7 @@ test('CHD-4 and CTX-2.2 show an arpeggio shape on bass, which runs, in place of 
     await expect(heading(page)).toHaveText('C9');
     await expect(voicing(page)).toHaveCount(0);
     await expect(page.getByRole('group', { name: 'Inversion' })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Hide or show voicings' })).toHaveCount(0);
     await expect(page.locator('.fretboard .dot:not(.dim)')).toHaveCount(5);
     await page.getByRole('button', { name: 'Play the arpeggio' }).click();
     await expect(page.locator('.dot.playing')).toHaveCount(1);
@@ -271,4 +272,83 @@ test('CTX-2.2 pins a chord on bass as its arpeggio', async ({ page }) => {
     await expect(tile.getByRole('img', { name: /^C9, Arpeggio/u })).toBeVisible();
     await tile.click();
     await expect.poll(() => where(page)).toBe('/chords/C/9?inst=bass');
+});
+
+test('CHD-3.6 hides a voicing for good, still opens it from a link, and shows it again from the menu', async ({
+    page
+}) => {
+    await page.goto('/chords/D/m7');
+    const menu = page.getByRole('button', { name: 'Hide or show voicings' });
+    const sheet = page.getByRole('dialog', { name: 'Dm7 voicings' });
+    await expect(voicing(page)).toContainText('Dm7 shape');
+    await menu.click();
+    await sheet.getByRole('button', { name: 'Hide this voicing' }).click();
+    await expect(sheet).toHaveCount(0);
+    await expect(voicing(page)).toContainText('Am7 shape');
+    expect(where(page)).toBe('/chords/D/m7');
+
+    // The next one's hidden from its own URL, which goes with it.
+    await voicing(page).getByRole('button', { name: 'Next' }).click();
+    await expect.poll(() => where(page)).toBe('/chords/D/m7?v=10-12-10-10-10-10');
+    await menu.click();
+    await sheet.getByRole('button', { name: 'Hide this voicing' }).click();
+    await expect.poll(() => where(page)).not.toContain('v=10-12-10-10-10-10');
+
+    await page.goto('/chords/D/m7');
+    await page.reload();
+    await expect(voicing(page)).toContainText('Am7 shape');
+    await expect(strip(page).getByRole('button')).toHaveCount(9);
+    await expect(strip(page).getByRole('button', { name: 'Dm7 shape' })).toHaveCount(0);
+
+    // A capo doesn't bring them back; a link opens one.
+    await page.goto('/chords/D/m7?capo=2');
+    await expect(voicing(page)).toContainText('Am7 shape');
+    await page.goto('/chords/D/m7?v=xx0211');
+    await expect(voicing(page)).toContainText('Dm7 shape');
+    await menu.click();
+    await expect(sheet).toContainText('This voicing is hidden.');
+    await sheet.getByRole('button', { name: /^Show again: Dm7 shape/u }).click();
+    await expect(sheet.getByRole('button', { name: 'Hide this voicing' })).toBeVisible();
+    await expect(sheet.getByRole('listitem')).toHaveCount(1);
+    await sheet.getByRole('button', { name: 'Done' }).click();
+
+    await page.goto('/chords/D/m7');
+    await expect(voicing(page)).toContainText('Dm7 shape');
+});
+
+test('CHD-3.6 says when every voicing is hidden, and shows them again', async ({ page }) => {
+    await page.goto('/chords/C/11?tuning=dadgad');
+    await expect(voicing(page)).toBeVisible();
+    const count = await strip(page).getByRole('button').count();
+    for (let left = count; left > 0; left--) {
+        await expect(strip(page).getByRole('button')).toHaveCount(left);
+        await page.getByRole('button', { name: 'Hide or show voicings' }).click();
+        await page.getByRole('button', { name: 'Hide this voicing' }).click();
+    }
+    await expect(page.getByText("You've hidden every voicing of C11 in this tuning.")).toBeVisible();
+    expect(where(page)).toBe('/chords/C/11?inst=guitar&tuning=dadgad');
+    await page.getByRole('button', { name: 'Show them again' }).click();
+    await expect(strip(page).getByRole('button')).toHaveCount(count);
+});
+
+test('CHD-3.6 never moves on to a voicing already hidden, though a link opened it', async ({ page }) => {
+    const hide = async () => {
+        await page.getByRole('button', { name: 'Hide or show voicings' }).click();
+        await page.getByRole('button', { name: 'Hide this voicing' }).click();
+        await expect(page.getByRole('dialog')).toHaveCount(0);
+    };
+    await page.goto('/chords/D/m7');
+    await expect(voicing(page)).toContainText('Dm7 shape');
+    await hide();
+    await expect(voicing(page)).toContainText('Am7 shape');
+
+    await page.goto('/chords/D/m7?v=xx0211');
+    await expect(strip(page).getByRole('button')).toHaveCount(11);
+    // Back from the hidden one is the last of the strip, whose next would be the hidden one again.
+    await voicing(page).getByRole('button', { name: 'Previous' }).click();
+    await expect.poll(() => where(page)).not.toContain('v=xx0211');
+    await hide();
+    await expect(voicing(page)).toContainText('Am7 shape');
+    await expect.poll(() => where(page)).toBe('/chords/D/m7');
+    await expect(strip(page).getByRole('button')).toHaveCount(9);
 });
