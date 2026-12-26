@@ -1,6 +1,6 @@
 <!--
     A chord box (DIAG-2): a voicing drawn upright, its notes labelled, with the open and muted strings marked above and
-    any finger numbers below. The strip's small size (DIAG-5.1) has its marks and dots without labels. With a capo, the
+    any finger numbers below. A pin tile's and the strip's small sizes (DIAG-5.1) have the marks and dots without labels. With a capo, the
     box is drawn from it, and its fret numbers count from the guitar's own nut.
 -->
 <script lang="ts">

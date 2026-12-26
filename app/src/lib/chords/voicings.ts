@@ -34,6 +34,17 @@ export function voicingDetail(voicing: Voicing, capo: number): string {
     return from === 0 ? 'Every string open' : fret;
 }
 
+/**
+ * A voicing's line on a pin's tile, shorter than its card's: its name and where it is, "E shape, 1st fret", "C shape,
+ * open", "Drop 2, 5th fret", its fret counted from the guitar's own nut (DIAG-2.2).
+ */
+export function voicingLine(voicing: Voicing, capo: number): string {
+    const { frets, from, to } = voicing;
+    const name = voicingName(voicing);
+    if (!frets.includes(0) || to > OPEN_POSITION) return `${name}, ${ordinal(from + capo)} fret`;
+    return name === FAMILY_NAMES.open ? name : `${name}, open`;
+}
+
 /** The strings a voicing sounds, lowest first: "4–1", or "6, 4–2" with one skipped. */
 function stringsText({ frets }: Voicing): string {
     const runs: number[][] = [];

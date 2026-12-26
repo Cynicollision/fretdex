@@ -7,18 +7,15 @@
 -->
 <script lang="ts">
     import {
-        diatonicChords,
         intervalLabel,
         mapScale,
         modeInfo,
         noteLabel,
         scalePositions,
-        shapeRoot,
         simplerRoot,
         spellScale,
         stepFormula,
         unavoidableDoubles,
-        type DiatonicChord,
         type FretboardCell,
         type PositionKind
     } from '@fretdex/fretkit';
@@ -27,12 +24,13 @@
     import Choice from '#lib/components/Choice.svelte';
     import Fretboard from '#lib/components/Fretboard.svelte';
     import Keyboard from '#lib/components/Keyboard.svelte';
+    import KeyChords from '#lib/components/KeyChords.svelte';
     import PinButton from '#lib/components/PinButton.svelte';
     import RootPicker from '#lib/components/RootPicker.svelte';
     import Screen from '#lib/components/Screen.svelte';
     import type { TappedFret } from '#lib/diagrams/fretboard.ts';
     import { parentKey } from '#lib/modes/overview.ts';
-    import { brightnessRow, chordLabel, numeralLabel, parentLine, scaleKey, tappedLine } from '#lib/scales/card.ts';
+    import { brightnessRow, parentLine, scaleKey, tappedLine } from '#lib/scales/card.ts';
     import {
         KIND_LABELS,
         POSITION_OPTION,
@@ -57,7 +55,6 @@
         POSITION_OPTIONS,
         readViewOptions,
         writeDegrees,
-        writeKey,
         type ScaleCardRef
     } from '#lib/url/routes.ts';
     import { page } from '$app/state';
@@ -134,11 +131,8 @@
     const marked = $derived(
         characteristic === undefined ? undefined : (cell: FretboardCell) => cell.code === characteristic
     );
-    const triads = $derived(mode ? diatonicChords(card.root, type, 3) : []);
-    const sevenths = $derived(mode ? diatonicChords(card.root, type, 4) : []);
     // The key its chords' cards open in, for their numerals and the scale behind them (SCL-5.3, CHD-2.3).
     const key = $derived(scaleKey(card));
-    const chordOptions = $derived(key ? { key: writeKey(key) } : {});
     const row = $derived(mode ? brightnessRow(card.root, settings.current.accidentals) : []);
     // The Modes overview of this mode's parent major (MODE-1.10).
     const modesKey = $derived(parentKey(card.root, type, settings.current.accidentals));
@@ -169,18 +163,6 @@
         tapped = { neck, line: tappedLine(fret) };
     }
 </script>
-
-<!-- The shape that sounds the chord with the capo, linked to its card, which says what it is in this key (CTX-3.3). -->
-{#snippet chord({ root, type: quality, suffix }: DiatonicChord)}
-    {#if quality}
-        {@const shape = shapeRoot(root, quality, view.capo, settings.current.accidentals)}
-        <a href={cardLink({ kind: 'chord', root: shape, chord: quality }, override, chordOptions)}>
-            {chordLabel(shape, suffix)}
-        </a>
-    {:else}
-        {chordLabel(root, suffix)}
-    {/if}
-{/snippet}
 
 <Screen {title} back={cardModule(card.kind)} wide>
     {#snippet actions()}
@@ -334,26 +316,7 @@
                 The seven modes of {noteLabel(modesKey)} major
             </a>
             <h3>Chords</h3>
-            {#if view.capo > 0}
-                <p class="muted">The shapes to play with the capo at {view.capo}.</p>
-            {/if}
-            <table>
-                <thead>
-                    <tr><th scope="col"></th><th scope="col">Triad</th><th scope="col">7th</th></tr>
-                </thead>
-                <tbody>
-                    {#each triads as triad, i (triad.degree)}
-                        {@const seventh = sevenths[i]}
-                        <tr>
-                            <th scope="row">{numeralLabel(triad.numeral)}</th>
-                            <td>{@render chord(triad)}</td>
-                            <td>
-                                {#if seventh}{@render chord(seventh)}{/if}
-                            </td>
-                        </tr>
-                    {/each}
-                </tbody>
-            </table>
+            {#if key}<KeyChords {key} {override} />{/if}
         </section>
     {/if}
 
@@ -541,33 +504,6 @@
         background: var(--accent);
         border-color: var(--accent);
         color: var(--accent-ink);
-        font-weight: 600;
-    }
-
-    table {
-        border-collapse: collapse;
-        width: 100%;
-        max-width: 24rem;
-    }
-
-    th,
-    td {
-        padding: 2px 8px;
-        border-bottom: 1px solid var(--line);
-        text-align: left;
-    }
-
-    td a {
-        display: inline-flex;
-        align-items: center;
-        min-width: var(--tap);
-        min-height: var(--tap);
-        color: var(--accent);
-        font-size: var(--text-m);
-    }
-
-    thead th {
-        color: var(--muted);
         font-weight: 600;
     }
 </style>

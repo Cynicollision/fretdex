@@ -33,6 +33,7 @@
     import Choice from '#lib/components/Choice.svelte';
     import Fretboard from '#lib/components/Fretboard.svelte';
     import Keyboard from '#lib/components/Keyboard.svelte';
+    import PinButton from '#lib/components/PinButton.svelte';
     import RootPicker from '#lib/components/RootPicker.svelte';
     import Screen from '#lib/components/Screen.svelte';
     import { describeBox } from '#lib/diagrams/chord-box.ts';
@@ -54,7 +55,8 @@
         readKey,
         readViewOptions,
         writeQuery,
-        type ChordCardRef
+        type ChordCardRef,
+        type ViewOptions
     } from '#lib/url/routes.ts';
     import { page } from '$app/state';
     import { untrack } from 'svelte';
@@ -172,6 +174,15 @@
         swiped = false;
     }
 
+    // What a pin saves: the voicing shown, even the first, so the pin keeps it if the list changes (CHD-3.2), and none
+    // of what the card ignores.
+    const pinned: ViewOptions = $derived({
+        ...(inversion === 0 ? {} : { inv: inversion }),
+        ...(chosen ? { v: voicingSlug(chosen.frets) } : {}),
+        ...(options.key === undefined ? {} : { key: options.key }),
+        ...(options.labels === undefined ? {} : { labels: options.labels })
+    });
+
     // The strip scrolls sideways to its chosen tile, never moving the page.
     let strip: HTMLElement | undefined = $state();
     $effect(() => {
@@ -261,6 +272,9 @@
 {/snippet}
 
 <Screen {title} {aside} back={cardModule(card.kind)} wide>
+    {#snippet actions()}
+        <PinButton view={{ kind: 'card', card, options: pinned }} />
+    {/snippet}
     <p class="facts">
         {#each facts as fact, i (i)}{#if i > 0}<span class="dot" aria-hidden="true">·</span>{/if}<span>
                 {fact}

@@ -5,7 +5,7 @@
 <script lang="ts">
     import type { ContextOverride } from '#lib/url/context.ts';
     import { cardLink } from '#lib/url/href.ts';
-    import { cardPath, cardTitle, type Card } from '#lib/url/routes.ts';
+    import { cardPath, cardTitle, type Card, type ViewOptions } from '#lib/url/routes.ts';
 
     interface Item {
         readonly card: Card;
@@ -15,15 +15,17 @@
     interface Props {
         items: readonly Item[];
         override?: ContextOverride;
+        /** Options every card opens on, such as a chord's key (CHD-2.3). */
+        options?: ViewOptions;
     }
 
-    let { items, override = {} }: Props = $props();
+    let { items, override = {}, options = {} }: Props = $props();
 </script>
 
 <ul>
     {#each items as { card, aside } (cardPath(card))}
         <li>
-            <a href={cardLink(card, override)}>
+            <a href={cardLink(card, override, options)}>
                 {cardTitle(card)}
                 {#if aside}<span class="aside">{aside}</span>{/if}
             </a>

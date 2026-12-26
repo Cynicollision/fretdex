@@ -4,19 +4,19 @@
     (CTX-1.1). A list on a chosen root can be pinned (PIN-1.1).
 -->
 <script lang="ts">
-    import { PICKER_ROOTS, noteLabel, notePitchClass, spellPitchClass } from '@fretdex/fretkit';
+    import { PICKER_ROOTS, noteLabel, spellPitchClass } from '@fretdex/fretkit';
     import CardList from '#lib/components/CardList.svelte';
     import Choice from '#lib/components/Choice.svelte';
     import PinButton from '#lib/components/PinButton.svelte';
     import { pinPath } from '#lib/pins/pins.ts';
     import { pins } from '#lib/pins/store.svelte.ts';
     import Screen from '#lib/components/Screen.svelte';
-    import { listRoot, pinnedCards, scaleList } from '#lib/scales/list.ts';
+    import { listRoot, pinnedCards, pinnedRoot, scaleList } from '#lib/scales/list.ts';
     import { pickKey } from '#lib/settings/key.ts';
     import { settings } from '#lib/settings/store.svelte.ts';
     import { readOverride } from '#lib/url/context.ts';
     import { replaceQuery } from '#lib/url/navigate.ts';
-    import { readListRoot, writeListQuery } from '#lib/url/routes.ts';
+    import { readListFilter, writeListQuery } from '#lib/url/routes.ts';
     import { page } from '$app/state';
     import { cardLink } from '#lib/url/href.ts';
     import { onMount } from 'svelte';
@@ -26,18 +26,18 @@
     onMount(() => {
         mounted = true;
     });
-    const root = $derived(mounted ? readListRoot(page.url.searchParams) : undefined);
+    const root = $derived(mounted ? readListFilter('/scales', page.url.searchParams).root : undefined);
     // The list's override, kept on its links (APP-1.5).
     const override = $derived(mounted ? readOverride(page.url.searchParams, settings.current) : {});
     const list = $derived(scaleList(listRoot(root, settings.current.key), settings.current.accidentals));
-    // What a pin saves (PIN-1.1): the query's root, or the remembered one written as picking it would.
-    const pinRoot = $derived(
-        root ??
-            (settings.current.key === null
-                ? undefined
-                : spellPitchClass(notePitchClass(settings.current.key.root), settings.current.accidentals))
+    // What a pin saves (PIN-1.1).
+    const pinRoot = $derived(pinnedRoot(root, settings.current.key, settings.current.accidentals));
+    const pinned = $derived(
+        pinnedCards(
+            list.groups.flatMap(group => group.cards),
+            new Set(pins.current.pins.map(pin => pinPath(pin.url)))
+        )
     );
-    const pinned = $derived(pinnedCards(list, new Set(pins.current.pins.map(pin => pinPath(pin.url)))));
     const rootOptions = PICKER_ROOTS.map(root => ({
         value: String(root.pitchClass),
         label: root.spellings.map(noteLabel).join('/')
@@ -47,7 +47,7 @@
         const pitchClass = Number(value);
         const root = spellPitchClass(pitchClass, settings.current.accidentals);
         void settings.update(s => ({ ...s, key: pickKey(pitchClass, 'major', s.accidentals) }));
-        void replaceQuery(page.url, writeListQuery('/scales', root, override));
+        void replaceQuery(page.url, writeListQuery('/scales', { root }, override));
     }
 </script>
 
@@ -55,7 +55,7 @@
     {#snippet actions()}
         <!-- Until a root has been picked, the list on C is only the menu's Scales. -->
         {#if pinRoot !== undefined}
-            <PinButton view={{ kind: 'list', list: '/scales', root: pinRoot }} />
+            <PinButton view={{ kind: 'list', list: '/scales', filter: { root: pinRoot } }} />
         {/if}
     {/snippet}
     <Choice

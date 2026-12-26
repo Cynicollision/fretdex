@@ -302,18 +302,32 @@ export const LIST_ROUTES: Readonly<Record<string, ListPath>> = {
 };
 
 /**
- * The root the Chords or Scales list shows its cards on, from its query (`/scales?root=Eb`, CHD-1.1, SCL-1.1): a note
- * without an octave, read as `readRoot` reads a path's. Absent, the list takes the last key picked's root (SCL-1.2).
+ * What a list is filtered to: the root its cards are on, or, on the Chords list, a key whose chords it shows
+ * (CHD-1.3); at most one. With neither, the list takes the last key picked's root (SCL-1.2).
  */
-export function readListRoot(params: QueryParams): NoteName | undefined {
-    const text = params.get('root');
-    return text === null ? undefined : readRoot(text);
+export interface ListFilter {
+    readonly root?: NoteName;
+    readonly key?: PickedKey;
+}
+
+/**
+ * A list's filter from its query (`/scales?root=Eb`, `/chords?key=A-minor`): a root is read as `readRoot` reads a
+ * path's, and a key wins over a root. As with the Modes overview's (`readModesCard`), a key on a double sharp or flat
+ * isn't read, as some of its chords would need a triple one.
+ */
+export function readListFilter(list: ListPath, params: QueryParams): ListFilter {
+    const key = list === '/chords' ? readKey(params.get('key')) : undefined;
+    if (key && Math.abs(noteAlteration(key.root)) <= 1) return { key };
+    const text = list === '/modes' ? null : params.get('root');
+    const root = text === null ? undefined : readRoot(text);
+    return root === undefined ? {} : { root };
 }
 
 /** A list's query as the app writes it: its filter, then the override (APP-3.1, APP-3.3). */
-export function writeListQuery(list: ListPath, root: NoteName | undefined, override: ContextOverride): string {
+export function writeListQuery(list: ListPath, { root, key }: ListFilter, override: ContextOverride): string {
     const params = new URLSearchParams();
-    if (list !== '/modes' && root !== undefined) params.set('root', noteSlug(root));
+    if (list === '/chords' && key) params.set('key', writeKey(key));
+    else if (list !== '/modes' && root !== undefined) params.set('root', noteSlug(root));
     writeOverride(params, override);
     const query = params.toString();
     return query === '' ? '' : `?${query}`;
@@ -368,7 +382,7 @@ export function canonicalQuery(
     list?: ListPath
 ): string {
     if (kind === undefined && list !== undefined) {
-        return writeListQuery(list, readListRoot(params), readOverride(params, settings));
+        return writeListQuery(list, readListFilter(list, params), readOverride(params, settings));
     }
     const options = kind === undefined ? {} : readViewOptions(kind, params);
     return writeQuery(kind, options, readOverride(params, settings));

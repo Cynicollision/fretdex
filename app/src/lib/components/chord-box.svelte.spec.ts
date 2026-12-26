@@ -10,6 +10,7 @@ import {
 } from '@fretdex/fretkit';
 import { describe, expect, it } from 'vitest';
 import { cleanup, render } from 'vitest-browser-svelte';
+import { TILE_BOX } from '#lib/diagrams/chord-box.ts';
 import ChordBox from './ChordBox.svelte';
 
 const STANDARD = TUNINGS.guitar[0]?.strings ?? [];
@@ -19,7 +20,7 @@ interface Options {
     capo?: number;
     handedness?: 'right' | 'left';
     labels?: 'notes' | 'intervals' | 'none';
-    size?: 'full' | 'strip';
+    size?: 'full' | 'tile' | 'strip';
     fingers?: readonly (number | null)[];
     barres?: readonly Barre[];
 }
@@ -120,5 +121,14 @@ describe('ChordBox', () => {
         expect(all('.dot.root rect')).toHaveLength(3);
         expect(texts('text')).toEqual(['8']);
         expect(box(all('svg')[0]).width).toBeLessThanOrEqual(88);
+    });
+
+    it('DIAG-5.1 draws a pin tile’s size without labels, centred and the size the tile keeps for it', async () => {
+        await show('C', 'major', '8-10-10-9-8-8', { size: 'tile' });
+        expect(texts('.dot, .open').join('')).toBe('');
+        expect(texts('text')).toEqual(['8']);
+        expect(box(all('svg')[0]).width).toBe(TILE_BOX.width);
+        expect(box(all('svg')[0]).height).toBe(TILE_BOX.height);
+        expect(TILE_BOX.width).toBeLessThanOrEqual(150);
     });
 });

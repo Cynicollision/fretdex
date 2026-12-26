@@ -1,28 +1,43 @@
 import {
     noteLabel,
-    noteSlug,
     scalePositions,
     spellScale,
     type FretRange,
     type FretboardCell,
+    type MappedNote,
     type NoteName,
-    type SpelledScale
+    type NoteSet,
+    type Voicing
 } from '@fretdex/fretkit';
+import { chordName } from '#lib/chords/names.ts';
 import { chosenPosition, positionLabel } from '#lib/scales/positions.ts';
+import { keyLabel } from '#lib/settings/key.ts';
 import { DEFAULT_SETTINGS, builtInTuning, type Settings } from '#lib/settings/settings.ts';
 import { tuningName, type CustomTunings } from '#lib/settings/tunings.ts';
 import type { RecordFormat } from '#lib/storage/record.ts';
-import { overrides, readOverride, viewContext, type ContextOverride, type QueryParams } from '#lib/url/context.ts';
+import {
+    overrides,
+    readOverride,
+    viewContext,
+    type ContextOverride,
+    type QueryParams,
+    type ViewContext
+} from '#lib/url/context.ts';
 import {
     cardPath,
     cardTitle,
     readCardPath,
-    readListRoot,
+    readListFilter,
     readViewOptions,
+    LIST_ROUTES,
+    MODULES,
     writeListQuery,
     writeQuery,
     type Card,
-    type ListPath
+    type ChordCardRef,
+    type ListFilter,
+    type ListPath,
+    type ViewOptions
 } from '#lib/url/routes.ts';
 
 /**
@@ -255,20 +270,24 @@ export function pinPath(url: string): string {
 }
 
 /**
- * What a pin is of, whatever its options: a card's path, or a list's path and filter (`/scales?root=Eb`). A card or
+ * What a pin is of, whatever its options: a card's path, or a list's path and filter (`/chords?key=A-minor`). A card or
  * list with a pin of the same identity shows it's pinned (PIN-1.2).
  */
 export function pinIdentity(url: string): string {
     const view = readPinnedView(url);
     if (view?.kind !== 'list') return pinPath(url);
-    const root = readListRoot(view.params);
-    return root === undefined ? view.list : `${view.list}?root=${noteSlug(root)}`;
+    return view.list + writeListQuery(view.list, readListFilter(view.list, view.params), {});
 }
 
 /** What a screen pins: a card, or a list with its filter (PIN-1.1). */
 export type Pinnable =
-    | { readonly kind: 'card'; readonly card: Card }
-    | { readonly kind: 'list'; readonly list: ListPath; readonly root: NoteName };
+    | {
+          readonly kind: 'card';
+          readonly card: Card;
+          /** What the card shows, where that's more than its URL says: a chord card's voicing. */
+          readonly options?: ViewOptions;
+      }
+    | { readonly kind: 'list'; readonly list: ListPath; readonly filter: ListFilter };
 
 /** What pinning a view saves: its URL, written as the app writes it, and its first label. */
 export interface PinTarget {
@@ -279,25 +298,33 @@ export interface PinTarget {
 /**
  * The pin a view makes (PIN-1.1, PIN-1.4): its URL with its options, and its instrument, tuning and capo. Those are
  * the URL's override where it has one, and otherwise the settings' where they aren't the defaults (guitar in
- * Standard, no capo), so the pin opens as it was pinned on a device whose settings differ.
+ * Standard, no capo), so the pin opens as it was pinned on a device whose settings differ. A chord's voicing always
+ * has its instrument and tuning, as its frets are only that chord in that tuning.
  */
 export function pinTarget(view: Pinnable, params: QueryParams, settings: Settings): PinTarget {
-    const override = pinOverride(params, settings);
     if (view.kind === 'list') {
-        return { url: view.list + writeListQuery(view.list, view.root, override), label: 'Scales' };
+        const label = MODULES.find(module => module.path === view.list)?.name ?? view.list;
+        return { url: view.list + writeListQuery(view.list, view.filter, pinOverride(params, settings)), label };
     }
-    const options = readViewOptions(view.card.kind, params);
-    return { url: cardPath(view.card) + writeQuery(view.card.kind, options, override), label: cardTitle(view.card) };
+    const { card } = view;
+    const options = view.options ?? readViewOptions(card.kind, params);
+    const override = pinOverride(params, settings, options.v !== undefined);
+    return {
+        url: cardPath(card) + writeQuery(card.kind, options, override),
+        label: card.kind === 'chord' ? chordName(card.root, card.chord, options.inv) : cardTitle(card)
+    };
 }
 
-function pinOverride(params: QueryParams, settings: Settings): ContextOverride {
+function pinOverride(params: QueryParams, settings: Settings, keepTuning = false): ContextOverride {
     const override = readOverride(params, settings);
     const view = viewContext(settings, override);
     const standard =
         view.instrument === DEFAULT_SETTINGS.instrument &&
         builtInTuning(view.instrument, view.tuning)?.id === 'standard';
     return {
-        ...(override.instrument !== undefined || !standard ? { instrument: view.instrument, tuning: view.tuning } : {}),
+        ...(keepTuning || override.instrument !== undefined || !standard
+            ? { instrument: view.instrument, tuning: view.tuning }
+            : {}),
         ...(override.capo !== undefined || view.capo !== DEFAULT_SETTINGS.capo ? { capo: view.capo } : {})
     };
 }
@@ -311,15 +338,17 @@ export function readPinnedView(url: string): PinnedView | undefined {
     const query = url.indexOf('?');
     const params = new URLSearchParams(query === -1 ? '' : url.slice(query + 1));
     const path = pinPath(url);
-    if (path === '/scales') return { kind: 'list', list: '/scales', params };
+    const list = LIST_ROUTES[path];
+    if (list !== undefined) return { kind: 'list', list, params };
     const card = readCardPath(path);
     return card === undefined ? undefined : { kind: 'card', card, params };
 }
 
-/** A tile's mini fretboard (DIAG-5.1): the pinned position's frets and notes, else an octave of the neck. */
-export interface TileDiagram {
+/** A tile's mini fretboard (DIAG-5.1): the pinned position's or shape's frets and notes, else an octave of the neck. */
+export interface TileNeck {
+    readonly kind: 'neck';
     readonly tuning: readonly NoteName[];
-    readonly set: SpelledScale;
+    readonly set: NoteSet;
     readonly range: FretRange;
     readonly capo: number;
     /** The position's notes, drawn in place of every note of the scale in the range. */
@@ -327,23 +356,38 @@ export interface TileDiagram {
     readonly title: string;
 }
 
+/** A tile's chord box (DIAG-5.1). */
+export interface TileBox {
+    readonly kind: 'box';
+    readonly voicing: Voicing;
+    /** The note each string sounds, lowest string first. */
+    readonly notes: readonly (MappedNote | undefined)[];
+    readonly capo: number;
+    readonly title: string;
+}
+
 /** What a pin's tile shows under its label (PIN-2.2, PIN-2.6). */
 export interface PinTile {
-    /** What it shows: the position, or a list's filter. */
+    /** What it shows: the position or voicing, or a list's filter. */
     readonly detail?: string;
     /** The instrument, tuning and capo, when they aren't what the settings would show. */
     readonly context?: string;
-    readonly diagram?: TileDiagram;
+    /** `later` for a chord, until `chords/tile.ts` has loaded and drawn it (`pinTile`). */
+    readonly diagram?: TileNeck | TileBox | 'later';
 }
+
+/** Draws a chord card's tile from its options, instrument, tuning and capo (`chordTile` in `chords/tile.ts`). */
+export type DrawChord = (card: ChordCardRef, options: ViewOptions, context: ViewContext) => PinTile;
 
 /** The notes an octave of the neck spans, from the capo or the nut. */
 const OCTAVE = 12;
 
 /**
  * A pin's tile, drawn from its URL for the current settings (PIN-2.2): a scale card's mini fretboard and its
- * position, a list's filter as text (PIN-2.6), and nothing more for a URL this version can't read.
+ * position, a list's filter as text (PIN-2.6), and nothing more for a URL this version can't read. A chord is drawn by
+ * `drawChord`, which comes with the voicing data, so Home loads it only for a board that has one.
  */
-export function pinTile(url: string, settings: Settings, saved: CustomTunings): PinTile {
+export function pinTile(url: string, settings: Settings, saved: CustomTunings, drawChord?: DrawChord): PinTile {
     const view = readPinnedView(url);
     if (view === undefined) return {};
     const override = readOverride(view.params, settings);
@@ -358,8 +402,13 @@ export function pinTile(url: string, settings: Settings, saved: CustomTunings): 
     const withContext = contextText === undefined ? {} : { context: contextText };
 
     if (view.kind === 'list') {
-        const root = readListRoot(view.params);
-        return { ...(root === undefined ? {} : { detail: `on ${noteLabel(root)}` }), ...withContext };
+        const { root, key } = readListFilter(view.list, view.params);
+        const filter = key ? `in ${keyLabel(key)}` : root === undefined ? undefined : `on ${noteLabel(root)}`;
+        return { ...(filter === undefined ? {} : { detail: filter }), ...withContext };
+    }
+    if (view.card.kind === 'chord') {
+        const options = readViewOptions(view.card.kind, view.params);
+        return { ...(drawChord ? drawChord(view.card, options, context) : { diagram: 'later' }), ...withContext };
     }
     if (view.card.kind !== 'scale') return withContext;
 
@@ -369,8 +418,9 @@ export function pinTile(url: string, settings: Settings, saved: CustomTunings): 
     const chosen = chosenPosition(groups, options);
     const detail = chosen ? positionLabel(chosen.position, set, context.tuning) : 'Full neck';
     const title = `${cardTitle(view.card)}, ${detail}`;
-    const diagram: TileDiagram = chosen
+    const diagram: TileNeck = chosen
         ? {
+              kind: 'neck',
               tuning: context.tuning,
               set,
               range: { from: chosen.position.from, to: chosen.position.to },
@@ -379,6 +429,7 @@ export function pinTile(url: string, settings: Settings, saved: CustomTunings): 
               title
           }
         : {
+              kind: 'neck',
               tuning: context.tuning,
               set,
               range: { from: context.capo, to: context.capo + OCTAVE },

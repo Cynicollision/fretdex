@@ -13,13 +13,14 @@ import {
     readModesCard,
     readScaleCard,
     degreesOf,
-    readListRoot,
+    readListFilter,
     readViewOptions,
     writeDegrees,
     writeKey,
     writeListQuery,
     withViewOption,
-    type Card
+    type Card,
+    type ListPath
 } from './routes';
 
 function path(card: Card | undefined): string | undefined {
@@ -215,17 +216,33 @@ describe('degrees', () => {
 });
 
 describe('list queries', () => {
+    const read = (list: ListPath, query: string) => readListFilter(list, new URLSearchParams(query));
+
     it("SCL-1.1 reads the Scales list's root, any spelling", () => {
-        expect(readListRoot(new URLSearchParams('root=Fs'))).toBe('F#');
-        expect(readListRoot(new URLSearchParams('root=eb'))).toBe('Eb');
-        expect(readListRoot(new URLSearchParams('root=H'))).toBeUndefined();
-        expect(readListRoot(new URLSearchParams(''))).toBeUndefined();
+        expect(read('/scales', 'root=Fs')).toEqual({ root: 'F#' });
+        expect(read('/scales', 'root=eb&key=C-major')).toEqual({ root: 'Eb' });
+        expect(read('/scales', 'root=H')).toEqual({});
+        expect(read('/scales', '')).toEqual({});
     });
 
-    it('APP-3.1 writes the root before the override, and only on the Scales and Chords lists', () => {
-        expect(writeListQuery('/scales', 'F#', { capo: 2 })).toBe('?root=Fs&capo=2');
-        expect(writeListQuery('/chords', 'Bb', {})).toBe('?root=Bb');
-        expect(writeListQuery('/modes', 'F#', {})).toBe('');
+    it("CHD-1.3 reads the Chords list's root, or its key over it", () => {
+        expect(read('/chords', 'root=Bb')).toEqual({ root: 'Bb' });
+        expect(read('/chords', 'key=Fs-dorian&root=Bb')).toEqual({ key: { root: 'F#', mode: 'dorian' } });
+        expect(read('/chords', 'key=nonsense&root=Bb')).toEqual({ root: 'Bb' });
+        // Some of its chords would need a triple flat.
+        expect(read('/chords', 'key=Bbb-minor')).toEqual({});
+    });
+
+    it('APP-3.1 writes the filter before the override, each list its own', () => {
+        expect(writeListQuery('/scales', { root: 'F#' }, { capo: 2 })).toBe('?root=Fs&capo=2');
+        expect(writeListQuery('/chords', { root: 'Bb' }, {})).toBe('?root=Bb');
+        const key = { root: 'A', mode: 'minor' } as const;
+        expect(writeListQuery('/chords', { key }, { capo: 2 })).toBe('?key=A-minor&capo=2');
+        expect(writeListQuery('/scales', { key }, {})).toBe('');
+        expect(writeListQuery('/modes', { root: 'F#' }, {})).toBe('');
+        expect(canonicalQuery(undefined, new URLSearchParams('root=C&key=a-minor'), DEFAULT_SETTINGS, '/chords')).toBe(
+            '?key=A-minor'
+        );
     });
 });
 

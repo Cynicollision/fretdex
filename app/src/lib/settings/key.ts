@@ -2,6 +2,7 @@ import {
     PICKER_ROOTS,
     isOfferedRoot,
     noteLabel,
+    notePitchClass,
     rootChoices,
     scaleType,
     type Accidentals,
@@ -47,4 +48,16 @@ export function keyLabel({ root, mode }: PickedKey): string {
 /** The key a root button opens: the spelling `rootChoices` gives on the accidentals setting (THY-2.2). */
 export function pickKey(pitchClass: number, mode: KeyMode, accidentals: Accidentals): PickedKey {
     return { root: rootChoices(pitchClass, modeScale(mode), accidentals).root, mode };
+}
+
+/** The key in another mode, on the same root if it's offered there, or else the spelling that is (A♯ minor to B♭ Dorian). */
+export function changeMode(key: PickedKey, mode: KeyMode, accidentals: Accidentals): PickedKey {
+    if (isOfferedRoot(key.root, modeScale(mode))) return { root: key.root, mode };
+    return pickKey(notePitchClass(key.root), mode, accidentals);
+}
+
+/** The key's root's other spelling one tap away, if the mode offers it (D♭ major beside C♯ major). */
+export function otherSpelling({ root, mode }: PickedKey): NoteName | undefined {
+    const button = rootButtons(modeScale(mode)).find(({ pitchClass }) => pitchClass === notePitchClass(root));
+    return button?.spellings.find(spelling => spelling !== root);
 }

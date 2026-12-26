@@ -2,12 +2,13 @@ import {
     SCALE_TYPES,
     notePitchClass,
     rootChoices,
+    spellPitchClass,
     type Accidentals,
     type NoteName,
     type ScaleGroup
 } from '@fretdex/fretkit';
 import type { PickedKey } from '#lib/settings/settings.ts';
-import { cardPath, type ScaleCardRef } from '#lib/url/routes.ts';
+import { cardPath, type Card, type ScaleCardRef } from '#lib/url/routes.ts';
 
 /** The Scales list's groups, in order (SCL-1.1). */
 export const SCALE_GROUPS: readonly { readonly id: ScaleGroup; readonly name: string }[] = [
@@ -53,9 +54,21 @@ export function scaleList(root: NoteName, accidentals: Accidentals): ScaleList {
 }
 
 /**
- * The list's scales that are pinned, in the list's order, to show first under **Pinned** (PIN-3.1): matched by the
+ * A list's cards that are pinned, in the list's order, to show first under **Pinned** (PIN-3.1): matched by the
  * card's path, whatever the pin's options. They stay in their groups too.
  */
-export function pinnedCards(list: ScaleList, pinnedPaths: ReadonlySet<string>): ScaleCardRef[] {
-    return list.groups.flatMap(group => group.cards).filter(card => pinnedPaths.has(cardPath(card)));
+export function pinnedCards<C extends Card>(cards: readonly C[], pinnedPaths: ReadonlySet<string>): C[] {
+    return cards.filter(card => pinnedPaths.has(cardPath(card)));
+}
+
+/**
+ * The root a list's pin saves (PIN-1.1): the query's, or the last key picked's, written as picking it would be.
+ * `undefined` until a root has been picked, when the list on C is only the menu's.
+ */
+export function pinnedRoot(
+    root: NoteName | undefined,
+    picked: PickedKey | null,
+    accidentals: Accidentals
+): NoteName | undefined {
+    return root ?? (picked === null ? undefined : spellPitchClass(notePitchClass(picked.root), accidentals));
 }
