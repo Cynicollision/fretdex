@@ -61,6 +61,32 @@ test('CHD-6.1 keeps every one of a quick run of taps', async ({ page }) => {
     await expect(names(page)).toContainText(['C']);
 });
 
+test('CHD-6.1 keeps a tap that undoes the one before it, however soon', async ({ page }) => {
+    await page.goto('/chords/identify?f=x32010');
+    await expect(names(page)).toHaveCount(1);
+    await page.evaluate(() => {
+        const spot = document.querySelector<HTMLElement>('[aria-label="String 5, fret 3"]');
+        spot?.click();
+        spot?.click();
+    });
+    // Long enough for a change to the URL to have landed.
+    await page.waitForTimeout(300);
+    expect(where(page)).toBe('/chords/identify?f=x32010');
+    await expect(names(page)).toContainText(['C']);
+});
+
+test('CHD-6.1 opens the neck on a shape up it, with bass from the settings', async ({ page }) => {
+    await page.goto('/chords/identify?f=x-10-9-8');
+    await page.getByRole('button', { name: /Guitar/u }).click();
+    const sheet = page.getByRole('dialog', { name: 'Instrument and tuning' });
+    await sheet.getByText('Bass', { exact: true }).click();
+    await sheet.getByRole('button', { name: 'Done' }).click();
+    await expect(page.getByText('Frets 8–')).toBeVisible();
+    await page.reload();
+    await expect(page.getByText('Frets 8–')).toBeVisible();
+    await expect(page.locator('.fretboard .dot')).toHaveCount(3);
+});
+
 test('CHD-6.3 names the shape and what it sounds with a capo, in another tuning', async ({ page }) => {
     await page.goto('/chords/identify?f=000232&tuning=drop-d&capo=2');
     await expect(names(page)).toHaveCount(1);

@@ -33,7 +33,7 @@
     import { readOverride, viewContext } from '#lib/url/context.ts';
     import { cardLink } from '#lib/url/href.ts';
     import { setViewOption } from '#lib/url/navigate.ts';
-    import { cardModule, readViewOptions, type Card } from '#lib/url/routes.ts';
+    import { IDENTIFY_PATH, cardModule, readViewOptions, type Card } from '#lib/url/routes.ts';
     import { page } from '$app/state';
     import { untrack } from 'svelte';
 
@@ -54,13 +54,25 @@
     const played = $derived(noteNames(reading));
     const title = $derived(shapeTitle(reading) ?? 'Shape');
 
+    /**
+     * Changes the shape, and writes it to the URL once any change before it has landed: written at once, one that goes
+     * back to the shape the URL still has would look like no change, and the one before it would stand.
+     */
+    let writing = false;
     async function set(next: VoicingFrets) {
-        const change = { frets: next };
-        changing = change;
+        changing = { frets: next };
+        if (writing) return;
+        writing = true;
         try {
-            await setViewOption(page.url, card.kind, settings.current, 'f', writeShape(next));
+            let written: VoicingFrets | undefined;
+            // Until the last one is written, or the screen is left.
+            while (changing.frets !== written && page.url.pathname === IDENTIFY_PATH) {
+                written = changing.frets;
+                await setViewOption(page.url, card.kind, settings.current, 'f', writeShape(written));
+            }
         } finally {
-            if (changing === change) changing = undefined;
+            writing = false;
+            changing = undefined;
         }
     }
 
@@ -84,8 +96,9 @@
     // The neck starts at the nut whatever the fret range, as open strings are set there, and reaches a shape past it.
     const cells = $derived(shapeCells(frets, reading, view.capo));
     const range = $derived({ from: 0, to: Math.max(settings.current.fretRange.to, ...cells.map(cell => cell.fret)) });
-    // An upright neck opens on the shape, and then moves only with its own buttons.
-    const start = untrack(() => shapeStart(frets, BOX_ROWS));
+    // An upright neck opens on the shape, and then moves only with its own buttons. The shape is read once it's bass's,
+    // which it may not be until the stored settings have loaded.
+    const start = $derived(bass && settings.loaded ? untrack(() => shapeStart(frets, BOX_ROWS)) : 1);
     const opensOn = $derived(start === 1 ? view.capo : start + view.capo);
     const neckTitle = $derived(
         `${title} on bass, ${tuningName(view.instrument, view.tuning, customTunings.current)} tuning`
