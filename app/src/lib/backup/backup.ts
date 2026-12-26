@@ -1,3 +1,4 @@
+import { HIDDEN_VOICINGS_FORMAT, readHiddenVoicings, type HiddenVoicings } from '#lib/chords/hidden.ts';
 import { PINS_FORMAT, groupNamed, newId, readPinBoard, type Pin, type PinBoard } from '#lib/pins/pins.ts';
 import { SETTINGS_FORMAT, type Settings } from '#lib/settings/settings.ts';
 import type { Instrument } from '@fretdex/fretkit';
@@ -18,19 +19,22 @@ import { isStored, loadRecord, type KeyValueStore, type RecordFormat } from '#li
  *
  * ```json
  * { "kind": "fretdex-backup", "version": 1, "exported": "2026-11-27T10:00:00.000Z",
- *   "records": { "settings": { "version": 1, "data": … }, "customTunings": …, "pins": … } }
+ *   "records": { "settings": { "version": 1, "data": … }, "customTunings": …, "pins": …,
+ *     "hiddenVoicings": … } }
  * ```
  */
 export interface Backup {
     readonly settings: Settings;
     readonly customTunings: CustomTunings;
     readonly pins: PinBoard;
+    /** Absent from a backup made before voicings could be hidden, which leaves the device's as they are (PIN-5.2). */
+    readonly hiddenVoicings?: HiddenVoicings;
 }
 
 /**
  * The backup file's own format. Raise it if the file's shape around the records changes. A record the app starts
- * keeping is added to `FORMATS` and needs no new version: an older version of the app refuses a file with a record
- * it doesn't keep.
+ * keeping is added to `FORMATS` and `ADDED_LATER` and needs no new version: an older version of the app refuses a file
+ * with a record it doesn't keep.
  */
 export const BACKUP_VERSION = 1;
 
@@ -43,11 +47,15 @@ export const MAX_BACKUP_BYTES = 1_000_000;
 const FORMATS = {
     settings: SETTINGS_FORMAT,
     customTunings: CUSTOM_TUNINGS_FORMAT,
-    pins: PINS_FORMAT
+    pins: PINS_FORMAT,
+    hiddenVoicings: HIDDEN_VOICINGS_FORMAT
 } as const satisfies Record<keyof Backup, RecordFormat<unknown>>;
 
+/** The records the app hasn't always kept: a backup without one is an older one, not a damaged one. */
+const ADDED_LATER: readonly string[] = [HIDDEN_VOICINGS_FORMAT.key];
+
 /** The backup file's text (PIN-5.1). */
-export function writeBackup(backup: Backup, exported: Date): string {
+export function writeBackup(backup: Required<Backup>, exported: Date): string {
     const records = Object.fromEntries(
         (Object.keys(FORMATS) as (keyof Backup)[]).map(name => [
             FORMATS[name].key,
@@ -73,7 +81,7 @@ const TOO_NEW =
 
 /**
  * Reads a backup file's text (PIN-5.2): each record is migrated and checked as if loaded from the device, keeping
- * what's valid. A file that isn't a backup, has a record missing or damaged, or that a newer version of the app wrote
+ * what's valid. A file that isn't a backup, has a record missing (but for one `ADDED_LATER`) or damaged, or that a newer version of the app wrote
  * (a newer file or record version, or a record this version doesn't keep), is refused with the reason,
  * since importing what this version doesn't understand would lose it.
  */
@@ -99,19 +107,29 @@ export async function readBackup(text: string): Promise<ReadBackup> {
     // A record this version doesn't keep was written by a newer one, and importing without it would lose it.
     if (Object.keys(stored).some(key => !keys.includes(key))) return { ok: false, reason: TOO_NEW };
     // A record missing or damaged would be read as the defaults, which Replace everything would then save.
-    if (keys.some(key => !Object.hasOwn(stored, key) || !isRecordEntry(stored[key]))) {
+    const has = (key: string) => Object.hasOwn(stored, key);
+    if (keys.some(key => (has(key) ? !isRecordEntry(stored[key]) : !ADDED_LATER.includes(key)))) {
         return { ok: false, reason: DAMAGED };
     }
     const store: KeyValueStore = {
-        get: key => Promise.resolve(Object.hasOwn(stored, key) ? stored[key] : undefined),
+        get: key => Promise.resolve(has(key) ? stored[key] : undefined),
         set: () => Promise.resolve()
     };
 
     const settings = await loadRecord(store, SETTINGS_FORMAT);
     const customTunings = await loadRecord(store, CUSTOM_TUNINGS_FORMAT);
     const pins = await loadRecord(store, PINS_FORMAT);
-    if (settings.newer || customTunings.newer || pins.newer) return { ok: false, reason: TOO_NEW };
-    return { ok: true, backup: { settings: settings.data, customTunings: customTunings.data, pins: pins.data } };
+    const hidden = has(HIDDEN_VOICINGS_FORMAT.key) ? await loadRecord(store, HIDDEN_VOICINGS_FORMAT) : undefined;
+    if (settings.newer || customTunings.newer || pins.newer || hidden?.newer) return { ok: false, reason: TOO_NEW };
+    return {
+        ok: true,
+        backup: {
+            settings: settings.data,
+            customTunings: customTunings.data,
+            pins: pins.data,
+            ...(hidden && { hiddenVoicings: hidden.data })
+        }
+    };
 }
 
 /** A record in a backup: stored as on the device, its data an object, as every record's is. */
@@ -126,10 +144,12 @@ export function describeBackup(backup: Backup): string {
     const pins = backup.pins.pins.length;
     const groups = backup.pins.groups.length;
     const tunings = backup.customTunings.guitar.length + backup.customTunings.bass.length;
+    const hidden = backup.hiddenVoicings?.voicings.length ?? 0;
     const parts = [
         count(pins, 'pin'),
         ...(groups > 0 ? [count(groups, 'group')] : []),
         count(tunings, 'saved tuning'),
+        ...(hidden > 0 ? [count(hidden, 'hidden voicing')] : []),
         'settings'
     ];
     return `${parts.slice(0, -1).join(', ')} and ${parts.at(-1) ?? ''}`;
@@ -207,4 +227,11 @@ export function addTunings(here: CustomTunings, from: CustomTunings): Added<Cust
     };
     const merged = readCustomTunings({ guitar: merge('guitar'), bass: merge('bass') });
     return { merged, added, skipped };
+}
+
+/** Adds a backup's hidden voicings to this device's (PIN-5.2), so what's hidden on either is hidden here. */
+export function addHiddenVoicings(here: HiddenVoicings, from: HiddenVoicings): Added<HiddenVoicings> {
+    const merged = readHiddenVoicings({ voicings: [...here.voicings, ...from.voicings] });
+    const added = merged.voicings.length - here.voicings.length;
+    return { merged, added, skipped: from.voicings.length - added };
 }
