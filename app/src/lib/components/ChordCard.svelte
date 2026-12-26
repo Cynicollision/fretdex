@@ -129,10 +129,9 @@
         return voicingNotes(view.tuning, sounding, voicing.frets, view.capo);
     }
 
-    /** Shows the whole list from now on, with any voicing it hasn't that the strip shows, but for one being hidden. */
-    function openAll(hiding?: Voicing) {
-        const extra = choice.shown.find(voicing => !list.includes(voicing) && voicing !== hiding);
-        opened = { listKey, extra };
+    /** Shows the whole list from now on, with any voicing it hasn't that the strip shows. */
+    function openAll(from: readonly Voicing[] = choice.shown) {
+        opened = { listKey, extra: from.find(voicing => !list.includes(voicing)) };
     }
 
     function show(voicing: Voicing | undefined) {
@@ -153,10 +152,13 @@
         if (!chosen) return;
         const hiding = chosen;
         const entry = hiddenVoicing(view.tuning, card, hiding.frets);
-        if (choice.more === 0) openAll(hiding);
+        // Without any hidden before, which a link had opened: hiding one never moves on to another that's hidden.
+        const showing = choice.shown.filter(voicing => !isHidden(voicing));
+        const next = voicingAfter(showing, hiding);
+        if (choice.more === 0) openAll(showing.filter(voicing => voicing !== hiding));
         // The URL moves on first: one still naming the hidden voicing would open it, as a pin's does.
         await choose(
-            voicingAfter(choice.shown, hiding),
+            next,
             list.filter(voicing => !sameVoicing(voicing, hiding))
         );
         await hiddenVoicings.hide(entry);

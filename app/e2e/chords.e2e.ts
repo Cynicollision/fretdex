@@ -330,3 +330,25 @@ test('CHD-3.6 says when every voicing is hidden, and shows them again', async ({
     await page.getByRole('button', { name: 'Show them again' }).click();
     await expect(strip(page).getByRole('button')).toHaveCount(count);
 });
+
+test('CHD-3.6 never moves on to a voicing already hidden, though a link opened it', async ({ page }) => {
+    const hide = async () => {
+        await page.getByRole('button', { name: 'Hide or show voicings' }).click();
+        await page.getByRole('button', { name: 'Hide this voicing' }).click();
+        await expect(page.getByRole('dialog')).toHaveCount(0);
+    };
+    await page.goto('/chords/D/m7');
+    await expect(voicing(page)).toContainText('Dm7 shape');
+    await hide();
+    await expect(voicing(page)).toContainText('Am7 shape');
+
+    await page.goto('/chords/D/m7?v=xx0211');
+    await expect(strip(page).getByRole('button')).toHaveCount(11);
+    // Back from the hidden one is the last of the strip, whose next would be the hidden one again.
+    await voicing(page).getByRole('button', { name: 'Previous' }).click();
+    await expect.poll(() => where(page)).not.toContain('v=xx0211');
+    await hide();
+    await expect(voicing(page)).toContainText('Am7 shape');
+    await expect.poll(() => where(page)).toBe('/chords/D/m7');
+    await expect(strip(page).getByRole('button')).toHaveCount(9);
+});
