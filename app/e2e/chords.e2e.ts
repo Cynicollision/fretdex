@@ -228,6 +228,41 @@ test('CHD-1.2, PIN-1.4 and DIAG-5.1: a pinned voicing shows its box on Home, com
     await expect(page.getByRole('heading', { name: 'Chords in C major' })).toBeVisible();
 });
 
+test('CTX-3.2 spells what a pinned shape sounds as the key does', async ({ page }) => {
+    await page.goto('/chords/F/major');
+    await page.getByRole('button', { name: 'Pin', exact: true }).click();
+    const pinned = page.getByRole('region', { name: 'Pinned' });
+    await page.goto('/chords?key=Db-major&capo=1');
+    await expect(pinned).toContainText('sounds G♭');
+    await page.goto('/chords?root=F&capo=1');
+    await expect(pinned).toContainText('sounds F♯');
+});
+
+test('PIN-2.2 keeps a pinned chord’s name, without room for a box, when its drawing cannot load', async ({
+    browser
+}) => {
+    // Without the service worker, whose precache would have it.
+    const context = await browser.newContext({ serviceWorkers: 'block' });
+    const page = await context.newPage();
+    await page.goto('/chords/F/major');
+    await page.getByRole('button', { name: 'Pin', exact: true }).click();
+    await expect(page.getByRole('button', { name: 'Pinned' })).toBeVisible();
+    const script = await page.evaluate(async () => {
+        // The script with the voicing data, by a voicing in it.
+        for (const { name } of performance.getEntriesByType('resource')) {
+            if (name.endsWith('.js') && (await (await fetch(name)).text()).includes('x32010')) return name;
+        }
+        return undefined;
+    });
+    if (script === undefined) throw new Error('No voicing data');
+    await context.route(script, route => route.abort());
+    await page.goto('/');
+    const tile = page.getByRole('main').getByRole('listitem');
+    await expect(tile).toContainText('F');
+    await expect.poll(async () => (await tile.boundingBox())?.height ?? 999).toBeLessThan(100);
+    await context.close();
+});
+
 test('CTX-2.2 pins a chord on bass as its arpeggio', async ({ page }) => {
     await page.goto('/chords/C/9?inst=bass&inv=1&v=x32010');
     await page.getByRole('button', { name: 'Pin', exact: true }).click();

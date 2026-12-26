@@ -13,7 +13,7 @@ import {
 import { describe, expect, it } from 'vitest';
 import { pickKey } from '#lib/settings/key.ts';
 import { KEY_MODES } from '#lib/settings/settings.ts';
-import type { ChordCardRef } from '#lib/url/routes.ts';
+import { cardPath, readCardPath, readListFilter, type ChordCardRef } from '#lib/url/routes.ts';
 import { chordLabels, chordSounds, numeralIn } from './card';
 import { keyChords } from './key-chords';
 import { chordList } from './list';
@@ -185,6 +185,19 @@ describe("a key's chords", () => {
         for (const mode of KEY_MODES) {
             for (let pitchClass = 0; pitchClass < 12; pitchClass++) {
                 expect(keyChords(pickKey(pitchClass, mode.id, 'auto'), 3, 'auto')).toHaveLength(7);
+            }
+        }
+    });
+
+    it('APP-3.5 links only to cards that open, in every key a list’s URL can have', () => {
+        const roots = [...'ABCDEFG'].flatMap(letter => [`${letter}b`, letter, `${letter}#`]);
+        for (const { id } of KEY_MODES) {
+            for (const root of roots) {
+                const { key } = readListFilter('/chords', new URLSearchParams({ key: `${root}-${id}` }));
+                if (!key) throw new Error(`${root} ${id} isn't read`);
+                for (const { triad, seventh } of keyChords(key, 0, 'auto')) {
+                    for (const { card } of [triad, seventh]) expect(readCardPath(cardPath(card))).toEqual(card);
+                }
             }
         }
     });

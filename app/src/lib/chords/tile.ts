@@ -24,7 +24,7 @@ export const chordTile: DrawChord = (card, options, { instrument, tuning, capo }
     if (instrument === 'bass') {
         const shape = arpeggioShape(tuning, sounding, capo);
         if (!shape) return {};
-        const detail = `Arpeggio, ${ordinal(shape.from)} fret`;
+        const detail = `Arpeggio, ${shape.from === 0 ? 'open' : `${ordinal(shape.from)} fret`}`;
         return {
             detail,
             diagram: {

@@ -47,8 +47,11 @@
         if (!hasChord || drawChord) return;
         import('#lib/chords/tile.ts').then(
             ({ chordTile }) => (drawChord = chordTile),
-            // The tiles keep their names, and still open.
-            (error: unknown) => console.warn('Chord tiles could not be drawn', error)
+            (error: unknown) => {
+                // The tiles keep their names, without the room for a box, and still open.
+                console.warn('Chord tiles could not be drawn', error);
+                drawChord = () => ({});
+            }
         );
     });
     const tiles = $derived.by(() => {

@@ -5,7 +5,8 @@
     either here remembers it (CTX-1.1). With a capo the chords are shapes (CTX-3.2, CTX-3.3).
 -->
 <script lang="ts">
-    import { PICKER_ROOTS, noteLabel, notePitchClass, soundingRoot, spellPitchClass } from '@fretdex/fretkit';
+    import { PICKER_ROOTS, noteLabel, notePitchClass, spellPitchClass } from '@fretdex/fretkit';
+    import { chordSounds } from '#lib/chords/card.ts';
     import { keyChords } from '#lib/chords/key-chords.ts';
     import { chordList } from '#lib/chords/list.ts';
     import { chordName } from '#lib/chords/names.ts';
@@ -92,7 +93,8 @@
     }
 
     function item(card: ChordCardRef) {
-        const sounds = chordName(soundingRoot(card.root, card.chord, capo, settings.current.accidentals), card.chord);
+        // Spelled as the key spells it, as its card does.
+        const sounds = chordName(chordSounds(card, capo, settings.current.accidentals, key), card.chord);
         return { card, aside: capo > 0 ? `${card.chord.name} · sounds ${sounds}` : card.chord.name };
     }
 </script>

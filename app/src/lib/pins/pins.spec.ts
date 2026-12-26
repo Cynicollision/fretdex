@@ -360,6 +360,8 @@ describe("a pin's tile", () => {
         const tile = pinTile('/chords/C/9', bass, NO_CUSTOM_TUNINGS, chordTile);
         expect(tile.detail).toMatch(/^Arpeggio, \d+(st|nd|rd|th) fret$/u);
         expect(neckOf(tile).cells).toHaveLength(5);
+        // From an open string, as E's is, it has no fret to name.
+        expect(pinTile('/chords/E/major', bass, NO_CUSTOM_TUNINGS, chordTile).detail).toBe('Arpeggio, open');
     });
 
     it('PIN-2.6 names the key of a pinned Chords list', () => {
