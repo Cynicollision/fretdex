@@ -364,6 +364,30 @@ describe("a pin's tile", () => {
         expect(pinTile('/chords/E/major', bass, NO_CUSTOM_TUNINGS, chordTile).detail).toBe('Arpeggio, open');
     });
 
+    it('CHD-6.4 draws a shape from Identify, without the voicing data, on guitar and bass', () => {
+        const tile = pinTile('/chords/identify?f=032010&inst=guitar', DEFAULT_SETTINGS, NO_CUSTOM_TUNINGS);
+        expect(tile).toMatchObject({
+            detail: 'Frets 032010',
+            diagram: { kind: 'box', voicing: { frets: [0, 3, 2, 0, 1, 0] }, title: 'Frets 032010' }
+        });
+        const range = (url: string) => neckOf(pinTile(url, bass, NO_CUSTOM_TUNINGS)).range;
+        expect(range('/chords/identify?f=x320')).toEqual({ from: 0, to: 3 });
+        expect(range('/chords/identify?f=8-7-5-x')).toEqual({ from: 5, to: 8 });
+        expect(range('/chords/identify?f=x-10-9-0')).toEqual({ from: 0, to: 10 });
+        expect(pinTile('/chords/identify', DEFAULT_SETTINGS, NO_CUSTOM_TUNINGS)).toEqual({});
+    });
+
+    it('CHD-6.4 and PIN-1.2 pin each shape on its own, in its tuning, by the name given', () => {
+        const pin = (f: string) =>
+            pinTarget(
+                { kind: 'card', card: { kind: 'identify' }, options: { f }, label: 'C/E' },
+                new URLSearchParams(),
+                DEFAULT_SETTINGS
+            );
+        expect(pin('032010')).toEqual({ url: '/chords/identify?f=032010&inst=guitar', label: 'C/E' });
+        expect(pinIdentity(pin('032010').url)).not.toBe(pinIdentity(pin('x32010').url));
+    });
+
     it('PIN-2.6 names the key of a pinned Chords list', () => {
         expect(pinTile('/chords?key=Fs-dorian', DEFAULT_SETTINGS, NO_CUSTOM_TUNINGS).detail).toBe('in F♯ Dorian');
         expect(pinTile('/chords?root=Eb', DEFAULT_SETTINGS, NO_CUSTOM_TUNINGS).detail).toBe('on E♭');

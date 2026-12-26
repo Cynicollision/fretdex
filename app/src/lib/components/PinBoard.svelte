@@ -42,7 +42,12 @@
     );
     // Drawing a chord takes the voicing data, which only a board with one loads. Offline it's from the precache.
     let drawChord: DrawChord | undefined = $state.raw();
-    const hasChord = $derived(board.pins.some(pin => pin.url.startsWith('/chords/')));
+    const hasChord = $derived(
+        board.pins.some(pin => {
+            const view = readPinnedView(pin.url);
+            return view?.kind === 'card' && view.card.kind === 'chord';
+        })
+    );
     $effect(() => {
         if (!hasChord || drawChord) return;
         import('#lib/chords/tile.ts').then(
@@ -210,7 +215,7 @@
     {:else if tile.diagram}
         <FretboardMini
             tuning={tile.diagram.tuning}
-            set={tile.diagram.set}
+            {...tile.diagram.set ? { set: tile.diagram.set } : {}}
             range={tile.diagram.range}
             capo={tile.diagram.capo}
             handedness={settings.current.handedness}

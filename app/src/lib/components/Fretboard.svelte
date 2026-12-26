@@ -48,7 +48,10 @@
     interface Props {
         /** The tuning's pitches, lowest string first. */
         tuning: readonly NoteName[];
-        set: NoteSet;
+        /** The notes shown wherever they fall; none without it, but `cells`. */
+        set?: NoteSet;
+        /** The notes to show in place of a set's, such as a shape's, one a string (CHD-6.1). */
+        cells?: readonly FretboardCell[];
         range: FretRange;
         capo?: number;
         labels: Labels;
@@ -67,6 +70,8 @@
         focus?: Focus;
         /** Lets an upright neck move past the position's frets, which it opens on: a card with no Full neck of its own. */
         roam?: boolean;
+        /** The fret an upright neck opens on where there's no position; the capo's or the first without it. */
+        opensOn?: number;
         /** The note sounding in a scale run, lit in the accent colour over whatever else it is (AUD-3.2). */
         playing?: { readonly string: number; readonly fret: number };
         ontap?: (tapped: TappedFret) => void;
@@ -75,6 +80,7 @@
     let {
         tuning,
         set,
+        cells: only,
         range,
         capo = 0,
         labels,
@@ -86,6 +92,7 @@
         marked,
         focus,
         roam = false,
+        opensOn,
         playing,
         ontap
     }: Props = $props();
@@ -97,7 +104,7 @@
     const neck: FretRange = $derived(
         focus ? { from: Math.min(range.from, focus.from), to: Math.max(range.to, focus.to) } : range
     );
-    const cells = $derived(mapScale(tuning, set, neck, capo));
+    const cells = $derived(only ?? (set ? mapScale(tuning, set, neck, capo) : []));
     const inFocus = $derived(new Set(focus?.cells.map(cell => `${String(cell.string)}:${String(cell.fret)}`)));
     function faded(cell: FretboardCell): boolean {
         if (focus && !inFocus.has(`${String(cell.string)}:${String(cell.fret)}`)) return true;
@@ -115,7 +122,7 @@
      * range's.
      */
     let chosen: { readonly among: string; readonly start: number } | undefined = $state();
-    const opens = $derived(focus ? focus.from : capo);
+    const opens = $derived(focus ? focus.from : (opensOn ?? capo));
     const among = $derived(`${String(opens)}:${String(along.from)}-${String(along.to)}:${String(length)}`);
     const start = $derived(
         Math.min(Math.max(chosen?.among === among ? chosen.start : opens, starts.first), starts.last)

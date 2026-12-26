@@ -25,11 +25,14 @@ export type ListPath = '/chords' | '/scales' | '/modes';
 /** A screen a back control can fall back to: Home, a module's list, or About, from Credits and licences. */
 export type ScreenPath = '/' | ListPath | '/about';
 
-/** A module or tool in the menu and Home's grid (APP-1.1), with its list's path once it's built. */
+/** Identify's path (CHD-6): a tool, though it's among the chords' URLs. */
+export const IDENTIFY_PATH = '/chords/identify';
+
+/** A module or tool in the menu and Home's grid (APP-1.1), with its path, a module's being its list, once it's built. */
 export interface ModuleEntry {
     readonly name: string;
-    /** Absent for a module a later milestone builds. */
-    readonly path?: ListPath;
+    /** Absent for one a later milestone builds. */
+    readonly path?: ListPath | typeof IDENTIFY_PATH;
 }
 
 /** The six modules (APP-1.1), in the menu's and the grid's order. */
@@ -42,14 +45,22 @@ export const MODULES: readonly ModuleEntry[] = [
     { name: 'Progressions' }
 ];
 
-/** The tools (APP-1.1): Identify in M02, the tuner and metronome after version 1. */
-export const TOOLS: readonly ModuleEntry[] = [{ name: 'Identify' }, { name: 'Tuner' }, { name: 'Metronome' }];
+/** The tools (APP-1.1): Identify, then the tuner and metronome after version 1. */
+export const TOOLS: readonly ModuleEntry[] = [
+    { name: 'Identify', path: IDENTIFY_PATH },
+    { name: 'Tuner' },
+    { name: 'Metronome' }
+];
 
-/** What a card's path names (APP-3.1): a chord card, a scale card, or the Modes overview of a major key (MODE-1). */
+/**
+ * What a card's path names (APP-3.1): a chord card, a scale card, the Modes overview of a major key (MODE-1), or
+ * Identify, whose shape is all in its options (CHD-6.4).
+ */
 export type Card =
     | { readonly kind: 'chord'; readonly root: NoteName; readonly chord: ChordType }
     | { readonly kind: 'scale'; readonly root: NoteName; readonly scale: ScaleType }
-    | { readonly kind: 'modes'; readonly root: NoteName };
+    | { readonly kind: 'modes'; readonly root: NoteName }
+    | { readonly kind: 'identify' };
 
 export type CardKind = Card['kind'];
 
@@ -62,6 +73,7 @@ export type ScaleCardRef = Extract<Card, { readonly kind: 'scale' }>;
 /** Each card's route, as SvelteKit names it. */
 export const CARD_ROUTES: Readonly<Record<string, CardKind>> = {
     '/chords/[root]/[quality]': 'chord',
+    '/chords/identify': 'identify',
     '/scales/[root]/[scale]': 'scale',
     '/modes/[root]': 'modes'
 };
@@ -96,13 +108,14 @@ export function readScaleCard(root: string, scale: string): ScaleCardRef | undef
  * The Modes overview of a major key (MODE-1.10): `/modes/Db` shows the modes of D♭ major. A key with a double sharp
  * or flat isn't read, as some of its modes' roots would need a triple one, which no card can open.
  */
-export function readModesCard(root: string): Card | undefined {
+export function readModesCard(root: string): Extract<Card, { readonly kind: 'modes' }> | undefined {
     const note = readRoot(root);
     return note === undefined || Math.abs(noteAlteration(note)) > 1 ? undefined : { kind: 'modes', root: note };
 }
 
 /** The card a path names, read as its route reads it (`/chords/A/m7`, `/scales/Fs/dorian`, `/modes/Db`), or `undefined`. */
 export function readCardPath(pathname: string): Card | undefined {
+    if (pathname === IDENTIFY_PATH) return { kind: 'identify' };
     const [first, ...rest] = pathname.split('/').slice(1).map(decodeSegment);
     if (first === 'chords' && rest.length === 2) return readChordCard(rest[0] ?? '', rest[1] ?? '');
     if (first === 'scales' && rest.length === 2) return readScaleCard(rest[0] ?? '', rest[1] ?? '');
@@ -127,12 +140,14 @@ export function cardPath(card: Card): string {
             return `/scales/${noteSlug(card.root)}/${card.scale.id}`;
         case 'modes':
             return `/modes/${noteSlug(card.root)}`;
+        case 'identify':
+            return IDENTIFY_PATH;
     }
 }
 
 /**
  * Where a card's back control goes when there's nothing to go back to (APP-1.3): a card's module list, or Home for
- * the Modes overview, which is its module's screen on another root.
+ * the Modes overview, which is its module's screen on another root, and for Identify, a tool.
  */
 export function cardModule(kind: CardKind): ScreenPath {
     switch (kind) {
@@ -141,6 +156,7 @@ export function cardModule(kind: CardKind): ScreenPath {
         case 'scale':
             return '/scales';
         case 'modes':
+        case 'identify':
             return '/';
     }
 }
@@ -167,6 +183,8 @@ export function cardTitle(card: Card): string {
             return `${noteLabel(card.root)} ${lowerName(card.scale.name)}`;
         case 'modes':
             return `Modes of ${noteLabel(card.root)} major`;
+        case 'identify':
+            return 'Identify';
     }
 }
 
@@ -189,6 +207,8 @@ export interface ViewOptions {
     readonly inv?: Exclude<InversionNumber, 0>;
     /** A chord's voicing, its frets as `voicingSlug` writes them (CHD-3.2). */
     readonly v?: string;
+    /** The shape Identify names, its frets written as `v`'s are (CHD-6.4); absent with every string muted. */
+    readonly f?: string;
     /** The key a chord was opened from, as `writeKey` writes it, for its numeral and the scale behind it (CHD-2.3, CHD-2.5). */
     readonly key?: string;
     /** The labels setting for this card alone (CTX-2.4). A chord card has no scale degrees (DIAG-2.4). */
@@ -201,7 +221,8 @@ export interface ViewOptions {
 const CARD_OPTIONS: Readonly<Record<CardKind, readonly (keyof ViewOptions)[]>> = {
     chord: ['inv', 'v', 'key', 'labels'],
     scale: ['pos', 'nps', 'oct1', 'oct2', 'deg', 'labels'],
-    modes: ['labels']
+    modes: ['labels'],
+    identify: ['f']
 };
 
 /** The options that choose a position, of which a card shows one at most, in the order the first present wins. */
@@ -253,6 +274,7 @@ export function readViewOptions(kind: CardKind, params: QueryParams): ViewOption
     const oct2 = pos === undefined && nps === undefined && oct1 === undefined ? whole('oct2', 2) : undefined;
     const inv = takes.includes('inv') ? INVERSIONS.find(number => String(number) === params.get('inv')) : undefined;
     const v = takes.includes('v') ? tidyVoicing(params.get('v')) : undefined;
+    const f = takes.includes('f') ? tidyVoicing(params.get('f')) : undefined;
     const key = takes.includes('key') ? readKey(params.get('key')) : undefined;
     const labels = takes.includes('labels')
         ? LABELS.find(label => label === params.get('labels') && !(kind === 'chord' && label === 'degrees'))
@@ -266,6 +288,7 @@ export function readViewOptions(kind: CardKind, params: QueryParams): ViewOption
         ...(deg === undefined ? {} : { deg }),
         ...(inv === undefined ? {} : { inv }),
         ...(v === undefined ? {} : { v }),
+        ...(f === undefined ? {} : { f }),
         ...(key === undefined ? {} : { key: writeKey(key) }),
         ...(labels === undefined ? {} : { labels })
     };

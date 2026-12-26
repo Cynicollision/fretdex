@@ -57,6 +57,7 @@ test('after the first load every route opens from its URL with no network (APP-4
     for (const [path, heading] of [
         ['/chords', 'Chords'],
         ['/chords/Bb/m7b5?capo=2', 'B♭m7♭5'],
+        ['/chords/identify?f=x32010', 'Identify'],
         ['/scales', 'Scales'],
         ['/scales/Ab/minor-blues?labels=notes', 'A♭ minor blues'],
         ['/modes', 'Modes of C major'],

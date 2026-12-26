@@ -14,7 +14,7 @@ export interface MappedNote {
     readonly code: IntervalCode;
     /** Its interval's short name from the root (`b3`). */
     readonly interval: string;
-    /** Its place in the set, 1 for the root. */
+    /** Its place in the set, 1 for the root; 0 for a note of a shape with no name, and so no root (`readShape`). */
     readonly degree: number;
 }
 

@@ -492,6 +492,32 @@ describe('Fretboard', () => {
         expect(caption).toContain('String 6, E: open E, 1 F, 3 G.');
         expect(caption).toContain('String 5, A: open A, 2 B, 3 C (root).');
     });
+
+    it('CHD-6.1 draws a shape’s own notes with no set, opened where it’s told, and names any fret tapped', async () => {
+        cleanup();
+        await page.viewport(UPRIGHT, 800);
+        const cells = mapScale(BASS, scale('C', 'major'), { from: 8, to: 10 }).filter(cell => cell.fret === 10);
+        const ontap = vi.fn<(tapped: TappedFret) => void>();
+        await render(Fretboard, {
+            tuning: BASS,
+            cells,
+            range: { from: 0, to: 15 },
+            labels: 'notes',
+            handedness: 'right',
+            title: 'Shape on bass',
+            opensOn: 8,
+            ontap
+        });
+        await expect.element(page.getByText('Frets 8–13')).toBeVisible();
+        expect(drawn()).toEqual(cells.map(({ string, fret, note }) => `${String(string)}:${String(fret)}:${note}`));
+
+        const svg = document.querySelector<SVGSVGElement>('svg.tappable');
+        const box = svg?.getBoundingClientRect() ?? new DOMRect();
+        // Just inside the first fret shown, on the lowest string.
+        const position = { x: 20, y: box.height - 45 };
+        await userEvent.click(page.elementLocator(svg ?? document.body), { position });
+        expect(ontap).toHaveBeenCalledWith({ string: 4, fret: 8, midi: 36, note: 'C2' });
+    });
 });
 
 describe('FretboardMini', () => {

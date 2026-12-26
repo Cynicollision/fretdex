@@ -69,6 +69,8 @@ describe('card paths', () => {
         expect(readCardPath('/scales')).toBeUndefined();
         expect(readCardPath('/scales/G/major/extra')).toBeUndefined();
         expect(readCardPath('/chords/G')).toBeUndefined();
+        expect(path(readCardPath('/chords/identify'))).toBe('/chords/identify');
+        expect(cardModule('identify')).toBe('/');
         expect(readCardPath('/triads/G/major')).toBeUndefined();
     });
 
@@ -149,6 +151,16 @@ describe('view options', () => {
         expect(options('scale', 'deg=6')).toEqual({ deg: '6' });
         for (const bad of ['deg=531', 'deg=133', 'deg=09', 'deg=1,3', 'deg='])
             expect(options('scale', bad)).toEqual({});
+    });
+});
+
+describe("Identify's options", () => {
+    it('CHD-6.4 reads the shape, dropping what cannot be one and the options of other cards', () => {
+        const options = (query: string) => readViewOptions('identify', new URLSearchParams(query));
+        expect(options('f=X-3-2-0-1-0&v=x32010&labels=notes')).toEqual({ f: 'x32010' });
+        expect(options('f=x320')).toEqual({ f: 'x320' });
+        for (const bad of ['f=', 'f=xxxxxx', 'f=x3y010', 'f=320']) expect(options(bad), bad).toEqual({});
+        expect(readViewOptions('chord', new URLSearchParams('f=x32010'))).toEqual({});
     });
 });
 
