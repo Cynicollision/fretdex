@@ -99,27 +99,43 @@ export interface BoxLayout {
     readonly marks: number;
 }
 
+/** Below the board of a box with no row of fingers. */
+const VIEW_FOOT = 4;
+
+/**
+ * The part of the neck a box shows, whatever its shape, as Identify's does while the shape is being set (CHD-6.1). It
+ * has no finger numbers, so nothing under the board.
+ */
+export interface BoxView {
+    /** The first fret, counted from the capo. */
+    readonly from: number;
+    readonly rows: number;
+    /** How wide the gutter by the highest string is, narrower than its usual width where the screen is. */
+    readonly high: number;
+}
+
 /**
  * Lays out a voicing's box (DIAG-2.2): from the nut where it's within the first four frets with an open string, or
- * starts at the 1st fret, and otherwise from its own lowest fret, so a shape looks the same wherever it is.
+ * starts at the 1st fret, and otherwise from its own lowest fret, so a shape looks the same wherever it is. Given a
+ * `view`, it shows those frets.
  */
-export function layBox(frets: VoicingFrets, capo: number, size: BoxSize, left: boolean): BoxLayout {
+export function layBox(frets: VoicingFrets, capo: number, size: BoxSize, left: boolean, view?: BoxView): BoxLayout {
     const z = BOX_SIZES[size];
     const fretted = frets.filter(fret => fret !== null && fret > 0) as number[];
     const lowest = fretted.length === 0 ? 1 : Math.min(...fretted);
     const highest = fretted.length === 0 ? 1 : Math.max(...fretted);
-    const nut = (frets.includes(0) && highest <= MIN_ROWS) || lowest === 1;
-    const first = nut ? 1 : lowest;
-    const count = Math.max(MIN_ROWS, highest - first + 1);
+    const nut = view ? view.from === 1 : (frets.includes(0) && highest <= MIN_ROWS) || lowest === 1;
+    const first = view?.from ?? (nut ? 1 : lowest);
+    const count = view?.rows ?? Math.max(MIN_ROWS, highest - first + 1);
     // The capo is thicker than the nut, so a full box makes room for it.
     const lift = size === 'full' && nut && capo > 0 ? CAPO.height - z.nut + 2 : 0;
     const top = z.top + lift;
-    const width = z.low + (frets.length - 1) * z.gap + z.high;
+    const width = z.low + (frets.length - 1) * z.gap + (view?.high ?? z.high);
     const mx = (x: number) => (left ? width - x : x);
     const strings = frets.map((_, i) => mx(z.low + i * z.gap));
     return {
         width,
-        height: top + count * z.fret + z.foot,
+        height: top + count * z.fret + (view ? VIEW_FOOT : z.foot),
         top,
         bottom: top + count * z.fret,
         left: Math.min(...strings) - z.overhang,

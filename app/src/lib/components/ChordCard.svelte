@@ -18,7 +18,6 @@
         readVoicing,
         simplerRoot,
         spellChord,
-        stringNumber,
         voicingNotes,
         voicingSlug,
         type FretboardCell,
@@ -26,7 +25,7 @@
         type Voicing
     } from '@fretdex/fretkit';
     import { RunPlayer } from '#lib/audio/run-player.svelte.ts';
-    import { playChord, playFret, playKey } from '#lib/audio/sound.ts';
+    import { playChord, playFret, playKey, stringNotes } from '#lib/audio/sound.ts';
     import { chordLabels, chordSounds, keyScale, numeralIn } from '#lib/chords/card.ts';
     import { hiddenVoicings } from '#lib/chords/hidden.svelte.ts';
     import { hiddenVoicing } from '#lib/chords/hidden.ts';
@@ -37,6 +36,7 @@
     import Fretboard from '#lib/components/Fretboard.svelte';
     import Keyboard from '#lib/components/Keyboard.svelte';
     import PinButton from '#lib/components/PinButton.svelte';
+    import PlayButtons from '#lib/components/PlayButtons.svelte';
     import VoicingMenu from '#lib/components/VoicingMenu.svelte';
     import RootPicker from '#lib/components/RootPicker.svelte';
     import Screen from '#lib/components/Screen.svelte';
@@ -176,16 +176,7 @@
 
     // Playing (AUD-2): a tap on the box repeats the last way chosen.
     function playVoicing(how: ChordPlay) {
-        if (!chosen) return;
-        const notes = notesOf(chosen).flatMap((note, i) =>
-            note === undefined ? [] : { string: stringNumber(i, view.tuning.length), midi: note.midi }
-        );
-        playChord(notes, how, view.instrument);
-    }
-
-    function choosePlay(how: ChordPlay) {
-        playVoicing(how);
-        if (how !== settings.current.chordPlay) void settings.update(s => ({ ...s, chordPlay: how }));
+        if (chosen) playChord(stringNotes(notesOf(chosen)), how, view.instrument);
     }
 
     // A swipe across the box, by one finger or the main button, steps as the buttons do, and isn't a tap.
@@ -272,10 +263,6 @@
     /** A symbol longer than this doesn't fit a quarter of a phone's width, so the inversions take two rows. */
     const LONG_NAME = 6;
     const INVERSION_NAMES = ['Root', '1st', '2nd', '3rd'];
-    const PLAYS: readonly { readonly how: ChordPlay; readonly label: string }[] = [
-        { how: 'strum', label: 'Strum' },
-        { how: 'block', label: 'Block' }
-    ];
 </script>
 
 {#snippet neck()}
@@ -390,17 +377,7 @@
 
         <div class="under">
             <p class="muted">Tap the box to hear it.</p>
-            <div class="plays" role="group" aria-label="How it plays">
-                {#each PLAYS as { how, label } (how)}
-                    <button
-                        type="button"
-                        aria-pressed={settings.current.chordPlay === how}
-                        onclick={() => choosePlay(how)}
-                    >
-                        {label}
-                    </button>
-                {/each}
-            </div>
+            <PlayButtons onplay={playVoicing} />
         </div>
 
         <div class="voicings">
@@ -614,20 +591,6 @@
     .run {
         flex: none;
         padding: 0;
-    }
-
-    .plays {
-        display: flex;
-        flex: none;
-    }
-
-    .plays button:first-child {
-        border-radius: var(--radius) 0 0 var(--radius);
-    }
-
-    .plays button:last-child {
-        border-left: 0;
-        border-radius: 0 var(--radius) var(--radius) 0;
     }
 
     .voicings {

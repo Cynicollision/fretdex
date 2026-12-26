@@ -1,14 +1,18 @@
 import {
     noteLabel,
+    readShape,
     scalePositions,
     spellScale,
+    voicingSlug,
     type FretRange,
     type FretboardCell,
     type MappedNote,
     type NoteName,
     type NoteSet,
-    type Voicing
+    type Voicing,
+    type VoicingFrets
 } from '@fretdex/fretkit';
+import { shapeCells, shapeFrets, shapeStart } from '#lib/chords/identify.ts';
 import { chordName } from '#lib/chords/names.ts';
 import { chosenPosition, positionLabel } from '#lib/scales/positions.ts';
 import { keyLabel } from '#lib/settings/key.ts';
@@ -271,10 +275,12 @@ export function pinPath(url: string): string {
 
 /**
  * What a pin is of, whatever its options: a card's path, or a list's path and filter (`/chords?key=A-minor`). A card or
- * list with a pin of the same identity shows it's pinned (PIN-1.2).
+ * list with a pin of the same identity shows it's pinned (PIN-1.2). A shape in Identify is its whole URL, as each is a
+ * thing of its own rather than another view of one card.
  */
 export function pinIdentity(url: string): string {
     const view = readPinnedView(url);
+    if (view?.kind === 'card' && view.card.kind === 'identify') return url;
     if (view?.kind !== 'list') return pinPath(url);
     return view.list + writeListQuery(view.list, readListFilter(view.list, view.params), {});
 }
@@ -286,6 +292,8 @@ export type Pinnable =
           readonly card: Card;
           /** What the card shows, where that's more than its URL says: a chord card's voicing. */
           readonly options?: ViewOptions;
+          /** The pin's first label, where it isn't the card's title: what Identify calls the shape. */
+          readonly label?: string;
       }
     | { readonly kind: 'list'; readonly list: ListPath; readonly filter: ListFilter };
 
@@ -299,7 +307,7 @@ export interface PinTarget {
  * The pin a view makes (PIN-1.1, PIN-1.4): its URL with its options, and its instrument, tuning and capo. Those are
  * the URL's override where it has one, and otherwise the settings' where they aren't the defaults (guitar in
  * Standard, no capo), so the pin opens as it was pinned on a device whose settings differ. A chord's voicing always
- * has its instrument and tuning, as its frets are only that chord in that tuning.
+ * has its instrument and tuning, as its frets are only that chord in that tuning, and so does Identify's shape.
  */
 export function pinTarget(view: Pinnable, params: QueryParams, settings: Settings): PinTarget {
     if (view.kind === 'list') {
@@ -308,10 +316,10 @@ export function pinTarget(view: Pinnable, params: QueryParams, settings: Setting
     }
     const { card } = view;
     const options = view.options ?? readViewOptions(card.kind, params);
-    const override = pinOverride(params, settings, options.v !== undefined);
+    const override = pinOverride(params, settings, options.v !== undefined || options.f !== undefined);
     return {
         url: cardPath(card) + writeQuery(card.kind, options, override),
-        label: card.kind === 'chord' ? chordName(card.root, card.chord, options.inv) : cardTitle(card)
+        label: view.label ?? (card.kind === 'chord' ? chordName(card.root, card.chord, options.inv) : cardTitle(card))
     };
 }
 
@@ -348,10 +356,11 @@ export function readPinnedView(url: string): PinnedView | undefined {
 export interface TileNeck {
     readonly kind: 'neck';
     readonly tuning: readonly NoteName[];
-    readonly set: NoteSet;
+    /** The scale's or chord's notes; absent for Identify's shape, which is its `cells`. */
+    readonly set?: NoteSet;
     readonly range: FretRange;
     readonly capo: number;
-    /** The position's notes, drawn in place of every note of the scale in the range. */
+    /** The position's or shape's notes, drawn in place of every note of the scale in the range. */
     readonly cells?: readonly FretboardCell[];
     readonly title: string;
 }
@@ -359,7 +368,7 @@ export interface TileNeck {
 /** A tile's chord box (DIAG-5.1). */
 export interface TileBox {
     readonly kind: 'box';
-    readonly voicing: Voicing;
+    readonly voicing: Pick<Voicing, 'frets' | 'barres'>;
     /** The note each string sounds, lowest string first. */
     readonly notes: readonly (MappedNote | undefined)[];
     readonly capo: number;
@@ -410,6 +419,10 @@ export function pinTile(url: string, settings: Settings, saved: CustomTunings, d
         const options = readViewOptions(view.card.kind, view.params);
         return { ...(drawChord ? drawChord(view.card, options, context) : { diagram: 'later' }), ...withContext };
     }
+    if (view.card.kind === 'identify') {
+        const { f } = readViewOptions(view.card.kind, view.params);
+        return { ...shapeTile(shapeFrets(f, context.tuning.length, context.capo), context), ...withContext };
+    }
     if (view.card.kind !== 'scale') return withContext;
 
     const set = spellScale(view.card.root, view.card.scale);
@@ -437,4 +450,25 @@ export function pinTile(url: string, settings: Settings, saved: CustomTunings, d
               title
           };
     return { detail, ...withContext, diagram };
+}
+
+/** The fewest frets a shape's tile shows on bass. */
+const SHAPE_FRETS = 4;
+
+/** The tile of a shape in Identify (CHD-6.4): its box, or on bass its notes on the neck, with its frets as text. */
+function shapeTile(frets: VoicingFrets, { instrument, tuning, capo }: ViewContext): PinTile {
+    if (frets.every(fret => fret === null)) return {};
+    // The notes have no labels here, so how they're spelled doesn't show.
+    const reading = readShape(tuning, frets, capo, 'auto');
+    const detail = `Frets ${voicingSlug(frets)}`;
+    if (instrument === 'guitar') {
+        const voicing = { frets, barres: [] };
+        return { detail, diagram: { kind: 'box', voicing, notes: reading.notes, capo, title: detail } };
+    }
+    const cells = shapeCells(frets, reading, capo);
+    const first = shapeStart(frets, SHAPE_FRETS);
+    // From the nut where the shape is at it, so its open strings have their place.
+    const from = first === 1 || frets.includes(0) ? capo : first + capo;
+    const to = Math.max(from + SHAPE_FRETS - 1, ...cells.map(cell => cell.fret));
+    return { detail, diagram: { kind: 'neck', tuning, range: { from, to }, capo, cells, title: detail } };
 }

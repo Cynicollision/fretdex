@@ -16,7 +16,8 @@
 
     interface Props {
         tuning: readonly NoteName[];
-        set: NoteSet;
+        /** The notes to draw wherever they fall in `range`, without `cells`. */
+        set?: NoteSet;
         range: FretRange;
         capo?: number;
         handedness: Handedness;
@@ -35,7 +36,7 @@
     const slots = $derived(range.to - range.from + 1);
     const slot = $derived((WIDTH - 2 * PAD) / slots);
     const gap = $derived((HEIGHT - 2 * PAD - 8) / Math.max(1, stringCount - 1));
-    const cells = $derived(only ?? mapScale(tuning, set, range, capo));
+    const cells = $derived(only ?? (set ? mapScale(tuning, set, range, capo) : []));
 
     function mx(x: number): number {
         return handedness === 'left' ? WIDTH - x : x;

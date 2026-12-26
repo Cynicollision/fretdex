@@ -16,6 +16,8 @@ export function cardHref(card: Card, query: Query = ''): ResolvedPathname {
             return resolve(`/scales/[root]/[scale]${query}`, { root: noteSlug(card.root), scale: card.scale.id });
         case 'modes':
             return resolve(`/modes/[root]${query}`, { root: noteSlug(card.root) });
+        case 'identify':
+            return resolve(`/chords/identify${query}`);
     }
 }
 

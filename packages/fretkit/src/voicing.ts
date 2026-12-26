@@ -90,7 +90,8 @@ export function voicingNotes(
     return frets.map((fret, i) => (fret === null ? undefined : find((open[i] ?? 0) + fret)));
 }
 
-function checkLength(strings: readonly NoteName[], frets: VoicingFrets): void {
+/** Throws unless there's a fret for each string. */
+export function checkLength(strings: readonly NoteName[], frets: VoicingFrets): void {
     if (frets.length !== strings.length) throw new Error('A voicing needs a fret for each string');
 }
 

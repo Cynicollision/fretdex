@@ -40,6 +40,14 @@ describe('layBox', () => {
         expect(left.gutter).toBeGreaterThan(left.right);
     });
 
+    it('CHD-6.1 shows the frets asked for, with a narrower gutter by the highest string', () => {
+        const view = { from: 4, rows: 5, high: 24 };
+        const shown = layBox([x, 3, 2, 0, 1, 0], 2, 'full', false, view);
+        expect(shown).toMatchObject({ nut: false, rows: [4, 5, 6, 7, 8], startsAt: 6, width: 72 + 220 + 24 });
+        expect(layBox([x, x, x, x, x, x], 0, 'full', false, { ...view, from: 1 }).nut).toBe(true);
+        expect(layBox([x, 3, 2, 0, 1, 0], 0, 'full', true, view).strings.at(-1)).toBe(24);
+    });
+
     it('DIAG-2.6 makes room for the capo above the marks’ place on the nut', () => {
         const open = [x, 3, 2, 0, 1, 0];
         expect(lay(open, 2).top).toBeGreaterThan(lay(open).top);

@@ -9,8 +9,8 @@ describe('sound', () => {
     it("AUD-4.1 and AUD-7.1 play a tapped fret in the instrument's voice, on its string's channel", () => {
         const play = vi.spyOn(sound, 'play').mockImplementation(() => {});
 
-        playFret({ string: 6, fret: 3, midi: 43, note: 'G2' }, 'guitar');
-        playFret({ string: 4, fret: 0, midi: 28, note: 'E1' }, 'bass');
+        playFret({ string: 6, midi: 43 }, 'guitar');
+        playFret({ string: 4, midi: 28 }, 'bass');
 
         expect(play.mock.calls).toEqual([
             [{ midi: 43, voice: 'guitar', channel: 'string:6' }],

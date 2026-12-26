@@ -62,10 +62,10 @@ Screens: **Chords** (`/chords`) and the chord card (`/chords/[root]/[quality]`, 
 
 | ID | Requirement | Status |
 |---|---|---|
-| CHD-6.1 | On guitar, Identify shall offer a blank chord box where the user sets a fret, open or mute on each string; on bass, a fretboard where the user taps notes. Its dots shall show note names whatever the label mode, as there's no root until the shape has a name. | Planned |
-| CHD-6.2 | As notes are set, it shall list the chord names they fit, simplest first, each linking to its chord card: inversions and slash chords included (`C/E`, `Am7/G`), and every name where the notes fit more than one (`Am7` and `C6/A`). Two notes shall be named as an interval (`b3`, minor third). | Planned |
-| CHD-6.3 | It shall work in the current tuning and with a capo, naming the shape and what it sounds (CTX-3.2), its dots showing the notes that sound (CTX-3.6). | Planned |
-| CHD-6.4 | The frets set shall be in the URL (`f=x32010`, written as `v` is, CHD-3.2), so a shape can be pinned, and the box shall play like any chord box (AUD-2). | Planned |
+| CHD-6.1 | On guitar, Identify shall offer a blank chord box, five frets high and moved a fret at a time by **Lower** and **Higher**, where a tap sets a string's fret, or mutes it if it was there already, and a tap above a string turns it open, or mutes it; a string set on a fret out of view shows the fret's number above it, and **Clear** mutes every string. On bass, a fretboard where the user taps notes, one a string. Its dots shall show note names whatever the label mode, spelled as the first name spells them, as there's no root until the shape has a name; its root is then the square. A note plays as it's set (AUD-4.1). | Implemented |
+| CHD-6.2 | As notes are set, it shall list the chord names they fit, simplest first, each linking to its chord card: inversions and slash chords included (`C/E`, `Am7/G`), and every name where the notes fit more than one (`Am7` and `C6/A`). A chord's notes may leave out what a voicing may (CHD-3.12). Simple is few notes, with none left out and the root lowest: `x32210` is `Am/C` before `C6`. A lowest note the chord hasn't, or a tension, makes a slash chord too (`C/Ab`, `C9/D`), the least simple; its card is the chord's own (CHD-5.3). On guitar any other name's card opens on the shape. Two notes shall be named as an interval from the lower (`b3`, minor third), a 5th or 4th as a power chord too (`E5`, `E5/B`). Where nothing fits, it says so and lists the notes. | Implemented |
+| CHD-6.3 | It shall work in the current tuning and with a capo, naming the shape and what it sounds (CTX-3.2), its dots showing the notes that sound (CTX-3.6). | Implemented |
+| CHD-6.4 | The frets set shall be in the URL (`f=x32010`, written as `v` is, CHD-3.2), so a shape can be pinned, each shape a pin of its own labeled by its first name; and **Strum** and **Block** shall play it (AUD-2), as a tap on the box sets a fret. | Implemented |
 
 ## Known gaps
 
@@ -75,4 +75,5 @@ Screens: **Chords** (`/chords`) and the chord card (`/chords/[root]/[quality]`, 
 
 - **The golden table** `packages/fretkit/golden/chords.md` has every quality on every picker root, in both spellings, with its inversions (THY's Notes).
 - **The voicings' golden table** `packages/fretkit/golden/voicings.md` has what a card lists for every quality on every root in every inversion in standard tuning, and for the everyday qualities in the other tunings.
+- **Identify's golden table** `packages/fretkit/golden/identify.md` has the names it gives the common voicings of every quality on C. A test names every voicing a card lists in standard tuning, on every root, as its own chord among the first four names, and none has more than six.
 - **The curated set** is `packages/fretkit/src/data/voicings.json`, written from chords-db by `app/scripts/import-chords-db.ts`, which says what it leaves out and changes, and `common-voicings.ts` beside it, which has the common shapes. chords-db has no usable `11`, `m13`, `7#11`, `7b13` or `7alt`, so those are all computed.

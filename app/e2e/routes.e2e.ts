@@ -5,6 +5,7 @@ const ROUTES: readonly [path: string, heading: string][] = [
     ['/chords', 'Chords'],
     ['/chords/A/m7b5', 'Am7♭5'],
     ['/chords/C/major?inv=1', 'C/E'],
+    ['/chords/identify?f=x32010', 'Identify'],
     ['/scales', 'Scales'],
     ['/scales/G/harmonic-minor', 'G harmonic minor'],
     ['/modes', 'Modes of C major'],

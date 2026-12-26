@@ -191,12 +191,13 @@ describe('the menu', () => {
         const links = menu().getByRole('link');
         await expect
             .poll(() => links.all().map(link => link.element().textContent.trim()))
-            .toEqual(['Home', 'Chords', 'Scales', 'Modes', 'Settings', 'About']);
+            .toEqual(['Home', 'Chords', 'Scales', 'Modes', 'Identify', 'Settings', 'About']);
         expect(links.all().map(link => link.element().getAttribute('href'))).toEqual([
             '/',
             '/chords',
             '/scales',
             '/modes',
+            '/chords/identify',
             '/settings',
             '/about'
         ]);
@@ -215,7 +216,7 @@ describe('the menu', () => {
             'Keys Coming later',
             'Progressions Coming later'
         ]);
-        expect(rows('Tools')).toEqual(['Identify Coming later', 'Tuner Coming later', 'Metronome Coming later']);
+        expect(rows('Tools')).toEqual(['Identify', 'Tuner Coming later', 'Metronome Coming later']);
 
         await menu().getByRole('button', { name: 'Close' }).click();
         await expect.element(menu()).not.toBeInTheDocument();

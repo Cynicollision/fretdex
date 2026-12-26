@@ -1,5 +1,5 @@
 import { AudioEngine, type Voice } from '@fretdex/audio';
-import type { Instrument } from '@fretdex/fretkit';
+import { stringNumber, type Instrument, type MappedNote } from '@fretdex/fretkit';
 import type { TappedFret } from '#lib/diagrams/fretboard.ts';
 import type { ChordPlay } from '#lib/settings/settings.ts';
 
@@ -15,7 +15,7 @@ export function instrumentVoice(instrument: Instrument): Voice {
 }
 
 /** Plays a tapped fret at the pitch it sounds, capo included, cutting only the note on its string (AUD-4.1, AUD-1.3). */
-export function playFret(tapped: TappedFret, instrument: Instrument): void {
+export function playFret(tapped: Pick<TappedFret, 'string' | 'midi'>, instrument: Instrument): void {
     sound.play({ midi: tapped.midi, voice: instrumentVoice(instrument), channel: `string:${String(tapped.string)}` });
 }
 
@@ -28,6 +28,13 @@ export function playKey(midi: number): void {
 export interface StringNote {
     readonly string: number;
     readonly midi: number;
+}
+
+/** The notes of a shape, given as each string's, lowest first, `undefined` for a muted one, for `playChord`. */
+export function stringNotes(notes: readonly (MappedNote | undefined)[]): StringNote[] {
+    return notes.flatMap((note, i) =>
+        note === undefined ? [] : { string: stringNumber(i, notes.length), midi: note.midi }
+    );
 }
 
 /** How far apart a strum's notes are, in seconds (AUD-2.1). */

@@ -5,7 +5,7 @@
 -->
 <script lang="ts">
     import type { Barre, MappedNote, VoicingFrets } from '@fretdex/fretkit';
-    import { BOX_SIZES, CAPO, barreSpan, fretY, layBox, type BoxSize } from '#lib/diagrams/chord-box.ts';
+    import { BOX_SIZES, CAPO, barreSpan, fretY, layBox, type BoxSize, type BoxView } from '#lib/diagrams/chord-box.ts';
     import { dotLabel, gauge } from '#lib/diagrams/fretboard.ts';
     import type { Handedness, Labels } from '#lib/settings/settings.ts';
 
@@ -20,6 +20,8 @@
         labels?: Labels;
         handedness: Handedness;
         size?: BoxSize;
+        /** The frets to show, whatever the shape; a string fretted past them has its fret's number above it (CHD-6.1). */
+        view?: BoxView;
         /** What it shows (`describeBox`), read out in place of the drawing (APP-6.4); without it, it's decoration. */
         description?: string;
     }
@@ -33,13 +35,14 @@
         labels = 'none',
         handedness,
         size = 'full',
+        view,
         description
     }: Props = $props();
 
     const z = $derived(BOX_SIZES[size]);
     const full = $derived(size === 'full');
     const r = $derived(z.dot / 2);
-    const layout = $derived(layBox(frets, capo, size, handedness === 'left'));
+    const layout = $derived(layBox(frets, capo, size, handedness === 'left', view));
     const capoNut = $derived(full && layout.nut && capo > 0);
     const nutHeight = $derived(capoNut ? CAPO.height : z.nut);
     const reach = $derived(capoNut ? CAPO.reach : 0);
@@ -139,6 +142,8 @@
                 {/if}
                 {#if text}<text class:long={[...text].length > 2} {x} y={layout.marks}>{text}</text>{/if}
             </g>
+        {:else if !layout.rows.includes(fret)}
+            <text class="away" class:root {x} y={layout.marks} data-note={note?.note}>{fret + capo}</text>
         {:else}
             {@const y = fretY(layout, fret, size)}
             <g class="dot" class:root data-note={note?.note} data-fret={fret}>
@@ -256,6 +261,10 @@
     }
 
     .open.root text {
+        fill: var(--accent);
+    }
+
+    .away.root {
         fill: var(--accent);
     }
 

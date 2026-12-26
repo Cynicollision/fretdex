@@ -18,7 +18,9 @@
     let { open, onclose }: Props = $props();
 
     const here = $derived(page.error ? undefined : page.url.pathname);
-    const hereModule = $derived(here === undefined ? undefined : moduleOfPath(here)?.path);
+    // A tool isn't in a module, though Identify's path is under Chords'.
+    const isTool = $derived(TOOLS.some(tool => tool.path === here));
+    const hereModule = $derived(here === undefined || isTool ? undefined : moduleOfPath(here)?.path);
 
     /** `page` on the screen itself, `true` on a card within a module, so both read as where the user is. */
     function current(path: string): 'page' | 'true' | undefined {

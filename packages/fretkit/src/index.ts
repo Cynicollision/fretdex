@@ -81,6 +81,7 @@ export {
 } from './mode';
 export { scalePositions, type CagedShape, type Position, type PositionGroup, type PositionKind } from './position';
 export { chordVoicings, readVoicing } from './chord-voicings';
+export { readShape, type ChordName, type RootAndBass, type ShapeInterval, type ShapeReading } from './identify';
 export { arpeggioShape, type ArpeggioShape } from './arpeggio';
 export {
     parseVoicing,
