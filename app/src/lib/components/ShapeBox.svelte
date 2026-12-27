@@ -8,6 +8,7 @@
     import { MAX_FRET, stringNumber, type MappedNote, type VoicingFrets } from '@fretdex/fretkit';
     import { BOX_ROWS, shapeStart } from '#lib/chords/identify.ts';
     import ChordBox from '#lib/components/ChordBox.svelte';
+    import StepRow from '#lib/components/StepRow.svelte';
     import { BOX_SIZES, layBox, type BoxView } from '#lib/diagrams/chord-box.ts';
     import type { Handedness } from '#lib/settings/settings.ts';
     import { untrack } from 'svelte';
@@ -42,11 +43,17 @@
     const down = (y: number) => `${String((y / layout.height) * 100)}%`;
 </script>
 
-<div class="steps" role="group" aria-label="Part of the neck">
-    <button type="button" disabled={from === 1} onclick={() => (chosen = from - 1)}>‹ Lower</button>
-    <span aria-live="polite">Frets {from + capo}–{from + capo + BOX_ROWS - 1}</span>
-    <button type="button" disabled={from === last} onclick={() => (chosen = from + 1)}>Higher ›</button>
-</div>
+<StepRow label="Part of the neck">
+    {#snippet before()}
+        <button type="button" class="step" disabled={from === 1} onclick={() => (chosen = from - 1)}>‹ Lower</button>
+    {/snippet}
+    <span class="frets" aria-live="polite">Frets {from + capo}–{from + capo + BOX_ROWS - 1}</span>
+    {#snippet after()}
+        <button type="button" class="step" disabled={from === last} onclick={() => (chosen = from + 1)}>
+            Higher ›
+        </button>
+    {/snippet}
+</StepRow>
 
 <div class="bleed" bind:clientWidth={measured}>
     <div class="box" role="group" aria-label="Shape">
@@ -82,16 +89,11 @@
 </div>
 
 <style>
-    .steps {
-        display: grid;
-        grid-template-columns: auto 1fr auto;
-        align-items: center;
-        gap: 8px;
+    .frets {
         color: var(--muted);
-        text-align: center;
     }
 
-    .steps button {
+    .step {
         min-height: var(--tap);
         min-width: var(--tap);
         padding: 0 12px;
@@ -104,7 +106,7 @@
         cursor: pointer;
     }
 
-    .steps button:disabled {
+    .step:disabled {
         color: var(--muted);
         opacity: 0.5;
         cursor: default;

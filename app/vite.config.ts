@@ -22,6 +22,10 @@ export default defineConfig({
                 kit: { adapterFallback: '404.html', spa: true },
                 // A new version installs in the background, takes over and reloads the app, so a launch picks it up (APP-4.3).
                 registerType: 'autoUpdate',
+                // The service worker and manifest are the site's, whichever page opens first. SvelteKit's own base is
+                // relative, which on a card (`/scales/G/dorian`) names files that aren't there (APP-4.2).
+                buildBase: '/',
+                scope: '/',
                 // Registered from src/routes/+layout.svelte.
                 injectRegister: false,
                 manifest: {

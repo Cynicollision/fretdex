@@ -97,7 +97,9 @@
             rx={capoNut ? 5 : 0}
         />
         {#if capoNut}
-            <text class="side" x={layout.gutter} y={layout.top - nutHeight / 2}>Capo {capo}</text>
+            <text class="side capo" class:wide={capo > 9} x={layout.gutter} y={layout.top - nutHeight / 2}>
+                Capo {capo}
+            </text>
         {/if}
     {:else}
         <text class="start" x={layout.gutter} y={layout.top + z.fret / 2}>
@@ -160,7 +162,7 @@
         {/if}
     {/each}
     {#if full && fingers}
-        <text class="side quiet" x={layout.gutter} y={footY}>Fingers</text>
+        <text class="side quiet" x={layout.fingersLabel} y={footY}>Fingers</text>
     {/if}
 </svg>
 
@@ -249,15 +251,11 @@
     }
 
     .dot .long {
-        font-size: 0.9375rem;
+        font-size: var(--text-s);
     }
 
     .open text {
         font-size: var(--text-s);
-    }
-
-    .open .long {
-        font-size: var(--text-xs);
     }
 
     .open.root text {
@@ -268,7 +266,19 @@
         fill: var(--accent);
     }
 
-    .side,
+    /* It fills its gutter already, so it doesn't grow with the system text (APP-6.5). */
+    .side {
+        font-size: 16px;
+    }
+
+    .capo {
+        font-size: 15px;
+    }
+
+    .capo.wide {
+        font-size: 14px;
+    }
+
     .small .start {
         font-size: var(--text-xs);
     }

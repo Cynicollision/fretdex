@@ -5,6 +5,7 @@
 <script lang="ts">
     import { voicingSlug, type MappedNote, type Voicing } from '@fretdex/fretkit';
     import { sameVoicing, voicingDetail, voicingName } from '#lib/chords/voicings.ts';
+    import { fretText } from '#lib/diagrams/chord-box.ts';
     import { settings } from '#lib/settings/store.svelte.ts';
     import ChordBox from './ChordBox.svelte';
     import Sheet from './Sheet.svelte';
@@ -87,7 +88,9 @@
                         </p>
                         <button
                             type="button"
-                            aria-label="Show again: {voicingName(voicing)}, {voicingDetail(voicing, capo)}"
+                            aria-label="Show again: {voicingName(voicing)}, {voicingDetail(voicing, capo)}, {fretText(
+                                voicing.frets
+                            )}"
                             onclick={() => onshow([voicing])}
                         >
                             Show again

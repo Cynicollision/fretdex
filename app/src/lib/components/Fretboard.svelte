@@ -20,6 +20,7 @@
         type NoteSet
     } from '@fretdex/fretkit';
     import NeckStrip from '#lib/components/NeckStrip.svelte';
+    import StepRow from '#lib/components/StepRow.svelte';
     import {
         DOUBLE_INLAYS,
         INLAYS,
@@ -250,22 +251,22 @@
 <figure class="fretboard" bind:clientWidth={measured}>
     <!-- A position that fits needs no Lower and Higher: the card steps through positions (DIAG-1.10). -->
     {#if !whole && (!focus || starts.last > starts.first)}
-        <div class="stretch" role="group" aria-label="Part of the neck">
-            {#snippet lower(side: 'start' | 'end')}
-                <button type="button" onclick={() => move(-1)} disabled={start === starts.first}>
-                    {side === 'start' ? '‹ Lower' : 'Lower ›'}
-                </button>
-            {/snippet}
-            {#snippet higher(side: 'start' | 'end')}
-                <button type="button" onclick={() => move(1)} disabled={start === starts.last}>
-                    {side === 'start' ? '‹ Higher' : 'Higher ›'}
-                </button>
-            {/snippet}
-            <!-- Each button is on the side of the neck it moves toward: the nut's side is lower (DIAG-1.5). -->
-            {@render (left ? higher : lower)('start')}
+        {#snippet lower(side: 'start' | 'end')}
+            <button type="button" class="step" onclick={() => move(-1)} disabled={start === starts.first}>
+                {side === 'start' ? '‹ Lower' : 'Lower ›'}
+            </button>
+        {/snippet}
+        {#snippet higher(side: 'start' | 'end')}
+            <button type="button" class="step" onclick={() => move(1)} disabled={start === starts.last}>
+                {side === 'start' ? '‹ Higher' : 'Higher ›'}
+            </button>
+        {/snippet}
+        <!-- Each button is on the side of the neck it moves toward: the nut's side is lower (DIAG-1.5). -->
+        <StepRow label="Part of the neck">
+            {#snippet before()}{@render (left ? higher : lower)('start')}{/snippet}
             <span class="frets" aria-live="polite">{rangeText}</span>
-            {@render (left ? lower : higher)('end')}
-        </div>
+            {#snippet after()}{@render (left ? lower : higher)('end')}{/snippet}
+        </StepRow>
     {/if}
     {#if layout}
         <!-- Taps are a convenience on top of the buttons and text; a screen reader reads the figure's caption. -->
@@ -565,14 +566,7 @@
         stroke-width: 3;
     }
 
-    .stretch {
-        display: grid;
-        grid-template-columns: auto 1fr auto;
-        align-items: center;
-        gap: 8px;
-    }
-
-    .stretch button {
+    .step {
         min-height: var(--tap);
         min-width: var(--tap);
         padding: 0 12px;
@@ -584,13 +578,12 @@
         font-size: var(--text-m);
     }
 
-    .stretch button:disabled {
+    .step:disabled {
         color: var(--muted);
         opacity: 0.5;
     }
 
     .frets {
-        text-align: center;
         color: var(--muted);
     }
 </style>

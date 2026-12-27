@@ -89,6 +89,14 @@ describe('describeBox', () => {
         );
     });
 
+    it('CHD-6.1 says a blank box has no notes', () => {
+        const frets = [x, x, x, x, x, x];
+        const notes = frets.map(() => undefined);
+        expect(describeBox('Shape', { frets, notes, barres: [] }, 0)).toBe(
+            'Shape: no notes; frets x x x x x x, lowest string first.'
+        );
+    });
+
     it('CTX-3.6 names the notes that sound with a capo, and where the frets count from', () => {
         expect(describe('G', 'A', '320003', 2)).toBe(
             'G: A, C♯, E, A, C♯, A; frets 3 2 0 0 0 3, lowest string first, counted from the capo at fret 2; fingers 2 1 0 0 0 3.'

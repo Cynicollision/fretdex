@@ -42,6 +42,21 @@ test('after the first load the app opens with no network (APP-4.2)', async ({ pa
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Fretdex');
 });
 
+test('a card opened first installs the whole app for offline use (APP-4.2)', async ({ page, context, browserName }) => {
+    test.skip(browserName !== 'chromium', 'service workers are tested in Chromium');
+
+    // As from a link someone was sent. The service worker has to be the site's, not one for the card's own folder.
+    await page.goto('/chords/C/major');
+    await installed(page);
+    expect(await page.evaluate(async () => (await navigator.serviceWorker.ready).scope)).toMatch(/:\d+\/$/u);
+
+    await context.setOffline(true);
+    await page.reload();
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('C');
+    await page.goto('/scales/G/dorian');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('G Dorian');
+});
+
 test('after the first load every route opens from its URL with no network (APP-4.2, APP-3.1)', async ({
     page,
     context,

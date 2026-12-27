@@ -10,8 +10,8 @@
 
 <Screen title="About" back="/">
     <p>
-        Fretdex is a reference for guitar and bass that works offline: scales and modes in any key and tuning, with
-        chords, keys and progressions on the way.
+        Fretdex is a reference for guitar and bass that works offline: scales, modes and chords in any key and tuning,
+        with keys and progressions on the way.
     </p>
     <p>
         It's free and open source, under the MIT licence. More about it is on GitHub:
@@ -27,6 +27,8 @@
     }
 
     a {
+        /* Tall enough to tap, without moving the lines apart (APP-5.1). */
+        padding-block: 12px;
         color: var(--accent);
     }
 </style>
