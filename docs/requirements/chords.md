@@ -1,8 +1,8 @@
 # Chords (`CHD`)
 
-The chords module: a list of chords by root and quality, and a card per chord with its notes, intervals and formula, its voicings as chord boxes, and its inversions. Voicings are the one place Fretdex uses hand-curated data (vision, principle 1); computed voicings fill the gaps.
+The chords module: a list of chords by root and quality, and a card per chord with its notes, intervals and formula, its voicings as chord boxes, its inversions, and a triad's small shapes on each set of three strings. Voicings are the one place Fretdex uses hand-curated data (vision, principle 1); computed voicings fill the gaps.
 
-Screens: **Chords** (`/chords`) and the chord card (`/chords/[root]/[quality]`, options `v` voicing and `inv` inversion; a quality is written as its symbol with sharps as `s`: `7s9`, and `major`, `mmaj7` and `6-9` for those whose symbol can't be a path), and **Identify** (`/chords/identify`, CHD-6).
+Screens: **Chords** (`/chords`) and the chord card (`/chords/[root]/[quality]`, options `v` voicing, `inv` inversion and, for a triad, `set` string set; a quality is written as its symbol with sharps as `s`: `7s9`, and `major`, `mmaj7` and `6-9` for those whose symbol can't be a path), and **Identify** (`/chords/identify`, CHD-6).
 
 ## CHD-1 The user can find a chord
 
@@ -20,7 +20,7 @@ Screens: **Chords** (`/chords`) and the chord card (`/chords/[root]/[quality]`, 
 | CHD-2.1 | The card shall show the chord's name with its common alternative symbols (`Am7b5`, `Aø7`), its notes spelled (THY-1.2), and its formula, the intervals from the root (`1 b3 b5 b7`). The box comes first on the card: only the name, one line of notes and formula, and the voicing's name with Previous and Next are above it (owner, 2026-12-23). | Implemented |
 | CHD-2.2 | The card shall show the chord on a small keyboard (DIAG-3). | Implemented |
 | CHD-2.3 | Where the card's URL has a key (`key`) and the chord is diatonic to it, the card shall show its roman numeral there (`ii` in G major). | Implemented |
-| CHD-2.4 | For a triad, the card shall link to the same triad in Triads (TRI). | Planned |
+| CHD-2.4 | For a triad, the card shall link to the same triad in Triads (TRI). Retired with that module (owner, 2026-12-26): its shapes are on the card (CHD-7). | Retired |
 | CHD-2.5 | The card shall show the chord's tones across the fret range on the current tuning (DIAG-1), with the scale of the URL's key behind them, its other notes dimmed, when it has one (DIAG-1.7). This takes the place of the arpeggio card (ARP, retired). | Implemented |
 | CHD-2.6 | Where references disagree on a chord's formula, it shall be: `7alt` with every altered tension, `1 3 b7 b9 #9 #11 b13`, as the altered scale has them (THY-1.1), a voicing playing some of them (owner, 2026-12-23); `11` without its major 3rd, `1 5 b7 9 11`, as it's usually played (owner, 2026-12-23), while `m11` keeps its `b3`; `13`, `maj13` and `m13` without the 11; and `7b13` with its 5th, `1 3 5 b7 b13`, without which it would be the same notes as `7#5`. | Implemented |
 
@@ -67,13 +67,21 @@ Screens: **Chords** (`/chords`) and the chord card (`/chords/[root]/[quality]`, 
 | CHD-6.3 | It shall work in the current tuning and with a capo, naming the shape and what it sounds (CTX-3.2), its dots showing the notes that sound (CTX-3.6). | Implemented |
 | CHD-6.4 | The frets set shall be in the URL (`f=x32010`, written as `v` is, CHD-3.2), so a shape can be pinned, each shape a pin of its own labeled by its first name; and **Strum** and **Block** shall play it (AUD-2), as a tap on the box sets a fret. | Implemented |
 
-## Known gaps
+## CHD-7 The user can find a triad on any three strings (guitar)
 
-- **CHD-2.4:** there's no Triads module to link to yet; whether there will be is decided at M02 T7.
+The small shapes used for comping and for finding a chord anywhere on the neck: close-voiced, one note on each of three neighbouring strings. They take the place of a Triads module (TRI, retired; owner, 2026-12-26). Sus and spread triads are later (the backlog).
+
+| ID | Requirement | Status |
+|---|---|---|
+| CHD-7.1 | On guitar, the card of a major, minor, diminished or augmented triad shall offer **Strings** over its neck: **All**, the neck as every chord has it (CHD-2.5), and the sets **1–3**, **2–4**, **3–5** and **4–6**. The choice is the URL's `set` (1 is strings 1–3, 4 is strings 4–6), All when it has none. Changing the root keeps it. Other chords, and bass, have no such choice and ignore `set`. | Implemented |
+| CHD-7.2 | With a set chosen, the neck shall show every shape of the triad on those strings that is whole within the fret range, in every inversion, however far it stretches, and no other notes: not the scale of the URL's key either, whose notes would be among the shapes'. Where none is whole within it, as with a high capo, the card says so. | Implemented |
+| CHD-7.3 | A line shall join each shape's notes, with its inversion beside it (**Root**, **1st**, **2nd**); one the stretch of neck on screen cuts off runs on past the edge. Tapping a shape plays it the last way chosen, Strum or Block (AUD-2.2), and names it under the neck, with what it sounds. A fret outside the shapes plays and is named by itself, as on All, by its interval where it's in the chord. | Implemented |
+| CHD-7.4 | Shapes shall be computed for the current tuning and capo, so they work in any. A pin of the card keeps its set, which its tile names. | Implemented |
 
 ## Notes
 
 - **The golden table** `packages/fretkit/golden/chords.md` has every quality on every picker root, in both spellings, with its inversions (THY's Notes).
 - **The voicings' golden table** `packages/fretkit/golden/voicings.md` has what a card lists for every quality on every root in every inversion in standard tuning, and for the everyday qualities in the other tunings.
 - **Identify's golden table** `packages/fretkit/golden/identify.md` has the names it gives the common voicings of every quality on C. A test names every voicing a card lists in standard tuning, on every root, as its own chord among the first four names, and none has more than six.
+- **The triads' golden table** `packages/fretkit/golden/triads.md` has every triad's shapes on every string set, on every picker root, in standard tuning and DADGAD.
 - **The curated set** is `packages/fretkit/src/data/voicings.json`, written from chords-db by `app/scripts/import-chords-db.ts`, which says what it leaves out and changes, and `common-voicings.ts` beside it, which has the common shapes. chords-db has no usable `11`, `m13`, `7#11`, `7b13` or `7alt`, so those are all computed.

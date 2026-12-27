@@ -20,6 +20,16 @@ export interface TappedFret {
     readonly cell?: FretboardCell;
 }
 
+/** Notes on neighbouring strings played together, joined by a line on the neck, such as a triad's (CHD-7.3). */
+export interface NeckShape {
+    /** Its notes, lowest string first. */
+    readonly cells: readonly FretboardCell[];
+    /** What's written beside it on the neck: "1st". */
+    readonly label: string;
+    /** What the text alternative calls it: "1st inversion". */
+    readonly name: string;
+}
+
 /** The fretboard's sizes, in CSS pixels (02-architecture.md's Styling). */
 export const SIZES = {
     /** Around the neck, so a dot at the edge isn't clipped. */
@@ -163,6 +173,21 @@ export function stringY(layout: NeckLayout, string: number): number {
     return layout.top + SIZES.gap * (string - 1);
 }
 
+/**
+ * The string a shape's label is written on, beside the shape's own, and the note it's written under or over: the next
+ * string down, or up where the shape has the lowest. `undefined` where there's no string to spare.
+ */
+export function labelSpot(
+    { cells }: NeckShape,
+    stringCount: number
+): { readonly string: number; readonly fret: number } | undefined {
+    const low = cells[0];
+    const high = cells.at(-1);
+    if (low && low.string < stringCount) return { string: low.string + 1, fret: low.fret };
+    if (high && high.string > 1) return { string: high.string - 1, fret: high.fret };
+    return undefined;
+}
+
 /** A string's thickness: from 3.2 for the lowest to 1 for the highest. */
 export function gauge(string: number, stringCount: number): number {
     return stringCount <= 1 ? 2 : 1 + ((string - 1) * 2.2) / (stringCount - 1);
@@ -203,6 +228,20 @@ export function describeFretboard(
             });
         const name = open === undefined ? '' : `, ${noteLabel(notePitchName(open))}`;
         lines.push(`String ${String(string)}${name}: ${notes.length === 0 ? 'none' : notes.join(', ')}.`);
+    }
+    return lines;
+}
+
+/** The text alternative of a neck with shapes on it (APP-6.4): "Root position: string 3 fret 5 C, string 2 fret 5 E, …". */
+export function describeShapes(title: string, shapes: readonly NeckShape[], capo: number): string[] {
+    const lines = [title + (capo > 0 ? `, capo ${String(capo)}` : '') + '.'];
+    if (shapes.length === 0) lines.push('No shapes.');
+    for (const { name, cells } of shapes) {
+        const notes = cells.map(({ string, fret, note }) => {
+            const where = fret === capo ? (capo > 0 ? 'at the capo' : 'open') : `fret ${String(fret)}`;
+            return `string ${String(string)} ${where} ${noteLabel(notePitchName(note))}`;
+        });
+        lines.push(`${name}: ${notes.join(', ')}.`);
     }
     return lines;
 }

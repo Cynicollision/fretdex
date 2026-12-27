@@ -12,7 +12,7 @@ One box at the top of every screen that jumps straight to a card from what a pla
 | SRCH-1.4 | It shall read scales and modes as root plus name, in any case, with sharps as `#` or `s` and flats as `b`: `F# dorian`, `fs dorian`, `Bb minor pentatonic`, `a harmonic minor`. | Planned |
 | SRCH-1.5 | It shall read progressions by numerals or name, with an optional key: `ii V I in Bb`, `2 5 1 Bb`, `12 bar blues in A`, `andalusian in E`. | Planned |
 | SRCH-1.6 | It shall read keys (`Bb major`, `key of E`, `C#m`). | Planned |
-| SRCH-1.7 | It shall also match module, tool and screen names (`circle`, `triads`, `identify`, `settings`, and later `tuner` and `metronome`), tunings (`drop d`, which offers to switch tuning) and the capo (`capo 2`, which offers to set it). | Planned |
+| SRCH-1.7 | It shall also match module, tool and screen names (`circle`, `identify`, `settings`, and later `tuner` and `metronome`), tunings (`drop d`, which offers to switch tuning) and the capo (`capo 2`, which offers to set it). | Planned |
 | SRCH-1.8 | Search shall work offline and return results as the user types, within 50 ms per keystroke. | Planned |
 | SRCH-1.9 | With nothing typed, it shall show recents (PIN-4). | Planned |
 | SRCH-1.10 | Where the text names several things (`E`), results shall rank the chord first, then the key, and scales on that root. | Planned |

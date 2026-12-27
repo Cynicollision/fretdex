@@ -1,17 +1,21 @@
 import {
+    chordType,
     mapScale,
     noteSet,
     scalePositions,
     scaleType,
+    spellChord,
     spellScale,
+    triadShapes,
     type FretboardCell,
     type FretRange,
-    type NoteName
+    type NoteName,
+    type StringSet
 } from '@fretdex/fretkit';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { cleanup, render } from 'vitest-browser-svelte';
-import type { TappedFret } from '#lib/diagrams/fretboard.ts';
+import type { NeckShape, TappedFret } from '#lib/diagrams/fretboard.ts';
 import Fretboard from './Fretboard.svelte';
 import FretboardMini from './FretboardMini.svelte';
 
@@ -37,6 +41,7 @@ interface Options {
     width?: number;
     focus?: { from: number; to: number; cells: readonly { string: number; fret: number }[] };
     roam?: boolean;
+    shapes?: readonly NeckShape[];
     ontap?: (tapped: TappedFret) => void;
 }
 
@@ -53,6 +58,7 @@ async function show(options: Options = {}) {
         title: 'C major on guitar',
         ...(options.focus ? { focus: options.focus } : {}),
         ...(options.roam ? { roam: true } : {}),
+        ...(options.shapes ? { shapes: options.shapes } : {}),
         ...(options.ontap ? { ontap: options.ontap } : {})
     });
 }
@@ -517,6 +523,45 @@ describe('Fretboard', () => {
         const position = { x: 20, y: box.height - 45 };
         await userEvent.click(page.elementLocator(svg ?? document.body), { position });
         expect(ontap).toHaveBeenCalledWith({ string: 4, fret: 8, midi: 36, note: 'C2' });
+    });
+});
+
+describe('Fretboard with shapes', () => {
+    const major = chordType('major');
+    if (!major) throw new Error('No major chord');
+    const shapesOn = (set: StringSet) =>
+        triadShapes(STANDARD, spellChord('C', major), set, { from: 0, to: 15 }).map(({ inversion, cells }) => ({
+            cells,
+            label: ['Root', '1st', '2nd'][inversion] ?? '',
+            name: ['Root position', '1st inversion', '2nd inversion'][inversion] ?? ''
+        }));
+    const labels = () => Array.from(document.querySelectorAll('.shape-label'), label => label.textContent);
+    const lines = () =>
+        Array.from(document.querySelectorAll('.shape'), line =>
+            (line.getAttribute('points') ?? '').split(' ').filter(point => point !== '')
+        );
+
+    it('CHD-7.3 draws only the shapes’ notes, a line through each shape and its label', async () => {
+        await show({ shapes: shapesOn(1), labels: 'intervals' });
+        expect(drawn()).toHaveLength(12);
+        expect(labels()).toEqual(['2nd', 'Root', '1st', '2nd']);
+        expect(lines().map(points => points.length)).toEqual([3, 3, 3, 3]);
+        const figure = document.querySelector('figcaption')?.textContent;
+        expect(figure).toContain('Root position: string 3 fret 5 C, string 2 fret 5 E, string 1 fret 3 G.');
+    });
+
+    it('CHD-7.3 runs the line of a shape the stretch cuts off past its edge, either way round', async () => {
+        for (const handedness of ['right', 'left'] as const) {
+            // Frets 0 to 6 have all of `3 3 2` and only the highest note of `8 7 5`.
+            await show({ shapes: shapesOn(4), width: UPRIGHT, handedness });
+            expect(drawn()).toHaveLength(4);
+            const width = Number(document.querySelector('.fretboard svg')?.getAttribute('width'));
+            const [whole, cut, ...rest] = lines().map(points => points.map(point => Number(point.split(',')[0])));
+            expect(whole?.every(x => x > 0 && x < width)).toBe(true);
+            expect(cut).toHaveLength(3);
+            expect(handedness === 'right' ? (cut?.[0] ?? 0) > width : (cut?.[0] ?? 0) < 0).toBe(true);
+            expect(rest.every(points => points.length === 0)).toBe(true);
+        }
     });
 });
 

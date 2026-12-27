@@ -1,6 +1,7 @@
 import {
     MAX_STRINGS,
     MIN_STRINGS,
+    STRING_SETS,
     chordType,
     noteAlteration,
     noteLabel,
@@ -13,7 +14,8 @@ import {
     type ChordType,
     type InversionNumber,
     type NoteName,
-    type ScaleType
+    type ScaleType,
+    type StringSet
 } from '@fretdex/fretkit';
 import { chordName } from '#lib/chords/names.ts';
 import { KEY_MODES, type Labels, type PickedKey, type Settings } from '#lib/settings/settings.ts';
@@ -35,11 +37,10 @@ export interface ModuleEntry {
     readonly path?: ListPath | typeof IDENTIFY_PATH;
 }
 
-/** The six modules (APP-1.1), in the menu's and the grid's order. */
+/** The five modules (APP-1.1), in the menu's and the grid's order. */
 export const MODULES: readonly ModuleEntry[] = [
     { name: 'Chords', path: '/chords' },
     { name: 'Scales', path: '/scales' },
-    { name: 'Triads' },
     { name: 'Modes', path: '/modes' },
     { name: 'Keys' },
     { name: 'Progressions' }
@@ -207,6 +208,8 @@ export interface ViewOptions {
     readonly inv?: Exclude<InversionNumber, 0>;
     /** A chord's voicing, its frets as `voicingSlug` writes them (CHD-3.2). */
     readonly v?: string;
+    /** The three strings a triad's neck shows its shapes on (CHD-7.1); absent for every string. */
+    readonly set?: StringSet;
     /** The shape Identify names, its frets written as `v`'s are (CHD-6.4); absent with every string muted. */
     readonly f?: string;
     /** The key a chord was opened from, as `writeKey` writes it, for its numeral and the scale behind it (CHD-2.3, CHD-2.5). */
@@ -219,7 +222,7 @@ export interface ViewOptions {
 
 /** The options each card takes, in the order its URL writes them. */
 const CARD_OPTIONS: Readonly<Record<CardKind, readonly (keyof ViewOptions)[]>> = {
-    chord: ['inv', 'v', 'key', 'labels'],
+    chord: ['inv', 'v', 'set', 'key', 'labels'],
     scale: ['pos', 'nps', 'oct1', 'oct2', 'deg', 'labels'],
     modes: ['labels'],
     identify: ['f']
@@ -274,6 +277,7 @@ export function readViewOptions(kind: CardKind, params: QueryParams): ViewOption
     const oct2 = pos === undefined && nps === undefined && oct1 === undefined ? whole('oct2', 2) : undefined;
     const inv = takes.includes('inv') ? INVERSIONS.find(number => String(number) === params.get('inv')) : undefined;
     const v = takes.includes('v') ? tidyVoicing(params.get('v')) : undefined;
+    const set = takes.includes('set') ? STRING_SETS.find(number => String(number) === params.get('set')) : undefined;
     const f = takes.includes('f') ? tidyVoicing(params.get('f')) : undefined;
     const key = takes.includes('key') ? readKey(params.get('key')) : undefined;
     const labels = takes.includes('labels')
@@ -288,6 +292,7 @@ export function readViewOptions(kind: CardKind, params: QueryParams): ViewOption
         ...(deg === undefined ? {} : { deg }),
         ...(inv === undefined ? {} : { inv }),
         ...(v === undefined ? {} : { v }),
+        ...(set === undefined ? {} : { set }),
         ...(f === undefined ? {} : { f }),
         ...(key === undefined ? {} : { key: writeKey(key) }),
         ...(labels === undefined ? {} : { labels })

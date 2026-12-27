@@ -195,6 +195,16 @@ describe('chord card options', () => {
         }
     });
 
+    it('CHD-7.1 reads a set of three strings, and keeps it when another option changes', () => {
+        expect(options('set=1')).toEqual({ set: 1 });
+        expect(options('set=4')).toEqual({ set: 4 });
+        for (const bad of ['set=0', 'set=5', 'set=', 'set=1-3']) expect(options(bad), bad).toEqual({});
+        expect(readViewOptions('scale', new URLSearchParams('set=1'))).toEqual({});
+        const from = new URLSearchParams('set=2&v=x32010&key=G-major');
+        expect(withViewOption('chord', from, DEFAULT_SETTINGS, 'inv', 1)).toBe('?inv=1&set=2&key=G-major');
+        expect(withViewOption('chord', from, DEFAULT_SETTINGS, 'set', undefined)).toBe('?v=x32010&key=G-major');
+    });
+
     it('CHD-2.3 reads a key as it writes it', () => {
         expect(writeKey({ root: 'F#', mode: 'dorian' })).toBe('Fs-dorian');
         expect(readKey('Bb-minor')).toEqual({ root: 'Bb', mode: 'minor' });

@@ -67,7 +67,9 @@
         display: grid;
     }
 
+    /* The columns are at least a tap target wide without it, and five wouldn't fit a 320-wide phone with it. */
     .columns label {
+        min-width: 0;
         padding: 0 4px;
     }
 

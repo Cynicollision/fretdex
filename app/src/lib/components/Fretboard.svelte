@@ -4,7 +4,7 @@
     of up to six frets that Lower and Higher move a fret at a time, over a strip of the whole neck that a tap or a drag
     moves it along (DIAG-1.10). Given a position, its notes are at full strength and the rest dimmed (DIAG-1.3), and
     upright it shows the position's frets, with Lower and Higher only when they don't fit. The stretch follows a scale
-    run's playing note.
+    run's playing note. Given shapes, it shows their notes alone, each shape's joined by a line (CHD-7.3).
 -->
 <script lang="ts">
     import {
@@ -26,14 +26,17 @@
         SIZES,
         centredStart,
         describeFretboard,
+        describeShapes,
         dotLabel,
         gauge,
+        labelSpot,
         layNeck,
         stretchAt,
         stretchLength,
         stretchStarts,
         stringY,
         type FretSpace,
+        type NeckShape,
         type TappedFret
     } from '#lib/diagrams/fretboard.ts';
     import type { Handedness, Labels } from '#lib/settings/settings.ts';
@@ -52,6 +55,8 @@
         set?: NoteSet;
         /** The notes to show in place of a set's, such as a shape's, one a string (CHD-6.1). */
         cells?: readonly FretboardCell[];
+        /** Shapes whose notes are shown in place of a set's, each joined by a line and labeled beside it (CHD-7.3). */
+        shapes?: readonly NeckShape[];
         range: FretRange;
         capo?: number;
         labels: Labels;
@@ -81,6 +86,7 @@
         tuning,
         set,
         cells: only,
+        shapes,
         range,
         capo = 0,
         labels,
@@ -104,7 +110,9 @@
     const neck: FretRange = $derived(
         focus ? { from: Math.min(range.from, focus.from), to: Math.max(range.to, focus.to) } : range
     );
-    const cells = $derived(only ?? (set ? mapScale(tuning, set, neck, capo) : []));
+    const cells = $derived(
+        only ?? shapes?.flatMap(shape => shape.cells) ?? (set ? mapScale(tuning, set, neck, capo) : [])
+    );
     const inFocus = $derived(new Set(focus?.cells.map(cell => `${String(cell.string)}:${String(cell.fret)}`)));
     function faded(cell: FretboardCell): boolean {
         if (focus && !inFocus.has(`${String(cell.string)}:${String(cell.fret)}`)) return true;
@@ -167,16 +175,33 @@
     );
     // With a position, the text alternative lists its notes alone (APP-6.4), as the title names it.
     const description = $derived(
-        describeFretboard(
-            title,
-            tuning,
-            focus ? cells.filter(cell => inFocus.has(`${String(cell.string)}:${String(cell.fret)}`)) : cells,
-            capo
-        )
+        shapes
+            ? describeShapes(title, shapes, capo)
+            : describeFretboard(
+                  title,
+                  tuning,
+                  focus ? cells.filter(cell => inFocus.has(`${String(cell.string)}:${String(cell.fret)}`)) : cells,
+                  capo
+              )
     );
 
     function spaceOf(fret: number): FretSpace | undefined {
         return layout?.spaces.find(space => space.fret === fret);
+    }
+
+    /** Where a fret's middle is, or would be if the neck went on past the stretch shown. */
+    function middleOf(fret: number): number {
+        const space = spaceOf(fret);
+        if (space) return centre(space);
+        const end = fret < shown.from ? fretted[0] : fretted.at(-1);
+        return end ? centre(end) + (left ? -1 : 1) * (fret - end.fret) * (end.x1 - end.x0) : 0;
+    }
+
+    /** A shape's line as an SVG polyline's points: one the stretch cuts off runs on past its edge. */
+    function linePoints({ cells: notes }: NeckShape): string {
+        if (!layout || !notes.some(({ fret }) => spaceOf(fret))) return '';
+        const y = (string: number) => (layout ? stringY(layout, string) : 0);
+        return notes.map(({ string, fret }) => `${String(middleOf(fret))},${String(y(string))}`).join(' ');
     }
 
     function tap(event: MouseEvent) {
@@ -327,6 +352,21 @@
             {#each numbered as space (space.fret)}
                 <text class="number" x={centre(space)} y={layout.bottom + SIZES.overhang + 20}>{space.fret}</text>
             {/each}
+            {#each shapes ?? [] as shape, i (i)}
+                {@const spot = labelSpot(shape, stringCount)}
+                {@const space = spot && spaceOf(spot.fret)}
+                <polyline class="shape" points={linePoints(shape)} />
+                {#if spot && space}
+                    <text
+                        class="shape-label"
+                        class:open={spot.fret === 0}
+                        x={centre(space)}
+                        y={stringY(layout, spot.string)}
+                    >
+                        {shape.label}
+                    </text>
+                {/if}
+            {/each}
             {#each visible as cell (`${String(cell.string)}:${String(cell.fret)}`)}
                 {@const space = spaceOf(cell.fret)}
                 {#if space}
@@ -443,6 +483,29 @@
     .number {
         fill: var(--muted);
         font-weight: 600;
+    }
+
+    .shape {
+        fill: none;
+        stroke: var(--note);
+        stroke-width: 5;
+        stroke-linejoin: round;
+        opacity: 0.6;
+    }
+
+    .shape-label {
+        fill: var(--note);
+        /* The neck's colour round the letters hides the string behind them. */
+        stroke: var(--neck);
+        stroke-width: 8;
+        stroke-linejoin: round;
+        paint-order: stroke;
+    }
+
+    /* The open strings are beside the neck, on the page. */
+    .shape-label.open {
+        fill: var(--text);
+        stroke: var(--bg);
     }
 
     .dot circle {

@@ -44,7 +44,11 @@ export const chordTile: DrawChord = (card, options, { instrument, tuning, capo }
     const asked = frets && readVoicing(tuning, chord, frets, capo);
     const voicing = asked?.inversion === inversion ? asked : chordVoicings(tuning, chord, inversion, capo)[0];
     if (!voicing) return {};
-    const detail = voicingLine(voicing, capo);
+    // The strings its neck shows shapes on tell it from a pin of the same voicing (CHD-7.4).
+    const strings = card.chord.group === 'triads' ? options.set : undefined;
+    const detail =
+        voicingLine(voicing, capo) +
+        (strings === undefined ? '' : ` · strings ${String(strings)}–${String(strings + 2)}`);
     return {
         detail,
         diagram: {

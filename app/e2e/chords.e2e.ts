@@ -352,3 +352,83 @@ test('CHD-3.6 never moves on to a voicing already hidden, though a link opened i
     await expect.poll(() => where(page)).toBe('/chords/D/m7');
     await expect(strip(page).getByRole('button')).toHaveCount(9);
 });
+
+test('CHD-7 shows a triad’s shapes on three strings, plays one tapped, and keeps the set on another root', async ({
+    page
+}) => {
+    await page.goto('/chords/C/major?key=G-major');
+    const strings = page.getByRole('group', { name: 'Strings', exact: true });
+    await expect(strings.getByRole('radio', { name: 'All' })).toBeChecked();
+    await expect(page.locator('.fretboard .dot.ring').first()).toBeVisible();
+
+    await strings.getByText('1–3').click();
+    await expect.poll(() => where(page)).toBe('/chords/C/major?set=1&key=G-major');
+    // The key's scale is left out, as its notes would be among the shapes'.
+    await expect(page.locator('.fretboard .dot.ring')).toHaveCount(0);
+    await expect(page.locator('.fretboard .dot')).toHaveCount(6);
+    await expect(page.locator('.fretboard .shape-label')).toHaveText(['2nd', 'Root']);
+    await page.locator('.dot[data-string="3"][data-fret="5"]').click();
+    await expect(page.getByText('Root position · C · C E G')).toBeVisible();
+    // Off the shapes, a fret is still named as the chord's note, or as outside it, by itself.
+    await page.locator('.fretboard svg[data-frets]').click({ position: await fretSpot(page, 5, 3) });
+    await expect(page.getByText('C3 · string 5, fret 3 · 1')).toBeVisible();
+    await page.locator('.fretboard svg[data-frets]').click({ position: await fretSpot(page, 5, 5) });
+    await expect(page.getByText('D3 · string 5, fret 5 · not in the chord')).toBeVisible();
+
+    await page.getByText('Root: C').click();
+    await page.getByText('F', { exact: true }).click();
+    await expect.poll(() => where(page)).toBe('/chords/F/major?set=1');
+    await page.reload();
+    await expect(strings.getByRole('radio', { name: '1–3' })).toBeChecked();
+});
+
+/** Where a string and fret are on the neck, by the dots of C's shapes on strings 1 to 3: one on each fret asked for. */
+async function fretSpot(page: Page, string: number, fret: number): Promise<{ x: number; y: number }> {
+    return page.locator('.fretboard svg[data-frets]').evaluate(
+        (svg, at) => {
+            const centre = (selector: string) => {
+                const box = svg.querySelector(`${selector} :is(circle, rect)`)?.getBoundingClientRect();
+                if (!box) throw new Error(`No dot at ${selector}`);
+                return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+            };
+            const from = svg.getBoundingClientRect();
+            const first = centre('.dot[data-string="1"]').y;
+            const gap = centre('.dot[data-string="2"]').y - first;
+            return {
+                x: centre(`.dot[data-fret="${String(at.fret)}"]`).x - from.x,
+                y: first + gap * (at.string - 1) - from.y
+            };
+        },
+        { string, fret }
+    );
+}
+
+test('CHD-7.2 says so when no shape fits on the strings chosen', async ({ page }) => {
+    // Sounding G, its shapes on strings 1 to 3 are 7 8 7, below the capo, and 12 12 10 and 16 15 15, each partly out.
+    await page.goto('/chords/Ab/major?set=1&capo=11');
+    await expect(page.getByText('No shape fits on these strings within the fret range.')).toBeVisible();
+    await expect(page.getByText('Tap a shape to hear it.')).toHaveCount(0);
+});
+
+test('CHD-7.1 has no string sets on another chord, or on bass', async ({ page }) => {
+    await page.goto('/chords/C/7?set=1');
+    await expect(heading(page)).toHaveText('C7');
+    await expect(page.locator('.fretboard .dot').first()).toBeVisible();
+    await expect(page.getByRole('group', { name: 'Strings', exact: true })).toHaveCount(0);
+    await expect(page.locator('.fretboard .shape-label')).toHaveCount(0);
+
+    await page.goto('/chords/C/major?set=1&inst=bass');
+    await expect(page.getByRole('button', { name: 'Play the arpeggio' })).toBeVisible();
+    await expect(page.getByRole('group', { name: 'Strings', exact: true })).toHaveCount(0);
+});
+
+test('CHD-7.4 pins a triad on its string set', async ({ page }) => {
+    await page.goto('/chords/A/m?set=2');
+    await page.getByRole('button', { name: 'Pin', exact: true }).click();
+    await page.goto('/');
+    const tile = page.getByRole('link', { name: 'Am' });
+    await expect(tile).toContainText('strings 2–4');
+    await tile.click();
+    await expect.poll(() => where(page)).toContain('set=2');
+    await expect(page.getByRole('radio', { name: '2–4' })).toBeChecked();
+});

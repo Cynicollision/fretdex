@@ -1,10 +1,12 @@
-import { mapScale, scaleType, spellScale } from '@fretdex/fretkit';
+import { chordType, mapScale, scaleType, spellChord, spellScale, triadShapes, type StringSet } from '@fretdex/fretkit';
 import { describe, expect, it } from 'vitest';
 import {
     FRET_RATIO,
     SIZES,
     describeFretboard,
+    describeShapes,
     fretWidths,
+    labelSpot,
     centredStart,
     stretchAt,
     stretchLength,
@@ -66,5 +68,39 @@ describe('describeFretboard', () => {
         expect(lines[0]).toBe('A major, capo 2.');
         expect(lines[6]).toBe('String 6, E: at the capo F♯, 4 G♯.');
         expect(lines[5]).toBe('String 5, A: at the capo B, 4 C♯.');
+    });
+});
+
+describe('shapes on the neck', () => {
+    const tuning = ['E2', 'A2', 'D3', 'G3', 'B3', 'E4'];
+    const major = chordType('major');
+    if (!major) throw new Error('No major chord');
+    const on = (set: StringSet, capo = 0) =>
+        triadShapes(tuning, spellChord('C', major), set, { from: 0, to: 12 }, capo).map(({ cells }) => ({
+            cells,
+            label: '',
+            name: 'Shape'
+        }));
+
+    it('CHD-7.3 labels a shape on the string below it, or above where it has the lowest', () => {
+        expect(on(1).map(shape => labelSpot(shape, 6))).toEqual([
+            { string: 4, fret: 0 },
+            { string: 4, fret: 5 },
+            { string: 4, fret: 9 }
+        ]);
+        expect(on(4).map(shape => labelSpot(shape, 6))[0]).toEqual({ string: 3, fret: 2 });
+        expect(on(1).map(shape => labelSpot(shape, 3))[0]).toBeUndefined();
+    });
+
+    it('APP-6.4 lists each shape with its strings, frets and notes', () => {
+        expect(describeShapes('C on guitar', on(1).slice(0, 1), 0)).toEqual([
+            'C on guitar.',
+            'Shape: string 3 open G, string 2 fret 1 C, string 1 open E.'
+        ]);
+        expect(describeShapes('C on guitar', on(1, 3).slice(0, 1), 3)).toEqual([
+            'C on guitar, capo 3.',
+            'Shape: string 3 fret 5 C, string 2 fret 5 E, string 1 at the capo G.'
+        ]);
+        expect(describeShapes('C on guitar', [], 0)).toEqual(['C on guitar.', 'No shapes.']);
     });
 });
