@@ -74,7 +74,7 @@ export const TILE_BOX = {
 const MIN_ROWS = 4;
 
 /** A full box's capo, drawn as its nut (DIAG-2.6): how high, and how far it reaches past the board. */
-export const CAPO = { height: 14, reach: 6 } as const;
+export const CAPO = { height: 14, reach: 4 } as const;
 
 /** Where everything in a chord box goes, mirrored already for the left hand (DIAG-2.1). */
 export interface BoxLayout {
@@ -95,6 +95,8 @@ export interface BoxLayout {
     readonly startsAt: number;
     /** The middle of the gutter by the lowest string. */
     readonly gutter: number;
+    /** The middle of the gutter under the board, which is wider there, as the board reaches past its strings. */
+    readonly fingersLabel: number;
     /** The marks' centres above the board. */
     readonly marks: number;
 }
@@ -145,6 +147,7 @@ export function layBox(frets: VoicingFrets, capo: number, size: BoxSize, left: b
         nut,
         startsAt: first + capo,
         gutter: mx((z.low - z.dot / 2) / 2 - 1),
+        fingersLabel: mx((z.low - 10) / 2),
         marks: top - z.marks - lift
     };
 }
@@ -154,8 +157,8 @@ export function fretY(layout: BoxLayout, fret: number, size: BoxSize): number {
     return layout.top + (fret - (layout.rows[0] ?? 1) + 0.5) * BOX_SIZES[size].fret;
 }
 
-/** A voicing's frets in words: "frets x 3 2 0 1 0". */
-function fretText(frets: VoicingFrets): string {
+/** A voicing's frets in words, counted from the capo: "frets x 3 2 0 1 0". */
+export function fretText(frets: VoicingFrets): string {
     return `frets ${frets.map(fret => (fret === null ? 'x' : String(fret))).join(' ')}`;
 }
 
@@ -175,7 +178,7 @@ export interface BoxNotes {
 export function describeBox(title: string, { frets, notes, barres, fingers }: BoxNotes, capo: number): string {
     const names = notes.flatMap(note => (note === undefined ? [] : noteLabel(notePitchName(note.note))));
     const parts = [
-        `${title}: ${names.join(', ')}`,
+        `${title}: ${names.length === 0 ? 'no notes' : names.join(', ')}`,
         `${fretText(frets)}, lowest string first${capo > 0 ? `, counted from the capo at fret ${String(capo)}` : ''}`,
         ...barres.map(
             ({ fret, from, to }) =>

@@ -28,6 +28,7 @@
     import PinButton from '#lib/components/PinButton.svelte';
     import RootPicker from '#lib/components/RootPicker.svelte';
     import Screen from '#lib/components/Screen.svelte';
+    import StepRow from '#lib/components/StepRow.svelte';
     import type { TappedFret } from '#lib/diagrams/fretboard.ts';
     import { parentKey } from '#lib/modes/overview.ts';
     import { brightnessRow, parentLine, scaleKey, tappedLine } from '#lib/scales/card.ts';
@@ -214,24 +215,28 @@
                 onchange={kind => showPosition(kind as PositionKind | 'neck')}
             />
             {#if chosen}
-                <div class="steps" role="group" aria-label="Position">
-                    <button
-                        type="button"
-                        disabled={previous === undefined}
-                        onclick={() => showPosition(chosen.group.kind, previous)}
-                    >
-                        ‹ Previous
-                    </button>
+                <StepRow label="Position">
+                    {#snippet before()}
+                        <button
+                            type="button"
+                            disabled={previous === undefined}
+                            onclick={() => showPosition(chosen.group.kind, previous)}
+                        >
+                            ‹ Previous
+                        </button>
+                    {/snippet}
                     <!-- The frets are numbered on the neck; the figure's caption names them (APP-6.4). -->
-                    <span class="name" aria-live="polite">{positionTitle(chosen.position, set, view.tuning)}</span>
-                    <button
-                        type="button"
-                        disabled={next === undefined}
-                        onclick={() => showPosition(chosen.group.kind, next)}
-                    >
-                        Next ›
-                    </button>
-                </div>
+                    <span aria-live="polite">{positionTitle(chosen.position, set, view.tuning)}</span>
+                    {#snippet after()}
+                        <button
+                            type="button"
+                            disabled={next === undefined}
+                            onclick={() => showPosition(chosen.group.kind, next)}
+                        >
+                            Next ›
+                        </button>
+                    {/snippet}
+                </StepRow>
             {/if}
         </div>
     {/if}
@@ -403,17 +408,6 @@
     .play {
         flex: none;
         padding: 0;
-    }
-
-    .steps {
-        display: grid;
-        grid-template-columns: auto 1fr auto;
-        align-items: center;
-        gap: 8px;
-    }
-
-    .steps .name {
-        text-align: center;
     }
 
     button:disabled {

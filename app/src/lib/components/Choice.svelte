@@ -37,7 +37,10 @@
                     checked={option.value === value}
                     onchange={() => onchange(option.value)}
                 />
-                {option.label}
+                <!-- With large text, two spellings of a root (C♯/D♭) take a line each rather than run out of the button. -->
+                <span>
+                    {#each option.label.split('/') as part, i (i)}{#if i > 0}/<wbr />{/if}{part}{/each}
+                </span>
             </label>
         {/each}
     </div>
@@ -70,7 +73,7 @@
     /* The columns are at least a tap target wide without it, and five wouldn't fit a 320-wide phone with it. */
     .columns label {
         min-width: 0;
-        padding: 0 4px;
+        padding: 0 2px;
     }
 
     label {
@@ -102,7 +105,10 @@
     }
 
     input {
+        /* In the corner, clear of the words, so a tap on them is the label's. */
         position: absolute;
+        top: 0;
+        left: 0;
         opacity: 0;
         width: 1px;
         height: 1px;

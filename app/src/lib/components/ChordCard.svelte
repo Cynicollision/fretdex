@@ -46,7 +46,8 @@
     import VoicingMenu from '#lib/components/VoicingMenu.svelte';
     import RootPicker from '#lib/components/RootPicker.svelte';
     import Screen from '#lib/components/Screen.svelte';
-    import { describeBox } from '#lib/diagrams/chord-box.ts';
+    import StepRow from '#lib/components/StepRow.svelte';
+    import { describeBox, fretText } from '#lib/diagrams/chord-box.ts';
     import type { NeckShape, TappedFret } from '#lib/diagrams/fretboard.ts';
     import { tappedLine } from '#lib/scales/card.ts';
     import { runNotes } from '#lib/scales/run.ts';
@@ -416,14 +417,18 @@
         {@render neck()}
     {:else if chosen}
         {@const alone = choice.shown.length < 2}
-        <div class="steps" role="group" aria-label="Voicing">
-            <button type="button" disabled={alone} onclick={() => step(-1)}>‹ Previous</button>
+        <StepRow label="Voicing">
+            {#snippet before()}
+                <button type="button" disabled={alone} onclick={() => step(-1)}>‹ Previous</button>
+            {/snippet}
             <p class="name" aria-live="polite">
                 <b>{voicingName(chosen)}</b>
                 <small>{voicingDetail(chosen, view.capo)}</small>
             </p>
-            <button type="button" disabled={alone} onclick={() => step(1)}>Next ›</button>
-        </div>
+            {#snippet after()}
+                <button type="button" disabled={alone} onclick={() => step(1)}>Next ›</button>
+            {/snippet}
+        </StepRow>
 
         <div class="voicing">
             <button
@@ -462,7 +467,9 @@
                     <button
                         type="button"
                         aria-pressed={sameVoicing(voicing, chosen)}
-                        aria-label="{voicingName(voicing)}, {voicingDetail(voicing, view.capo)}"
+                        aria-label="{voicingName(voicing)}, {voicingDetail(voicing, view.capo)}, {fretText(
+                            voicing.frets
+                        )}"
                         onclick={() => show(voicing)}
                     >
                         <ChordBox
@@ -493,21 +500,35 @@
     {/if}
 
     {#if offered.length > 1}
-        <div class="inversions" class:long={cardTitle(card).length > LONG_NAME} role="group" aria-label="Inversion">
-            {#each offered as { number } (number)}
-                <button
-                    type="button"
-                    aria-pressed={number === inversion}
-                    onclick={() =>
-                        setViewOption(page.url, card.kind, settings.current, 'inv', number === 0 ? undefined : number)}
-                >
-                    <!-- A long name breaks before its bass note rather than anywhere. -->
-                    <span>
-                        {cardTitle(card)}<wbr />{chordName(card.root, type, number).slice(cardTitle(card).length)}
-                    </span>
-                    <small>{INVERSION_NAMES[number]}</small>
-                </button>
-            {/each}
+        <div class="room">
+            <div
+                class="inversions"
+                class:four={offered.length === 4}
+                class:long={cardTitle(card).length > LONG_NAME}
+                role="group"
+                aria-label="Inversion"
+            >
+                {#each offered as { number } (number)}
+                    <button
+                        type="button"
+                        aria-pressed={number === inversion}
+                        onclick={() =>
+                            setViewOption(
+                                page.url,
+                                card.kind,
+                                settings.current,
+                                'inv',
+                                number === 0 ? undefined : number
+                            )}
+                    >
+                        <!-- A long name breaks before its bass note rather than anywhere. -->
+                        <span>
+                            {cardTitle(card)}<wbr />{chordName(card.root, type, number).slice(cardTitle(card).length)}
+                        </span>
+                        <small>{INVERSION_NAMES[number]}</small>
+                    </button>
+                {/each}
+            </div>
         </div>
     {/if}
 
@@ -621,30 +642,24 @@
         font-weight: 400;
     }
 
-    .steps {
-        display: grid;
-        grid-template-columns: auto 1fr auto;
-        align-items: center;
-        gap: 6px;
-    }
-
-    .steps .name {
+    .name {
         display: grid;
         line-height: 1.25;
-        text-align: center;
     }
 
-    .steps .name b {
+    .name b {
         font-size: var(--text-m);
     }
 
-    .steps .name small {
+    .name small {
         color: var(--muted);
     }
 
     .voicing {
         display: grid;
         justify-items: center;
+        /* To the screen's edges, as Identify's box, so a phone 364 wide or more shows it, and its labels, full size. */
+        margin-inline: -16px;
     }
 
     .box {
@@ -659,9 +674,15 @@
 
     .under {
         display: flex;
+        /* With large text, Strum and Block go under the words rather than off the screen (APP-6.5). */
+        flex-wrap: wrap;
         align-items: center;
         justify-content: space-between;
         gap: 12px;
+    }
+
+    .under p {
+        flex: 1 1 8rem;
     }
 
     .run {
@@ -692,7 +713,7 @@
         align-content: start;
         justify-items: center;
         gap: 2px;
-        width: 88px;
+        width: 5.5rem;
         padding: 6px 0;
         background: var(--surface);
         font-size: var(--text-xs);
@@ -708,6 +729,10 @@
         justify-self: start;
     }
 
+    .room {
+        container-type: inline-size;
+    }
+
     .inversions {
         display: grid;
         grid-auto-flow: column;
@@ -718,6 +743,32 @@
     .inversions.long {
         grid-auto-flow: row;
         grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    /* Fewer to a row with large text, in rem so both the phone's width and its text size count (APP-6.5). */
+    @container (width < 19rem) {
+        .inversions.four {
+            grid-auto-flow: row;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+    }
+
+    @container (width < 12rem) {
+        .inversions {
+            grid-auto-flow: row;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+
+        .inversions.long {
+            grid-template-columns: minmax(0, 1fr);
+        }
+    }
+
+    @container (width < 10rem) {
+        .inversions,
+        .inversions.four {
+            grid-template-columns: minmax(0, 1fr);
+        }
     }
 
     .inversions button {

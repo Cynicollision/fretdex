@@ -48,7 +48,8 @@ test('CHD-3.2 and CHD-3.13 step round the voicings, kept in the URL, and open th
 
     await page.getByRole('button', { name: 'More voicings (8)' }).click();
     await expect(strip(page).getByRole('button')).toHaveCount(11);
-    await strip(page).getByRole('button', { name: 'Drop 2, Strings 5–2, 5th fret' }).click();
+    // Each is named with its frets, as several can share a shape's name (APP-6.4).
+    await strip(page).getByRole('button', { name: 'Drop 2, Strings 5–2, 5th fret, frets x 5 7 5 6 x' }).click();
     await expect.poll(() => where(page)).toBe('/chords/D/m7?v=x5756x');
 
     // A link to one that isn't common opens on it, with the rest in the strip.

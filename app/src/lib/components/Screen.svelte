@@ -38,7 +38,9 @@
                 <h1>{title}</h1>
                 {#if aside !== undefined}<p>{aside}</p>{/if}
             </div>
-            {@render actions?.()}
+            {#if actions}
+                <div class="actions">{@render actions()}</div>
+            {/if}
         </div>
     {:else}
         <h1>{title}</h1>
@@ -62,19 +64,27 @@
 
     .heading {
         display: flex;
+        /* With large text the buttons go under the name, rather than leave it too little room to stay whole (APP-6.5). */
+        flex-wrap: wrap;
         align-items: center;
         justify-content: space-between;
         gap: 12px;
     }
 
     .name {
-        /* The room the buttons leave, so they sit together at the end. */
-        flex: 1;
+        /* The room the buttons leave, so they sit together at the end, and at least the name's longest word. */
+        flex: 1 1 min-content;
         display: flex;
         flex-wrap: wrap;
         align-items: baseline;
         column-gap: 10px;
         min-width: 0;
+    }
+
+    .actions {
+        display: flex;
+        align-items: center;
+        gap: 12px;
     }
 
     .name h1 {
