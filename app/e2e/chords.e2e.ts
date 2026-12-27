@@ -369,12 +369,45 @@ test('CHD-7 shows a triad’s shapes on three strings, plays one tapped, and kee
     await expect(page.locator('.fretboard .shape-label')).toHaveText(['2nd', 'Root']);
     await page.locator('.dot[data-string="3"][data-fret="5"]').click();
     await expect(page.getByText('Root position · C · C E G')).toBeVisible();
+    // Off the shapes, a fret is still named as the chord's note, or as outside it, by itself.
+    await page.locator('.fretboard svg[data-frets]').click({ position: await fretSpot(page, 5, 3) });
+    await expect(page.getByText('C3 · string 5, fret 3 · 1')).toBeVisible();
+    await page.locator('.fretboard svg[data-frets]').click({ position: await fretSpot(page, 5, 5) });
+    await expect(page.getByText('D3 · string 5, fret 5 · not in the chord')).toBeVisible();
 
     await page.getByText('Root: C').click();
     await page.getByText('F', { exact: true }).click();
     await expect.poll(() => where(page)).toBe('/chords/F/major?set=1');
     await page.reload();
     await expect(strings.getByRole('radio', { name: '1–3' })).toBeChecked();
+});
+
+/** Where a string and fret are on the neck, by the dots of C's shapes on strings 1 to 3: one on each fret asked for. */
+async function fretSpot(page: Page, string: number, fret: number): Promise<{ x: number; y: number }> {
+    return page.locator('.fretboard svg[data-frets]').evaluate(
+        (svg, at) => {
+            const centre = (selector: string) => {
+                const box = svg.querySelector(`${selector} :is(circle, rect)`)?.getBoundingClientRect();
+                if (!box) throw new Error(`No dot at ${selector}`);
+                return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+            };
+            const from = svg.getBoundingClientRect();
+            const first = centre('.dot[data-string="1"]').y;
+            const gap = centre('.dot[data-string="2"]').y - first;
+            return {
+                x: centre(`.dot[data-fret="${String(at.fret)}"]`).x - from.x,
+                y: first + gap * (at.string - 1) - from.y
+            };
+        },
+        { string, fret }
+    );
+}
+
+test('CHD-7.2 says so when no shape fits on the strings chosen', async ({ page }) => {
+    // Sounding G, its shapes on strings 1 to 3 are 7 8 7, below the capo, and 12 12 10 and 16 15 15, each partly out.
+    await page.goto('/chords/Ab/major?set=1&capo=11');
+    await expect(page.getByText('No shape fits on these strings within the fret range.')).toBeVisible();
+    await expect(page.getByText('Tap a shape to hear it.')).toHaveCount(0);
 });
 
 test('CHD-7.1 has no string sets on another chord, or on bass', async ({ page }) => {

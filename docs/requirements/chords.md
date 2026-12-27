@@ -74,8 +74,8 @@ The small shapes used for comping and for finding a chord anywhere on the neck: 
 | ID | Requirement | Status |
 |---|---|---|
 | CHD-7.1 | On guitar, the card of a major, minor, diminished or augmented triad shall offer **Strings** over its neck: **All**, the neck as every chord has it (CHD-2.5), and the sets **1–3**, **2–4**, **3–5** and **4–6**. The choice is the URL's `set` (1 is strings 1–3, 4 is strings 4–6), All when it has none. Changing the root keeps it. Other chords, and bass, have no such choice and ignore `set`. | Implemented |
-| CHD-7.2 | With a set chosen, the neck shall show every shape of the triad on those strings that is whole within the fret range, in every inversion, however far it stretches, and no other notes: not the scale of the URL's key either, whose notes would be among the shapes'. | Implemented |
-| CHD-7.3 | A line shall join each shape's notes, with its inversion beside it (**Root**, **1st**, **2nd**); one the stretch of neck on screen cuts off runs on past the edge. Tapping a shape plays it the last way chosen, Strum or Block (AUD-2.2), and names it under the neck, with what it sounds. | Implemented |
+| CHD-7.2 | With a set chosen, the neck shall show every shape of the triad on those strings that is whole within the fret range, in every inversion, however far it stretches, and no other notes: not the scale of the URL's key either, whose notes would be among the shapes'. Where none is whole within it, as with a high capo, the card says so. | Implemented |
+| CHD-7.3 | A line shall join each shape's notes, with its inversion beside it (**Root**, **1st**, **2nd**); one the stretch of neck on screen cuts off runs on past the edge. Tapping a shape plays it the last way chosen, Strum or Block (AUD-2.2), and names it under the neck, with what it sounds. A fret outside the shapes plays and is named by itself, as on All, by its interval where it's in the chord. | Implemented |
 | CHD-7.4 | Shapes shall be computed for the current tuning and capo, so they work in any. A pin of the card keeps its set, which its tile names. | Implemented |
 
 ## Notes

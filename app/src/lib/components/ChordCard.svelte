@@ -14,6 +14,7 @@
         chordVoicings,
         intervalLabel,
         inversions,
+        mapScale,
         noteLabel,
         notePitchName,
         parseVoicing,
@@ -276,8 +277,17 @@
         const inKey = key && fret.cell && behind(fret.cell);
         tapped = {
             on: lineKey,
-            line: tappedLine(fret, 'not in the chord') + (inKey ? ` · in ${keyLabel(key)}, not the chord` : '')
+            line:
+                tappedLine(shapes ? withChordNote(fret) : fret, 'not in the chord') +
+                (inKey ? ` · in ${keyLabel(key)}, not the chord` : '')
         };
+    }
+
+    /** A fret tapped outside the shapes, with the chord's note there if it has one, which the neck isn't showing. */
+    function withChordNote(fret: TappedFret): TappedFret {
+        const range = { from: fret.fret, to: fret.fret };
+        const cell = mapScale(view.tuning, sounding, range, view.capo).find(({ string }) => string === fret.string);
+        return cell ? { ...fret, note: cell.note, cell } : fret;
     }
 
     /** What the card says about a shape tapped: "1st inversion · C/E · E G C". */
@@ -345,7 +355,9 @@
             {tapped?.on === lineKey
                 ? tapped.line
                 : shapes
-                  ? 'Tap a shape to hear it.'
+                  ? shapes.length > 0
+                      ? 'Tap a shape to hear it.'
+                      : 'No shape fits on these strings within the fret range.'
                   : 'Tap a fret to hear and name it.'}
         </p>
         {#if arpeggio}
