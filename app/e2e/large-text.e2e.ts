@@ -6,12 +6,21 @@ const SCREENS = [
     '/chords?key=Bb-minor&capo=2',
     '/chords/A/m7b5',
     '/chords/Fs/mmaj7?capo=2',
+    '/chords/C/madd9',
+    '/chords/Gb/sus4',
+    // Labels of three characters, on open strings too, and a voicing with a two-digit fret beside its box.
+    '/chords/Gb/7alt',
+    '/chords/D/m7?v=10-12-10-10-10-10',
     '/chords/C/major?set=2',
     '/chords/identify?f=x32010',
-    '/scales/D/dorian?pos=2'
+    '/scales/D/dorian?pos=2',
+    '/modes/C'
 ];
 
-/** What doesn't fit: the page scrolling sideways, a control running past its edges, and a name broken inside a word. */
+/**
+ * What doesn't fit: the page scrolling sideways, a control running past its edges, a name broken inside a word, and a
+ * diagram's label wider than its dot, or past its diagram's edge.
+ */
 function misfits(): string[] {
     const found: string[] = [];
     const root = document.documentElement;
@@ -34,10 +43,19 @@ function misfits(): string[] {
             }
         }
     }
+    for (const label of document.querySelectorAll<SVGTextElement>('main svg text')) {
+        const svg = label.ownerSVGElement;
+        if (!svg) continue;
+        const text = label.getBoundingClientRect();
+        const holder = (label.closest('g')?.querySelector('circle, rect') ?? svg).getBoundingClientRect();
+        if (text.left < holder.left - 1 || text.right > holder.right + 1) {
+            found.push(`the label "${label.textContent.trim()}" runs out of its place`);
+        }
+    }
     return found;
 }
 
-for (const size of ['100%', '150%', '200%']) {
+for (const size of ['100%', '150%', '160%', '200%']) {
     test(`APP-5.6 and APP-6.5 fit a 320-wide phone with the system text at ${size}`, async ({ page }) => {
         await page.setViewportSize({ width: 320, height: 700 });
         for (const path of SCREENS) {

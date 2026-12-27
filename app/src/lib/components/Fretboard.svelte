@@ -477,7 +477,8 @@
         text-anchor: middle;
         dominant-baseline: central;
         font-family: var(--font);
-        font-size: var(--text-xs);
+        /* It grows with the system text only as far as a dot holds it (APP-6.5). */
+        font-size: min(var(--text-xs), 20px);
         font-weight: 700;
     }
 

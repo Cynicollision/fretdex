@@ -746,20 +746,27 @@
     }
 
     /* Fewer to a row with large text, in rem so both the phone's width and its text size count (APP-6.5). */
-    @container (max-width: 17rem) {
+    @container (width < 19rem) {
         .inversions.four {
             grid-auto-flow: row;
             grid-template-columns: repeat(2, minmax(0, 1fr));
         }
     }
 
-    @container (max-width: 11rem) {
+    @container (width < 12rem) {
         .inversions {
             grid-auto-flow: row;
             grid-template-columns: repeat(2, minmax(0, 1fr));
         }
 
         .inversions.long {
+            grid-template-columns: minmax(0, 1fr);
+        }
+    }
+
+    @container (width < 10rem) {
+        .inversions,
+        .inversions.four {
             grid-template-columns: minmax(0, 1fr);
         }
     }

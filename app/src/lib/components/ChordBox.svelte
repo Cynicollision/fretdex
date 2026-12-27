@@ -142,7 +142,7 @@
                 {:else}
                     <circle cx={x} cy={layout.marks} r={z.ring} />
                 {/if}
-                {#if text}<text class:long={[...text].length > 2} {x} y={layout.marks}>{text}</text>{/if}
+                {#if text}<text {x} y={layout.marks}>{text}</text>{/if}
             </g>
         {:else if !layout.rows.includes(fret)}
             <text class="away" class:root {x} y={layout.marks} data-note={note?.note}>{fret + capo}</text>
@@ -237,7 +237,8 @@
         text-anchor: middle;
         dominant-baseline: central;
         font-family: var(--font);
-        font-size: var(--text-m);
+        /* Each size grows with the system text only as far as its dot, ring or gutter holds it, as those don't (APP-6.5). */
+        font-size: min(var(--text-m), 22px);
         font-weight: 700;
         fill: var(--text);
     }
@@ -251,11 +252,11 @@
     }
 
     .dot .long {
-        font-size: var(--text-s);
+        font-size: min(var(--text-s), 20px);
     }
 
     .open text {
-        font-size: var(--text-s);
+        font-size: min(var(--text-s), 18px);
     }
 
     .open.root text {
@@ -266,7 +267,7 @@
         fill: var(--accent);
     }
 
-    /* It fills its gutter already, so it doesn't grow with the system text (APP-6.5). */
+    /* It fills its gutter already. */
     .side {
         font-size: 16px;
     }
@@ -280,7 +281,7 @@
     }
 
     .small .start {
-        font-size: var(--text-xs);
+        font-size: min(var(--text-xs), 17px);
     }
 
     .quiet,
