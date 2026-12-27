@@ -2,6 +2,7 @@
     A chord card (CHD-2 to CHD-5), its box first: the voicing the URL chooses, which a tap plays (AUD-2) and a swipe or
     Previous and Next change, over a strip of the others, without those hidden from its ⋯ menu (CHD-3.6); its inversions
     and root picker; its notes on the neck, with the scale of the key it was opened from behind them, and on a keyboard.
+    A triad's neck can show its shapes on a set of three strings instead (CHD-7).
     On bass the neck comes first, with the chord's arpeggio shape, in place of the box and inversions (CHD-4). With a
     capo the card is named by the shape, and its notes are the ones that sound (CTX-3.2, CTX-3.6). Its options are the
     URL's (APP-3.1).
@@ -14,14 +15,18 @@
         intervalLabel,
         inversions,
         noteLabel,
+        notePitchName,
         parseVoicing,
         readVoicing,
         simplerRoot,
         spellChord,
+        STRING_SETS,
+        triadShapes,
         voicingNotes,
         voicingSlug,
         type FretboardCell,
         type InversionNumber,
+        type StringSet,
         type Voicing
     } from '@fretdex/fretkit';
     import { RunPlayer } from '#lib/audio/run-player.svelte.ts';
@@ -41,7 +46,7 @@
     import RootPicker from '#lib/components/RootPicker.svelte';
     import Screen from '#lib/components/Screen.svelte';
     import { describeBox } from '#lib/diagrams/chord-box.ts';
-    import type { TappedFret } from '#lib/diagrams/fretboard.ts';
+    import type { NeckShape, TappedFret } from '#lib/diagrams/fretboard.ts';
     import { tappedLine } from '#lib/scales/card.ts';
     import { runNotes } from '#lib/scales/run.ts';
     import { keyLabel } from '#lib/settings/key.ts';
@@ -70,6 +75,8 @@
     }
 
     let { card }: Props = $props();
+
+    const INVERSION_NAMES = ['Root', '1st', '2nd', '3rd'];
 
     const options = $derived(readViewOptions(card.kind, page.url.searchParams));
     // The card's override, kept on its links to other cards (APP-1.5).
@@ -204,11 +211,26 @@
         swiped = false;
     }
 
+    // A triad's shapes on a set of three strings, in place of its notes all over the neck (CHD-7). The key's scale is left
+    // out, as its notes would be among the shapes'.
+    const triad = $derived(!bass && type.group === 'triads');
+    const stringSet = $derived(triad ? options.set : undefined);
+    const shapes = $derived(
+        stringSet &&
+            triadShapes(view.tuning, sounding, stringSet, settings.current.fretRange, view.capo).map(shape => ({
+                ...shape,
+                label: INVERSION_NAMES[shape.inversion] ?? '',
+                name: shape.inversion === 0 ? 'Root position' : `${INVERSION_NAMES[shape.inversion] ?? ''} inversion`
+            }))
+    );
+    const setText = (number: StringSet) => `${String(number)}–${String(number + 2)}`;
+
     // What a pin saves: the voicing shown, even the first, so the pin keeps it if the list changes (CHD-3.2), and none
     // of what the card ignores.
     const pinned: ViewOptions = $derived({
         ...(inversion === 0 ? {} : { inv: inversion }),
         ...(chosen ? { v: voicingSlug(chosen.frets) } : {}),
+        ...(stringSet === undefined ? {} : { set: stringSet }),
         ...(options.key === undefined ? {} : { key: options.key }),
         ...(options.labels === undefined ? {} : { labels: options.labels })
     });
@@ -226,7 +248,7 @@
     const behind = (cell: FretboardCell) => cell.degree > type.intervals.length;
     const instrumentText = $derived(bass ? 'bass' : 'guitar');
     const neckTitle = $derived(
-        `${view.capo > 0 ? soundingName : title} on ${instrumentText}, ${tuningName(view.instrument, view.tuning, customTunings.current)} tuning${key ? `, over ${keyLabel(key)}` : ''}`
+        `${view.capo > 0 ? soundingName : title} on ${instrumentText}, ${tuningName(view.instrument, view.tuning, customTunings.current)} tuning${stringSet ? `, strings ${setText(stringSet)}` : key ? `, over ${keyLabel(key)}` : ''}`
     );
 
     // Bass (CHD-4): the arpeggio shape, and its run (AUD-3).
@@ -240,9 +262,16 @@
     });
 
     // The last fret tapped, named under the neck (DIAG-1.6), until the card, the neck or the key changes.
-    const lineKey = $derived([neckKey, options.key ?? '', settings.current.accidentals].join(' '));
+    const lineKey = $derived([neckKey, String(stringSet), options.key ?? '', settings.current.accidentals].join(' '));
     let tapped: { readonly on: string; readonly line: string } | undefined = $state.raw();
     function tap(fret: TappedFret) {
+        const shape = shapes?.find(({ cells }) => cells.some(cell => cell === fret.cell));
+        if (shape) {
+            // A shape plays whole, as a tap on the box does (CHD-7.3).
+            playChord(shape.cells, settings.current.chordPlay, view.instrument);
+            tapped = { on: lineKey, line: shapeLine(shape) };
+            return;
+        }
         playFret(fret, view.instrument);
         const inKey = key && fret.cell && behind(fret.cell);
         tapped = {
@@ -251,9 +280,20 @@
         };
     }
 
+    /** What the card says about a shape tapped: "1st inversion · C/E · E G C". */
+    function shapeLine({ name, cells }: NeckShape): string {
+        const inverted = inversions(type).find(({ number }) => number === (cells[0]?.degree ?? 1) - 1)?.number;
+        const notes = cells.map(({ note }) => noteLabel(notePitchName(note))).join(' ');
+        return `${name} · ${chordName(soundingRoot, type, inverted)} · ${notes}`;
+    }
+
     function openRoot(root: string) {
         // The voicing is the old root's, and the new chord may not be in the key it was opened from.
-        const kept = { ...(options.inv && { inv: options.inv }), ...(options.labels && { labels: options.labels }) };
+        const kept = {
+            ...(options.inv && { inv: options.inv }),
+            ...(options.set && { set: options.set }),
+            ...(options.labels && { labels: options.labels })
+        };
         void replaceCard({ ...card, root }, writeQuery(card.kind, kept, override));
     }
 
@@ -262,10 +302,29 @@
     );
     /** A symbol longer than this doesn't fit a quarter of a phone's width, so the inversions take two rows. */
     const LONG_NAME = 6;
-    const INVERSION_NAMES = ['Root', '1st', '2nd', '3rd'];
 </script>
 
 {#snippet neck()}
+    {#if triad}
+        <Choice
+            legend="Strings"
+            name="string-set"
+            columns={5}
+            options={[
+                { value: 'all', label: 'All' },
+                ...STRING_SETS.map(number => ({ value: String(number), label: setText(number) }))
+            ]}
+            value={String(stringSet ?? 'all')}
+            onchange={value =>
+                setViewOption(
+                    page.url,
+                    card.kind,
+                    settings.current,
+                    'set',
+                    STRING_SETS.find(number => String(number) === value)
+                )}
+        />
+    {/if}
     <Fretboard
         tuning={view.tuning}
         {set}
@@ -276,13 +335,18 @@
         accidentals={settings.current.accidentals}
         title={neckTitle}
         {...key ? { dimmed: behind, outlined: behind } : {}}
+        {...shapes ? { shapes } : {}}
         {...arpeggio ? { focus: arpeggio, roam: true } : {}}
         {...run.lit ? { playing: run.lit.cell } : {}}
         ontap={tap}
     />
     <div class="under">
         <p class="muted" aria-live="polite">
-            {tapped?.on === lineKey ? tapped.line : 'Tap a fret to hear and name it.'}
+            {tapped?.on === lineKey
+                ? tapped.line
+                : shapes
+                  ? 'Tap a shape to hear it.'
+                  : 'Tap a fret to hear and name it.'}
         </p>
         {#if arpeggio}
             <button

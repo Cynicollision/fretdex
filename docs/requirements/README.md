@@ -17,7 +17,7 @@ A domain may end with **Open questions**, each with a **default**: what gets bui
 | `CHD` | Chords: list, detail card, voicings, inversions | [chords.md](chords.md) |
 | `SCL` | Scales and positions: full neck, CAGED, 3-notes-per-string, bass boxes | [scales.md](scales.md) |
 | `ARP` | Arpeggios (retired) | [arpeggios.md](arpeggios.md) |
-| `TRI` | Triads and string sets | [triads.md](triads.md) |
+| `TRI` | Triads and string sets (retired) | [triads.md](triads.md) |
 | `MODE` | The seven modes of a major scale, side by side | [modes.md](modes.md) |
 | `KEY` | Keys and the circle of fifths | [keys.md](keys.md) |
 | `PROG` | Progressions | [progressions.md](progressions.md) |
@@ -73,7 +73,7 @@ Each domain file has an introduction, then one table per requirement, then up to
 | Tuning | The ordered list of open-string pitches, lowest string first (THY-3). |
 | Voicing | One way to play a chord on the instrument: a fret (or mute) per string. |
 | Position | A region of the neck where a scale is played: a CAGED shape, a 3-notes-per-string pattern or a bass box. |
-| String set | Three adjacent strings (TRI). Set 1 is strings 1–3 (high E, B, G), set 4 is strings 4–6. |
+| String set | Three adjacent strings (CHD-7). Set 1 is strings 1–3 (high E, B, G), set 4 is strings 4–6. |
 | Label mode | What a diagram writes on each note: note names, intervals, scale degrees, or nothing (CTX-1.5). |
 | Pin | A saved URL plus a label, shown on the home board (PIN). |
 | Tool | A screen that isn't a reference module: Identify (CHD-6), and later Tuner (TUN) and Metronome (MET). |

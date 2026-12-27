@@ -352,3 +352,50 @@ test('CHD-3.6 never moves on to a voicing already hidden, though a link opened i
     await expect.poll(() => where(page)).toBe('/chords/D/m7');
     await expect(strip(page).getByRole('button')).toHaveCount(9);
 });
+
+test('CHD-7 shows a triad’s shapes on three strings, plays one tapped, and keeps the set on another root', async ({
+    page
+}) => {
+    await page.goto('/chords/C/major?key=G-major');
+    const strings = page.getByRole('group', { name: 'Strings', exact: true });
+    await expect(strings.getByRole('radio', { name: 'All' })).toBeChecked();
+    await expect(page.locator('.fretboard .dot.ring').first()).toBeVisible();
+
+    await strings.getByText('1–3').click();
+    await expect.poll(() => where(page)).toBe('/chords/C/major?set=1&key=G-major');
+    // The key's scale is left out, as its notes would be among the shapes'.
+    await expect(page.locator('.fretboard .dot.ring')).toHaveCount(0);
+    await expect(page.locator('.fretboard .dot')).toHaveCount(6);
+    await expect(page.locator('.fretboard .shape-label')).toHaveText(['2nd', 'Root']);
+    await page.locator('.dot[data-string="3"][data-fret="5"]').click();
+    await expect(page.getByText('Root position · C · C E G')).toBeVisible();
+
+    await page.getByText('Root: C').click();
+    await page.getByText('F', { exact: true }).click();
+    await expect.poll(() => where(page)).toBe('/chords/F/major?set=1');
+    await page.reload();
+    await expect(strings.getByRole('radio', { name: '1–3' })).toBeChecked();
+});
+
+test('CHD-7.1 has no string sets on another chord, or on bass', async ({ page }) => {
+    await page.goto('/chords/C/7?set=1');
+    await expect(heading(page)).toHaveText('C7');
+    await expect(page.locator('.fretboard .dot').first()).toBeVisible();
+    await expect(page.getByRole('group', { name: 'Strings', exact: true })).toHaveCount(0);
+    await expect(page.locator('.fretboard .shape-label')).toHaveCount(0);
+
+    await page.goto('/chords/C/major?set=1&inst=bass');
+    await expect(page.getByRole('button', { name: 'Play the arpeggio' })).toBeVisible();
+    await expect(page.getByRole('group', { name: 'Strings', exact: true })).toHaveCount(0);
+});
+
+test('CHD-7.4 pins a triad on its string set', async ({ page }) => {
+    await page.goto('/chords/A/m?set=2');
+    await page.getByRole('button', { name: 'Pin', exact: true }).click();
+    await page.goto('/');
+    const tile = page.getByRole('link', { name: 'Am' });
+    await expect(tile).toContainText('strings 2–4');
+    await tile.click();
+    await expect.poll(() => where(page)).toContain('set=2');
+    await expect(page.getByRole('radio', { name: '2–4' })).toBeChecked();
+});

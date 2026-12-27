@@ -343,6 +343,9 @@ describe("a pin's tile", () => {
         });
         expect(tile('/chords/C/major?v=x32010').detail).toBe('C shape, open');
         expect(tile('/chords/D/m7?v=x5756x').detail).toBe('Drop 2, 5th fret');
+        // A triad's string set is named too (CHD-7.4), and ignored on any other chord.
+        expect(tile('/chords/C/major?v=x32010&set=1').detail).toBe('C shape, open · strings 1–3');
+        expect(tile('/chords/D/m7?v=x5756x&set=1').detail).toBe('Drop 2, 5th fret');
         expect(tile('/chords/G/major?v=355433&capo=2')).toMatchObject({
             detail: 'E shape, 5th fret',
             context: 'Guitar · Standard · Capo 2'

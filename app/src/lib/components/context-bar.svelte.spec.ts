@@ -211,7 +211,6 @@ describe('the menu', () => {
         expect(rows('Modules')).toEqual([
             'Chords',
             'Scales',
-            'Triads Coming later',
             'Modes',
             'Keys Coming later',
             'Progressions Coming later'

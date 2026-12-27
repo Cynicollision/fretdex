@@ -65,8 +65,8 @@ test('APP-1.1 and APP-1.2 reach a card from Home, and the menu goes Home, to a m
     page
 }) => {
     await page.goto('/');
-    await expect(page.getByRole('main').getByText('Triads')).toBeVisible();
-    await expect(page.getByRole('main').getByRole('link', { name: 'Triads' })).toHaveCount(0);
+    await expect(page.getByRole('main').getByText('Keys')).toBeVisible();
+    await expect(page.getByRole('main').getByRole('link', { name: 'Keys' })).toHaveCount(0);
     await page.getByRole('main').getByRole('link', { name: 'Modes' }).click();
     await page.getByRole('link', { name: 'F Lydian' }).click();
     await expect(heading(page)).toHaveText('F Lydian');

@@ -23,7 +23,7 @@ One context drives every view: the instrument and tuning, and how diagrams are d
 | ID | Requirement | Status |
 |---|---|---|
 | CTX-2.1 | Switching instrument shall switch the tuning list with it, keeping the tuning's name where both instruments have it (Drop D, Half-step down) and otherwise falling back to Standard. | Implemented |
-| CTX-2.2 | On bass, chord cards shall show root-position arpeggio shapes instead of chord boxes (CHD-4), and Triads shall say it's a guitar module (TRI-1.4). | Partial |
+| CTX-2.2 | On bass, chord cards shall show root-position arpeggio shapes instead of chord boxes (CHD-4), and no string sets (CHD-7). | Implemented |
 | CTX-2.3 | A view that depends on a key shall keep it in its URL, with a key picker on screen; with no key in the URL, it opens on the last key picked in any of them (CTX-1.1). The Scales list, the Modes overview, the Chords list, which opens on the last key's root and in a key once asked (CHD-1.3), and, as they're built, the circle and progressions do. | Partial |
 | CTX-2.4 | Label mode, handedness, accidentals and fret range shall apply to every diagram, unless the card's URL sets them (`labels`). | Implemented |
 | CTX-2.5 | Settings shall be remembered on the device across launches. | Implemented |
@@ -47,7 +47,6 @@ With a capo, the app treats it as the nut: chords are named and drawn as the sha
 
 ## Known gaps
 
-- **CTX-2.2:** chord cards show the arpeggio shape; Triads comes later in M02, if it stays a module (T7).
 - **CTX-2.3:** the Scales list, the Chords list and the Modes overview remember and open on the last key picked; progressions and the circle join them with their modules (M03).
 - **CTX-2.6:** the Chords list's key picker offers the modes (`KeyPicker.svelte`); key cards come in M03 (KEY-2.8).
 - **CTX-3.3:** a scale card's chords and the Chords list in a key are the shapes that sound them; keys and progressions come later (M03).
