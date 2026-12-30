@@ -166,9 +166,13 @@ for (const [id, suffix] of Object.entries(SUFFIXES)) {
             const [slug = '', fingering = ''] = shape.split(' ');
             const frets = parseVoicing(slug, strings.length) ?? [];
             const entry: Entry = { frets, fingers: [...fingering].map(Number), source: 'added' };
-            if (voicingInversion(strings, root, type, frets) === undefined || !canFinger(entry))
+            const inversion = voicingInversion(strings, root, type, frets);
+            if (inversion === undefined || !canFinger(entry))
                 throw new Error(`${shape} isn't a ${root}${type.symbol} a hand can play`);
-            if (mark === undefined && [...kept.values()].some(other => isPartOf(entry, other))) continue;
+            const isPart = [...kept.values()].some(
+                other => isPartOf(entry, other) && voicingInversion(strings, root, type, other.frets) === inversion
+            );
+            if (mark === undefined && isPart) continue;
             if (!kept.has(slug)) kept.set(slug, entry);
             if (mark !== undefined) marked.set(slug, mark);
         }

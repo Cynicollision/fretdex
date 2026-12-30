@@ -371,7 +371,7 @@ export function writeQuery(kind: CardKind | undefined, options: ViewOptions, ove
 
 /**
  * A card's query with one option changed, or removed with `undefined`, written as the app writes it. Choosing a
- * position, pattern or bass box of either size clears the others, as a card shows one at most, and choosing an
+ * position, pattern or bass box clears the others, as a card shows one at most, and choosing an
  * inversion clears the voicing, which is another inversion's.
  */
 export function withViewOption<K extends keyof ViewOptions>(
