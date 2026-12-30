@@ -19,9 +19,25 @@ export function voicingName({ shape, family }: Voicing): string {
     return shape === undefined ? FAMILY_NAMES[family] : `${symbolLabel(shape)} shape`;
 }
 
+/** How many strings each open chord plays, from the highest. */
+const OPEN_CHORD_STRINGS: Readonly<Record<string, number>> = { C: 5, A: 5, G: 6, E: 6, D: 4 };
+
+/**
+ * How many of the highest strings a voicing plays, where that's only the top of its shape (CHD-3.1), as C/G's `xx5558`
+ * is of the G shape; `undefined` where it's the whole shape, or leaves out a string higher up.
+ */
+function topStrings({ frets, shape }: Voicing): number | undefined {
+    const first = frets.findIndex(fret => fret !== null);
+    const count = frets.length - first;
+    const whole = OPEN_CHORD_STRINGS[shape?.[0] ?? ''];
+    if (whole === undefined || count >= whole || frets.includes(null, first)) return undefined;
+    return count;
+}
+
 /**
  * The line under a voicing's name (CHD-3.1): what its name doesn't say of its family or strings, and where it is, its
- * fret counted from the guitar's own nut (DIAG-2.2): "Barre, 8th fret", "Open", "Strings 4–1, 5th fret".
+ * fret counted from the guitar's own nut (DIAG-2.2): "Barre, 8th fret", "Open", "Barre, top 4 strings, 5th fret",
+ * "Strings 4–1, 5th fret".
  */
 export function voicingDetail(voicing: Voicing, capo: number): string {
     const { frets, family, shape, from, to } = voicing;
@@ -30,7 +46,11 @@ export function voicingDetail(voicing: Voicing, capo: number): string {
     if (family === 'drop-2' || family === 'drop-3' || family === 'shell') {
         return `Strings ${stringsText(voicing)}, ${inOpenPosition ? 'open' : fret}`;
     }
-    if (shape !== undefined) return family === 'open' ? 'Open' : `${FAMILY_NAMES[family]}, ${fret}`;
+    if (shape !== undefined) {
+        const top = topStrings(voicing);
+        const parts = [FAMILY_NAMES[family], ...(top === undefined ? [] : [`top ${String(top)} strings`])];
+        return [...parts, ...(family === 'open' ? [] : [fret])].join(', ');
+    }
     return from === 0 ? 'Every string open' : fret;
 }
 

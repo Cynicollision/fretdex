@@ -8,7 +8,9 @@ Written by `src/golden-identify.spec.ts` from `fretkit`'s answers, which fail th
 |---|---|---|
 | C | x32010 | **C** |
 | C | x35553 | **C** |
+| C | 875558 | **C** |
 | C | 8-10-10-9-8-8 | **C** |
+| C | x-x-10-12-13-12 | **C** |
 | C/E | 032010 | **C/E** |
 | C/G | 332010 | **C/G** |
 | Cm | x35543 | **Cm**, Eb6/C |

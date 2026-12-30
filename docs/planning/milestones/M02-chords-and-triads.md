@@ -80,6 +80,10 @@ From the planning session of 2026-11-28; each is cheap to change before its task
       - A card opened first registered the service worker relative to the card, so nothing installed; it and the manifest are now at the site's root.
       - No requirement's status changed: those in scope still `Partial` wait for M03's screens, as their Known gaps say. About and the README said chords were still to come.
   - [ ] **T8b — Trial and release.** The rest of T8: the trial and the owner's spot checks, with hiding voicings (T5c), Identify (T6) and the string sets (T7) checked on the phone; the fixes they lead to; M03's planning session and file; and the release. Ticks T8.
+    - *Changed while doing it:* From the owner's first use (2026-12-30):
+      - A major chord shows all five CAGED shapes, up the neck in that order. The owner looked for C's D and G shapes: chords-db has no D shape on C, C♯ or a bare one on A, and a whole G shape on C♯ alone. The movable D minor shape was missing from Cm and C♯m too, and is behind **More voicings**.
+      - C/G's `xx5558` is rightly the G shape, but only the top of it, so a voicing now says when it's only its shape's top strings.
+      - Bass scale cards lose their two-octave box, the one-octave box twice with a shift between. A pin of one opens the full neck.
 
 ## Definition of done
 

@@ -135,6 +135,40 @@ describe('chordVoicings', () => {
         }
     }, 30_000);
 
+    it('CHD-3.13 shows a major chord’s five CAGED shapes first, up the neck and round from the one it opens on', () => {
+        const shapes = (root: string) =>
+            voicings(root, 'major')
+                .filter(({ common }) => common)
+                .map(({ shape }) => shape)
+                .join('');
+        expect(slugs(voicings('C', 'major').filter(({ common }) => common))).toEqual([
+            'x32010',
+            'x35553',
+            '875558',
+            '8-10-10-9-8-8',
+            'x-x-10-12-13-12'
+        ]);
+        for (const { pitchClass } of PICKER_ROOTS) {
+            const root = rootFor(pitchClass, type('major'), 'auto');
+            // The order C A G E D, wherever it starts.
+            expect('CAGEDCAGED', root).toContain(shapes(root));
+            expect(shapes(root), root).toHaveLength(5);
+        }
+        // Db opens on the barre shape most players use, not the C shape nearer the nut.
+        expect(shapes('Db')).toBe('AGEDC');
+        expect(shapes('A')).toBe('AGEDC');
+    });
+
+    it('CHD-3.4 has the movable D minor shape on every root', () => {
+        for (const { pitchClass } of PICKER_ROOTS) {
+            const root = rootFor(pitchClass, type('m'), 'auto');
+            const tops = voicings(root, 'm').map(({ frets }) => frets.slice(2));
+            const at = (pitchClass + 10) % 12;
+            const shape = [at, at + 2, at + 3, at + 1];
+            expect(tops, root).toContainEqual(shape);
+        }
+    });
+
     it('CHD-3.13 puts the easiest first where no voicing is marked common', () => {
         const openG = voicings('C', 'major', 0, tuning('open-g'));
         expect(slugs(openG)[0]).toBe('x55555');
@@ -159,10 +193,11 @@ describe('chordVoicings', () => {
         const list = voicings('F', 'major');
         expect(list.map(({ family, shape, from }) => `${family} ${shape ?? '-'} ${String(from)}`)).toEqual([
             'barre E 1',
-            'barre A 8',
-            'barre E 1',
+            'movable D 3',
             'barre C 5',
-            'movable D 3'
+            'barre A 8',
+            'barre G 10',
+            'barre E 1'
         ]);
         const others = voicings('C', 'maj7').filter(({ common }) => !common);
         const order = others.map(({ family, from }) => FAMILIES.indexOf(family) * 100 + from);

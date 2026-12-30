@@ -6,12 +6,12 @@
 // chords-db names chords its own way, and some of its voicings have notes the chord hasn't, a fingering no hand could
 // play, or the 5th under the root of a shape usually played without it. This keeps what sounds like the chord as
 // fretkit spells it, corrects fingerings (FINGERINGS, oneBarre), adds each shape without its low 5th, marks the common
-// shapes in common-voicings.ts and adds those missing, and keeps at most MAX_VOICINGS for each chord and bass note,
-// the common ones before the rest. Those it changes or adds are marked.
+// and CAGED shapes in common-voicings.ts and adds those missing, and keeps at most MAX_VOICINGS for each chord and bass
+// note, the common ones and then the CAGED ones before the rest. Those it changes or adds are marked.
 import { readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { runnerImport } from 'vite';
-import { MOVABLE_SHAPES, OPEN_CHORDS, OTHER_SHAPES } from './common-voicings.ts';
+import { CAGED_SHAPES, MOVABLE_SHAPES, OPEN_CHORDS, OTHER_SHAPES } from './common-voicings.ts';
 
 type Fretkit = typeof import('@fretdex/fretkit');
 
@@ -25,6 +25,9 @@ interface Position {
 interface ChordsDb {
     readonly chords: Readonly<Record<string, readonly { suffix: string; positions: readonly Position[] }[]>>;
 }
+
+/** What the data marks a shape as: one of the common ones, or another of the five CAGED shapes (CHD-3.13). */
+type Mark = 'common' | 'caged';
 
 interface Entry {
     readonly frets: readonly (number | null)[];
@@ -158,17 +161,19 @@ for (const [id, suffix] of Object.entries(SUFFIXES)) {
             if (!whole) kept.set(slug, entry);
         }
 
-        const common = new Set<string>();
-        for (const { shape, isCommon } of handPicked(id, root)) {
+        const marked = new Map<string, Mark>();
+        for (const { shape, mark } of handPicked(id, root)) {
             const [slug = '', fingering = ''] = shape.split(' ');
             const frets = parseVoicing(slug, strings.length) ?? [];
             const entry: Entry = { frets, fingers: [...fingering].map(Number), source: 'added' };
             if (voicingInversion(strings, root, type, frets) === undefined || !canFinger(entry))
                 throw new Error(`${shape} isn't a ${root}${type.symbol} a hand can play`);
+            if (mark === undefined && [...kept.values()].some(other => isPartOf(entry, other))) continue;
             if (!kept.has(slug)) kept.set(slug, entry);
-            if (isCommon) common.add(slug);
+            if (mark !== undefined) marked.set(slug, mark);
         }
-        const ordered = [...kept].sort(([a], [b]) => Number(common.has(b)) - Number(common.has(a)));
+        const rank = (slug: string) => ['common', 'caged', undefined].indexOf(marked.get(slug));
+        const ordered = [...kept].sort(([a], [b]) => rank(a) - rank(b));
 
         const perBass = new Map<number, number>();
         byRoot[root] = ordered.flatMap(([slug, { frets, fingers, source }]) => {
@@ -179,7 +184,7 @@ for (const [id, suffix] of Object.entries(SUFFIXES)) {
                 dropped.extra++;
                 return [];
             }
-            const marks = [common.has(slug) ? 'common' : '', source === 'chords-db' ? '' : source];
+            const marks = [marked.get(slug) ?? '', source === 'chords-db' ? '' : source];
             return [slug, fingers.join(''), ...marks].filter(mark => mark !== '').join(' ');
         });
     }
@@ -221,7 +226,7 @@ function oneBarre(frets: Entry['frets'], given: readonly number[]): number[] {
 }
 
 /** The shapes chosen by hand for a chord on a root, the movable ones moved to it. */
-function handPicked(id: string, root: (typeof ROOTS)[number]): { shape: string; isCommon: boolean }[] {
+function handPicked(id: string, root: (typeof ROOTS)[number]): { shape: string; mark?: Mark }[] {
     const moved = (shapes: readonly string[]) =>
         shapes.flatMap(shape => {
             const [slug = '', fingering = ''] = shape.split(' ');
@@ -240,9 +245,10 @@ function handPicked(id: string, root: (typeof ROOTS)[number]): { shape: string; 
     return [
         ...[...(OPEN_CHORDS[id]?.[root] ?? []), ...moved(MOVABLE_SHAPES[id] ?? [])].map(shape => ({
             shape,
-            isCommon: true
+            mark: 'common' as const
         })),
-        ...moved(OTHER_SHAPES[id] ?? []).map(shape => ({ shape, isCommon: false }))
+        ...moved(CAGED_SHAPES[id] ?? []).map(shape => ({ shape, mark: 'caged' as const })),
+        ...moved(OTHER_SHAPES[id] ?? []).map(shape => ({ shape }))
     ];
 }
 

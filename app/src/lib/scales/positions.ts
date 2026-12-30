@@ -11,12 +11,11 @@ import {
 import type { ViewOptions } from '#lib/url/routes.ts';
 
 /** The URL option each kind of position is chosen by (SCL-3, SCL-4). */
-export const POSITION_OPTION: Readonly<Record<PositionKind, 'pos' | 'nps' | 'oct1' | 'oct2'>> = {
+export const POSITION_OPTION: Readonly<Record<PositionKind, 'pos' | 'nps' | 'oct1'>> = {
     caged: 'pos',
     pentatonic: 'pos',
     nps: 'nps',
-    octave: 'oct1',
-    'two-octaves': 'oct2'
+    octave: 'oct1'
 };
 
 /** Each kind's choice on the card's Positions row. */
@@ -24,8 +23,7 @@ export const KIND_LABELS: Readonly<Record<PositionKind, string>> = {
     caged: 'CAGED',
     pentatonic: 'Boxes',
     nps: '3 per string',
-    octave: '1 octave',
-    'two-octaves': '2 octaves'
+    octave: '1 octave'
 };
 
 /** The position a card's URL chooses, among those it offers, with its group and place there; else the full neck. */
@@ -53,7 +51,7 @@ export function stepIndex({ group, index }: ChosenPosition, by: -1 | 1): number 
     const count = group.positions.length;
     const next = index + by;
     if (next >= 0 && next < count) return next;
-    const wraps = group.kind !== 'octave' && group.kind !== 'two-octaves' && count > 1;
+    const wraps = group.kind !== 'octave' && count > 1;
     return wraps ? (next + count) % count : undefined;
 }
 
@@ -69,13 +67,11 @@ export function positionName(position: Position, scale: SpelledScale, strings: r
 
 /**
  * A position's name where no Positions row says its kind, as on a pin's tile (PIN-2.2): its title, with a bass
- * box's size before it, as two sizes share their numbers ("2 octaves · Box 1 · from the E string").
+ * box's size before it ("1 octave · Box 1 · from the E string").
  */
 export function positionLabel(position: Position, scale: SpelledScale, strings: readonly NoteName[]): string {
     const title = positionTitle(position, scale, strings);
-    return position.kind === 'octave' || position.kind === 'two-octaves'
-        ? `${KIND_LABELS[position.kind]} · ${title}`
-        : title;
+    return position.kind === 'octave' ? `${KIND_LABELS.octave} · ${title}` : title;
 }
 
 /** A CAGED shape by the open chord it's named after: "E shape", or for a minor scale "Em shape". */
@@ -102,8 +98,7 @@ export function positionTitle(position: Position, scale: SpelledScale, strings: 
             const from = code === undefined ? '' : ` · from the ${intervalLabel(code)}`;
             return `Pattern ${String(position.number)}${from}`;
         }
-        case 'octave':
-        case 'two-octaves': {
+        case 'octave': {
             const open = strings[strings.length - (position.rootString ?? strings.length)];
             const string = open === undefined ? '' : ` · from the ${noteLabel(notePitchName(open))} string`;
             return `Box ${String(position.number)}${string}`;

@@ -86,11 +86,11 @@ describe('runTrack', () => {
     });
 
     it('AUD-3.2 lights no key for a note off the keyboard, rather than one in the wrong octave', () => {
-        // D Dorian's two-octave box on bass runs D2 to D4, a key more than the keyboard's two octaves from C.
+        // Two octaves of D Dorian on bass run D2 to D4, a key more than the keyboard's two octaves from C.
         const set = scale('D', 'dorian');
-        const box = scalePositions(BASS, set, 'bass').find(group => group.kind === 'two-octaves')?.positions[0];
-        if (!box) throw new Error('No box');
-        const track = runTrack(runNotes([], box));
+        const cells = mapScale(BASS, set, { from: 0, to: 24 }).filter(({ midi }) => midi >= 38 && midi <= 62);
+        const once = cells.filter(({ midi }, i) => cells.findIndex(cell => cell.midi === midi) === i);
+        const track = runTrack(runNotes([], { cells: once }));
         const lit = track.events.map(event => [event.event.cell.midi, event.event.key]);
         // Lit an octave up from D3 to B4; the top C and D, above the keyboard, light nothing, each way.
         for (const [midi, key] of lit) if (key !== undefined) expect(key - (midi ?? 0)).toBe(12);

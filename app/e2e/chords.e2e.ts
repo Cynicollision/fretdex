@@ -58,6 +58,26 @@ test('CHD-3.2 and CHD-3.13 step round the voicings, kept in the URL, and open th
     await expect(strip(page).getByRole('button')).toHaveCount(11);
 });
 
+test('CHD-3.13 shows C’s five CAGED shapes up the neck, and CHD-3.1 the part of one an inversion plays', async ({
+    page
+}) => {
+    await page.goto('/chords/C/major');
+    await expect(strip(page).getByRole('button')).toHaveText([
+        'C shape',
+        '3 A shape',
+        '5 G shape',
+        '8 E shape',
+        '10 D shape'
+    ]);
+    await strip(page).getByRole('button', { name: 'G shape' }).click();
+    await expect.poll(() => where(page)).toBe('/chords/C/major?v=875558');
+    await expect(voicing(page)).toContainText('Barre, 5th fret');
+
+    await page.goto('/chords/C/major?inv=2&v=xx5558');
+    await expect(voicing(page)).toContainText('G shape');
+    await expect(voicing(page)).toContainText('Barre, top 4 strings, 5th fret');
+});
+
 /** Counts the audio contexts the page makes: the first sound makes one, and nothing else does (AUD-1.1). */
 async function countSounds(page: Page): Promise<() => Promise<number>> {
     await page.addInitScript(() => {

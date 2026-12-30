@@ -45,8 +45,7 @@ describe('positionName', () => {
                 'octave',
                 '1 octave · Box 1 · from the E string · frets 2–5',
                 '1 octave · Box 2 · from the A string · frets 9–12'
-            ],
-            ['two-octaves', '2 octaves · Box 1 · from the E string · frets 2–12']
+            ]
         ]);
         expect(names(BASS, 'D', 'major', 'bass')[0]?.names).toEqual([
             '1 octave · Box 1 · from the A string · frets 4–7',
@@ -65,8 +64,6 @@ describe('chosenPosition', () => {
         const bass = scalePositions(BASS, scale('A', 'minor-pentatonic'), 'bass');
         expect(chosenPosition(bass, { pos: 1 })).toBeUndefined();
         expect(chosenPosition(bass, { oct1: 2 })?.position).toMatchObject({ kind: 'octave', number: 2 });
-        expect(chosenPosition(bass, { oct2: 1 })?.position).toMatchObject({ kind: 'two-octaves', number: 1 });
-        expect(chosenPosition(bass, { oct2: 2 })).toBeUndefined();
     });
 });
 

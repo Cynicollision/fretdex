@@ -117,7 +117,19 @@ export const MOVABLE_SHAPES: Readonly<Record<string, readonly Shape[]>> = {
     aug: ['x3211x 032110', 'xx3221 004231']
 };
 
-/** Shapes worth listing that chords-db hasn't got, but not among the first a card shows. Written as movable ones are. */
+/**
+ * The CAGED shapes that aren't among a chord's common ones, the C, G and D shapes, so a card shows all five (CHD-3.13).
+ * Written as movable ones are; the open chord is the shape on its own root.
+ */
+export const CAGED_SHAPES: Readonly<Record<string, readonly Shape[]>> = {
+    major: ['x43121 043121', '431114 321114', 'xx1343 001243']
+};
+
+/**
+ * Shapes worth listing that chords-db hasn't got on every root, but not among the first a card shows. Written as movable
+ * ones are, and left out where one listed already has the same frets and more.
+ */
 export const OTHER_SHAPES: Readonly<Record<string, readonly Shape[]>> = {
+    m: ['xx1342 001342'],
     maj7: ['xx4321 004321']
 };

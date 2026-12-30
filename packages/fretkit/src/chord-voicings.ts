@@ -108,7 +108,8 @@ export function readVoicing(
 
 /**
  * Puts a chord's voicings in a card's order (CHD-3.3, CHD-3.13): the common ones, open before the rest and then up the
- * neck, and after them the others, family by family.
+ * neck, and after them the others, family by family. With the five CAGED shapes among them, the common ones go up the
+ * neck from the one the card opens on and round again from the nut, so they're in the order C A G E D wherever they start.
  */
 function commonFirst(
     strings: readonly NoteName[],
@@ -121,6 +122,14 @@ function commonFirst(
     const common = voicings
         .filter(voicing => voicing.common)
         .sort((a, b) => Number(b.family === 'open') - Number(a.family === 'open') || position(a, b));
+    if (common.some(({ caged }) => caged)) {
+        // An open chord is at the nut, though its lowest finger may be higher than another shape's.
+        const start = ({ frets, from }: Voicing) => (frets.includes(0) ? 0 : from);
+        const upTheNeck = [...common].sort((a, b) => start(a) - start(b));
+        const opening = common.find(({ caged }) => !caged);
+        const at = opening === undefined ? 0 : upTheNeck.indexOf(opening);
+        return [...upTheNeck.slice(at), ...upTheNeck.slice(0, at), ...others];
+    }
     if (common.length > 0) return [...common, ...others];
 
     // Full chords before drops and shells, which leave most strings out.
@@ -140,14 +149,15 @@ function mutedStrings({ frets }: Voicing): number {
 function curatedFor(strings: readonly NoteName[], root: NoteName, type: ChordType): Voicing[] {
     const offset = standardOffset(strings);
     if (offset === undefined) return [];
-    return curatedVoicings(type, notePitchClass(root) - offset).map(({ frets, fingers, common }) => {
+    return curatedVoicings(type, notePitchClass(root) - offset).map(({ frets, fingers, common, caged }) => {
         const inversion = voicingInversion(strings, root, type, frets);
         if (inversion === undefined) throw new Error(`${voicingSlug(frets)} isn't ${root}${type.symbol}`);
         const barres = fingers === undefined ? [] : barresOf(frets, fingers);
         return {
             ...shaped(strings, root, type, frets, barres, inversion),
             ...(fingers && { fingers }),
-            ...(common && { common })
+            ...((common || caged) && { common: true as const }),
+            ...(caged && { caged })
         };
     });
 }
