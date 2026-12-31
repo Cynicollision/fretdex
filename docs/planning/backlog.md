@@ -16,7 +16,7 @@ An item is one bullet: a bold title, what's wrong or wanted, and where (file and
 
 ## Inbox
 
-Nothing yet.
+- **Movable C and D shapes of seventh chords.** A chord site's popular lists have the C7 shape (`x5453x`) and the D shapes of 7, m7 and maj7 (`xx4656`, `xx4655`, `xx4666`) on nearly every root, and the C shape of maj7 (`x54222`) on most. Ours are behind **More voicings**, and the C7 shape is missing on some roots, such as F and G (`CAGED_SHAPES` in `app/scripts/common-voicings.ts`, CHD-3.13). (noticed in M02 T8b)
 
 ---
 

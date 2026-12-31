@@ -17,7 +17,7 @@ export interface KeyRootButton {
     readonly pitchClass: number;
     /** The spellings it offers in the mode: a white key's letter, or a black key's sharp and flat unless one is refused. */
     readonly spellings: readonly NoteName[];
-    /** The spellings as the button shows them: `C♯/D♭`. */
+    /** What the button shows, a black key's both names (`G♯/A♭`), though the mode may offer only one. */
     readonly label: string;
 }
 
@@ -30,13 +30,14 @@ export function modeScale(mode: KeyMode): ScaleType {
 }
 
 /**
- * A root picker's 12 buttons for a scale or chord quality (THY-2.2, THY-2.5, THY-2.6): each shows the spellings `fretkit` offers for it, so
- * a black key whose other spelling would need a double sharp or flat shows one name.
+ * A root picker's 12 buttons for a scale or chord quality (THY-2.2, THY-2.5, THY-2.6): each names the root
+ * both ways, so either can be found, and offers the spellings `fretkit` does: one, where the other's key would need a
+ * double sharp or flat.
  */
 export function rootButtons(type: Rooted): KeyRootButton[] {
     return PICKER_ROOTS.map(({ pitchClass, spellings }) => {
         const offered = spellings.filter(spelling => isOfferedRoot(spelling, type));
-        return { pitchClass, spellings: offered, label: offered.map(noteLabel).join('/') };
+        return { pitchClass, spellings: offered, label: spellings.map(noteLabel).join('/') };
     });
 }
 

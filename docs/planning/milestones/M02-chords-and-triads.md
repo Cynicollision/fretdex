@@ -85,6 +85,7 @@ From the planning session of 2026-11-28; each is cheap to change before its task
       - C/G's `xx5558` is rightly the G shape, but only the top of it, so a voicing now says when it's only its shape's top strings.
       - Bass scale cards lose their two-octave box, the one-octave box twice with a shift between. A pin of one opens the full neck.
       - The owner has used the app for chords on the phone, and it's their chord reference: every chord they know was right, and hiding voicings, Identify and the string sets work as they expected. Their spot checks against a chord book or site come next, after M03's planning.
+      - From the owner's side by side with all-guitar-chords.com's popular shapes (2026-12-31), which mostly agreed: a minor chord shows its five CAGED shapes too, as the C minor shape was behind **More voicings** or, on Dm and Em, missing. Two thin Em voicings and an open-string Am left the list to make room. A root picker's black keys always show both names, where a major chord's G♯/A♭ said only A♭. Comparing the site's major, minor, 7, m7 and maj7 shapes on every root found no other everyday triad shape missing in root position; the seventh chords' are in the backlog's Inbox.
 
 ## Definition of done
 

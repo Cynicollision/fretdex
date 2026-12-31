@@ -14,7 +14,10 @@ Written by `src/golden-identify.spec.ts` from `fretkit`'s answers, which fail th
 | C/E | 032010 | **C/E** |
 | C/G | 332010 | **C/G** |
 | Cm | x35543 | **Cm**, Eb6/C |
+| Cm | 8655xx | **Cm**, Eb6/C |
 | Cm | 8-10-10-8-8-8 | **Cm**, Eb6/C |
+| Cm | x-x-10-12-13-11 | **Cm**, Eb6/C |
+| Cm | x31013 | **Cm**, Eb6/C |
 | Cm/Eb | xx1013 | **Cm/Eb**, Eb6 |
 | Cm/G | 335543 | **Cm/G**, Eb6/G |
 | Cdim | x3454x | **Cdim**, Ebm6/C |

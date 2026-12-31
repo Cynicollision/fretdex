@@ -12,7 +12,7 @@ describe('the key picker', () => {
     it('THY-2.6 offers a chord quality the roots its family has', () => {
         const type = chordType('dim7');
         if (!type) throw new Error('No dim7');
-        expect(rootButtons(type).map(button => button.label)).toContain('G♯');
+        expect(rootButtons(type)[8]?.spellings).toEqual(['G#']);
     });
 
     it('CTX-2.6 names a key by its root and mode', () => {
@@ -20,16 +20,16 @@ describe('the key picker', () => {
         expect(keyLabel({ root: 'Bb', mode: 'minor' })).toBe('B♭ minor');
     });
 
-    it('THY-2.2 offers the 12 roots, a black key showing both its names where both are offered', () => {
+    it('THY-2.2 offers the 12 roots, a black key showing both its names even where one isn’t offered', () => {
         // D♭ minor would need B𝄫, and G♭ minor E𝄫 too (THY-2.5).
         expect(buttons('natural-minor').map(button => button.label)).toEqual([
             'C',
-            'C♯',
+            'C♯/D♭',
             'D',
             'D♯/E♭',
             'E',
             'F',
-            'F♯',
+            'F♯/G♭',
             'G',
             'G♯/A♭',
             'A',
@@ -38,11 +38,11 @@ describe('the key picker', () => {
         ]);
     });
 
-    it('THY-2.5 hides a spelling whose key would need a double sharp or flat', () => {
+    it('THY-2.5 doesn’t offer a spelling whose key would need a double sharp or flat', () => {
         const major = buttons('major');
-        expect(major[8]?.label).toBe('A♭'); // G♯ major needs F𝄪
-        expect(major[1]?.label).toBe('C♯/D♭');
-        expect(buttons('dorian')[10]?.label).toBe('B♭'); // A♯ Dorian needs F𝄪
+        expect(major[8]?.spellings).toEqual(['Ab']); // G♯ major needs F𝄪
+        expect(major[1]?.spellings).toEqual(['C#', 'Db']);
+        expect(buttons('dorian')[10]?.spellings).toEqual(['Bb']); // A♯ Dorian needs F𝄪
     });
 
     it('THY-2.2 opens the spelling Auto prefers, or the one the accidentals setting asks for', () => {

@@ -89,8 +89,8 @@ test('THY-2.5 and SCL-2.6 explain roots that need double sharps or flats', async
     await expect(page.getByRole('link', { name: 'Open B♭ Dorian' })).toBeVisible();
     // A♯ isn't offered in Dorian, so no root button is chosen and B♭ is one tap.
     await page.getByText('Root: A♯').click();
-    await expect(page.getByRole('radio', { checked: true, name: 'B♭' })).toHaveCount(0);
-    await page.getByText('B♭', { exact: true }).click();
+    await expect(page.getByRole('radio', { checked: true, name: 'A♯/B♭' })).toHaveCount(0);
+    await page.getByText('A♯/B♭', { exact: true }).click();
     await expect.poll(() => where(page)).toBe('/scales/Bb/dorian');
     await page.goto('/scales/Cs/altered');
     await expect(page.getByText(/named by their intervals from the root/u)).toBeVisible();

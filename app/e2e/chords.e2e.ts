@@ -78,6 +78,24 @@ test('CHD-3.13 shows C’s five CAGED shapes up the neck, and CHD-3.1 the part o
     await expect(voicing(page)).toContainText('Barre, top 4 strings, 5th fret');
 });
 
+test('CHD-3.13 shows D minor’s five CAGED shapes, and THY-2.2 both names of a black key in its root picker', async ({
+    page
+}) => {
+    await page.goto('/chords/D/m');
+    await expect(strip(page).getByRole('button')).toHaveText([
+        'Dm shape',
+        '2 Cm shape',
+        '5 Am shape',
+        '7 Gm shape',
+        '10 Em shape'
+    ]);
+    await page.goto('/chords/C/major');
+    await page.getByText('Root: C').click();
+    await page.getByText('G♯/A♭', { exact: true }).click();
+    await expect(heading(page)).toHaveText('A♭');
+    await expect(page.getByRole('button', { name: 'Spell as G♯' })).toHaveCount(0);
+});
+
 /** Counts the audio contexts the page makes: the first sound makes one, and nothing else does (AUD-1.1). */
 async function countSounds(page: Page): Promise<() => Promise<number>> {
     await page.addInitScript(() => {

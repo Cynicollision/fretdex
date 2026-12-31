@@ -11,7 +11,7 @@
 import { readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { runnerImport } from 'vite';
-import { CAGED_SHAPES, MOVABLE_SHAPES, OPEN_CHORDS, OTHER_SHAPES } from './common-voicings.ts';
+import { CAGED_SHAPES, MOVABLE_SHAPES, OPEN_CAGED_SHAPES, OPEN_CHORDS, OTHER_SHAPES } from './common-voicings.ts';
 
 type Fretkit = typeof import('@fretdex/fretkit');
 
@@ -251,7 +251,10 @@ function handPicked(id: string, root: (typeof ROOTS)[number]): { shape: string; 
             shape,
             mark: 'common' as const
         })),
-        ...moved(CAGED_SHAPES[id] ?? []).map(shape => ({ shape, mark: 'caged' as const })),
+        ...[...(OPEN_CAGED_SHAPES[id]?.[root] ?? []), ...moved(CAGED_SHAPES[id] ?? [])].map(shape => ({
+            shape,
+            mark: 'caged' as const
+        })),
         ...moved(OTHER_SHAPES[id] ?? []).map(shape => ({ shape }))
     ];
 }
