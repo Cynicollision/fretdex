@@ -1,6 +1,6 @@
 # M02 — Chords and triads
 
-Status: in progress. Release: v0.2.0.
+Status: released 2026-12-31 as v0.2.0.
 
 # Plan
 
@@ -70,7 +70,7 @@ From the planning session of 2026-11-28; each is cheap to change before its task
   - *Changed while doing it:* `fretkit` names shapes itself (`readShape`): Tonal.js's detection never named the right root for 3,084 of the 14,104 voicings the cards list in standard tuning. Every one is named as its own chord among the first four names, 67% of them first, and none has more than six, so the screen lists them all. Defaults agreed with the owner (2026-12-26): simpler chords first, so `x32210` is `Am/C` before `C6`; a chord over a note it hasn't (`C/Ab`) opens the chord's own card; a 5th or 4th is a power chord too; a note plays as it's set, and Strum and Block play the shape; and each shape is a pin of its own. Identify's path is among the chords' but it's a tool, so the menu marks it alone and its back control goes Home. A throwaway script using none of `fretkit`'s code, with formulas typed by hand, recomputed the golden table's 141 rows of names and found no differences. The design doc is folded into the architecture and deleted. The owner's check on the phone waits for the deploy.
 - [x] **T7 — Triads.** Decision 9 first. TRI as written, or its string sets on the chord card with TRI retired: each triad's shapes on each set of three adjacent strings across the fret range, labeled by inversion, filtered to one inversion, computed for any tuning, playing as a block chord, guitar only. *Done when:* every triad quality on every root, set and inversion shows in standard tuning and DADGAD, checked against `fretkit` in tests and on the phone.
   - *Changed while doing it:* No module (decision 9): the chord card had everything a triad's card would but the shapes themselves, as the voicing search needs four strings, so they're a choice of strings over its neck, now CHD-7. Defaults agreed with the owner (2026-12-26): a set shows every inversion at once, labeled, rather than being filtered to one, as it has only three shapes an octave; a shape too wide for a hand still shows, as some are in the alternate tunings, since a gap would look like a mistake; the key's scale is left out while a set is chosen; and a tap plays a shape the last way chosen rather than always as a block. A throwaway script using none of `fretkit`'s code, with formulas typed by hand, found the golden table's 1,707 shapes by trying every fret, with no differences. The owner's check on the phone waits for the deploy.
-- [ ] **T8 — Polish, trial and release.** APP-5, APP-6.2 to APP-6.5 and APP-7 checked on the new screens; every in-scope requirement's status up to date; the trial (the Question); the fixes it leads to; the release. *Done when:* the definition of done holds. Split in two before its first PR (owner, 2026-12-26), as M01's T13 was, since the trial needs the owner and the rest doesn't:
+- [x] **T8 — Polish, trial and release.** APP-5, APP-6.2 to APP-6.5 and APP-7 checked on the new screens; every in-scope requirement's status up to date; the trial (the Question); the fixes it leads to; the release. *Done when:* the definition of done holds. Split in two before its first PR (owner, 2026-12-26), as M01's T13 was, since the trial needs the owner and the rest doesn't:
   - [x] **T8a — Audit and polish.** The checks on the new screens and the requirements' statuses, and what they turn up fixed; and, from the backlog's Inbox (owner, 2026-12-26), offline use installing from a card opened first (APP-4.2).
     - *Changed while doing it:* Measured with a throwaway script in Chromium, on the lists, 22 of the qualities on F♯, Identify and M01's screens, at 320, 360 and 412 wide with text at 100% to 200%, and in the three themes:
       - Already right: every control is at least 44 by 44, text contrast passes in every theme, the only motion is still the Switch's, the first load is about 266 KB gzipped (APP-7.2), and a chord card opens in 24 to 43 ms on a desktop, 124 ms at worst with the CPU slowed 4×.
@@ -79,7 +79,7 @@ From the planning session of 2026-11-28; each is cheap to change before its task
       - For screen readers, each voicing in the strip and the ⋯ menu is named with its frets, as four of C/E's were all "C shape, Open", and Identify's blank box says it has no notes (APP-6.4).
       - A card opened first registered the service worker relative to the card, so nothing installed; it and the manifest are now at the site's root.
       - No requirement's status changed: those in scope still `Partial` wait for M03's screens, as their Known gaps say. About and the README said chords were still to come.
-  - [ ] **T8b — Trial and release.** The rest of T8: the trial and the owner's spot checks, with hiding voicings (T5c), Identify (T6) and the string sets (T7) checked on the phone; the fixes they lead to; M03's planning session and file; and the release. Ticks T8.
+  - [x] **T8b — Trial and release.** The rest of T8: the trial and the owner's spot checks, with hiding voicings (T5c), Identify (T6) and the string sets (T7) checked on the phone; the fixes they lead to; M03's planning session and file; and the release. Ticks T8.
     - *Changed while doing it:* From the owner's first use (2026-12-30):
       - A major chord shows all five CAGED shapes, up the neck in that order. The owner looked for C's D and G shapes: chords-db has no D shape on C, C♯ or a bare one on A, and a whole G shape on C♯ alone. The movable D minor shape was missing from Cm and C♯m too, and is behind **More voicings**.
       - C/G's `xx5558` is rightly the G shape, but only the top of it, so a voicing now says when it's only its shape's top strings.
@@ -90,14 +90,14 @@ From the planning session of 2026-11-28; each is cheap to change before its task
 
 ## Definition of done
 
-- [ ] Every sub-requirement in scope is `Implemented`, or `Retired` or moved to a later milestone or the backlog, with the reason in its row and in Changes to the plan.
-- [ ] `fretkit`'s golden tests cover every chord quality on every root and the computed voicings, checked once (T3, T4).
-- [ ] Every chord quality has a voicing on every root in standard tuning (CHD-3.7).
-- [ ] The context bar has no key, and every view that uses a key has it in its URL (decision 1).
-- [ ] Every new screen loads and plays with the phone in airplane mode after install, and every view's URL reopens it as it was (APP-3.1).
-- [ ] Playwright smoke tests pass on a phone viewport for a chord card, Identify, triads and pinning a chord.
-- [ ] The owner has tried it on their phone (the Question), and what they found is in the Outcome.
-- [ ] The owner's spot checks against a chord book or site, for what's commonly taught:
+- [x] Every sub-requirement in scope is `Implemented`, or `Retired` or moved to a later milestone or the backlog, with the reason in its row and in Changes to the plan.
+- [x] `fretkit`'s golden tests cover every chord quality on every root and the computed voicings, checked once (T3, T4).
+- [x] Every chord quality has a voicing on every root in standard tuning (CHD-3.7).
+- [x] The context bar has no key, and every view that uses a key has it in its URL (decision 1).
+- [x] Every new screen loads and plays with the phone in airplane mode after install, and every view's URL reopens it as it was (APP-3.1).
+- [x] Playwright smoke tests pass on a phone viewport for a chord card, Identify, triads and pinning a chord.
+- [x] The owner has tried it on their phone (the Question), and what they found is in the Outcome.
+- [x] The owner's spot checks against a chord book or site, for what's commonly taught:
   - The first voicings offered for the everyday chords (C, A, G, E, D, Am, Em, Dm, F, Bm, B7): the shapes most books show first, with their usual fingering.
   - The spelling and symbols of a diminished 7th, a half-diminished, an augmented and an altered dominant chord.
   - One drop 2, one drop 3 and one shell voicing, played on a guitar.
@@ -105,19 +105,38 @@ From the planning session of 2026-11-28; each is cheap to change before its task
   - The chords of F major and D minor, with their numerals.
   - Identify, on shapes the owner knows and on one with two names (C6 and Am7).
   - G with the capo at 2, which sounds A.
-- [ ] `02-architecture.md` describes the app as built, its **To confirm** items on chords settled.
-- [ ] v0.2.0 is tagged and deployed; the Outcome is filled in; the roadmap says released, and M03's file is written.
+- [x] `02-architecture.md` describes the app as built, its **To confirm** items on chords settled.
+- [x] v0.2.0 is tagged and deployed; the Outcome is filled in; the roadmap says released, and M03's file is written.
 
 # Outcome
 
-*(Filled in when the milestone closes.)*
+Closed 2026-12-31.
 
 ## Answer
 
+Yes. The owner used Fretdex for chords on their own phone and calls it their chord reference. They found no wrong note, spelling or fingering, and Identify, the string sets and hiding voicings worked as they expected. What they looked for and didn't find was a voicing people play that wasn't where they looked: C's D and G shapes, then the C and D shapes of minor chords and the common inversions. Those are on the card's first row now; seventh chords' are in the backlog.
+
+The owner's spot checks were the definition of done's list, airplane mode included, and they reported nothing wrong. They have no chord book, so the first voicings were compared side by side with all-guitar-chords.com's popular ones, for major, minor, 7, m7 and maj7 chords on every root. The first shapes mostly agreed; where they differed, it was often a string one plays and the other leaves out. The site's sus, dim, dim7 and 7sus4 shapes weren't compared.
+
 ## What was built
+
+The key's move out of the context; 33 chord qualities with their spelling, inversions and numerals; the curated voicings, with drop 2, drop 3 and shells, and a search for other tunings; the chord box and chord card, upright, with a capo and on bass; the Chords list, on a root or in a key; hidden voicings; Identify; and a triad's shapes on three strings. Pins and backup cover all of it.
 
 ## What we learned
 
+- Tests can prove a voicing is right, but not that it's the one people play. That took a list marked by hand, and several rounds of the owner looking for a shape they knew.
+- A dataset's gaps don't show from inside it: chords-db has no D shape on C, and the set made from it had the C minor shape on two roots only. The owner, and another chord site, found them.
+- Comparing whole lists found a pattern (every minor chord's C, G and D shapes) where single examples looked like odd cases.
+
 ## Changes to the plan
 
+- Triads became a choice of strings on the chord card's neck, and TRI was retired (decision 9).
+- T5 became T5a to T5c and T8 became T8a and T8b.
+- Added along the way: common voicings first (CHD-3.13), what a voicing may leave out (CHD-3.12), the everyday qualities first (CHD-1.4), notes that sound with a capo (CTX-3.6), all five CAGED shapes on major and minor chords, and common inversions on root position's row (CHD-5.4).
+- Bass scale cards lost their two-octave box (T8b).
+- Not fully `Implemented`, with what's left in each domain's Known gaps: slash chords that aren't inversions (CHD-5.3) wait for search, and DIAG-5.1, CTX-3.3, APP-3.1, APP-6.4 and PIN-6.1 for M03's screens.
+
 ## Follow-ups
+
+- [M03 Version one](M03-version-one.md) is next.
+- In the [backlog](../backlog.md): seventh chords' movable C and D shapes (Inbox), inversions as sections on the chord card (Ideas), and curated voicings for alternate tunings (Parked), which only waited for this milestone's dataset.
