@@ -84,5 +84,5 @@ Behavior that applies across the whole app: how the user moves around, the conte
 - **APP-1.4:** the context bar is at the top of every screen; search comes in M03.
 - **APP-1.5:** every cross-link so far keeps the view's override (`cardLink`); keys and progressions add theirs with their modules.
 - **APP-3.1:** every route of M01 opens from its URL with its options and override, and so do chord cards and Identify; the Scales and Chords lists take their filter (`root`, and `key` on Chords). The progression options come with their screens (M03).
-- **APP-6.4:** the fretboard, its compact form, the Modes overview's necks, the keyboard and the chord box have text alternatives; the circle and staff (M03) will need theirs.
+- **APP-6.4:** the fretboard, its compact form, the Modes overview's necks, the keyboard and the chord box have text alternatives; the circle (M03) will need its own.
 - **APP-8.1:** used on Chrome on Android (a Pixel 10); on iOS only the smoke tests have run, in WebKit on an iPhone viewport, as the owner has no iPhone (the backlog's Parked).

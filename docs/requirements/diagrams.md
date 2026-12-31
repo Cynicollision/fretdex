@@ -1,6 +1,6 @@
 # Diagrams (`DIAG`)
 
-The hero visuals: the fretboard and the chord box for guitar and bass, with a small piano keyboard, the circle of fifths and a key-signature staff as companions. Diagrams draw what the theory engine computed; they never work out notes themselves.
+The hero visuals: the fretboard and the chord box for guitar and bass, with a small piano keyboard and the circle of fifths as companions. Diagrams draw what the theory engine computed; they never work out notes themselves.
 
 ## DIAG-1 Fretboard
 
@@ -35,13 +35,13 @@ The hero visuals: the fretboard and the chord box for guitar and bass, with a sm
 | DIAG-3.1 | A small keyboard of at least two octaves shall mark the notes shown, the root distinct, and enlarge to full width when tapped. | Implemented |
 | DIAG-3.2 | Tapping a key on the enlarged keyboard shall play it (AUD-4.1). | Implemented |
 
-## DIAG-4 Circle of fifths and staff
+## DIAG-4 Circle of fifths
 
 | ID | Requirement | Status |
 |---|---|---|
 | DIAG-4.1 | The circle shall show the 12 major keys outside and their relative minors inside, with the key chosen highlighted and its neighbours (IV and V) marked. | Planned |
 | DIAG-4.2 | Tapping a key on the circle shall select it (KEY-1). | Planned |
-| DIAG-4.3 | The staff shall show a key's signature in treble clef (and bass clef on bass), in standard order of sharps or flats. | Planned |
+| DIAG-4.3 | The staff shall show a key's signature in treble clef (and bass clef on bass), in standard order of sharps or flats. Retired 2026-12-30 (owner): the signature's count and notes say the same (KEY-2.1). | Retired |
 
 ## DIAG-5 Mini renders
 
@@ -51,4 +51,4 @@ The hero visuals: the fretboard and the chord box for guitar and bass, with a sm
 
 ## Known gaps
 
-- **DIAG-5.1:** the fretboard has its compact form (`FretboardMini.svelte`), on Home's pin tiles. So does the chord box (`ChordBox.svelte`). The circle and staff (M03) will need theirs.
+- **DIAG-5.1:** the fretboard has its compact form (`FretboardMini.svelte`), on Home's pin tiles. So does the chord box (`ChordBox.svelte`). The circle (M03) will need its own.

@@ -2,7 +2,7 @@
 
 Fretdex is a static web app with no backend: a SvelteKit site built with `adapter-static`, TypeScript throughout, with the music theory and the audio in framework-free packages so they can be reused (the owner's synth-toy projects) and tested on their own. Everything runs in the browser; only settings, pins and recents are stored, and only on the device.
 
-This describes the app as built through M02. What's still intended design is what later milestones build, and says so: the circle and staff, progressions, the click, search and recents (M03), and the tuner and metronome (M04). When code proves part of it wrong, fix this file in the same PR.
+This describes the app as built through M02. What's still intended design is what later milestones build, and says so: the circle, progressions, the click, search and recents (M03), and the tuner and metronome (M04). When code proves part of it wrong, fix this file in the same PR.
 
 ## Layers
 
@@ -14,7 +14,7 @@ This describes the app as built through M02. What's still intended design is wha
    │ notes · positions · voicings    roman numerals, fretboard mapping, positions,
    │                                 voicing search
    ├──────────────► Diagrams        Svelte SVG components: Fretboard, ChordBox,
-   │                                 Keyboard, Circle, Staff
+   │                                 Keyboard, Circle
    └──────────────► Audio engine    Web Audio voices and a scheduler; later the
                                      tuner's pitch detection
  Storage (IndexedDB)               settings, pins, recents, hidden voicings
@@ -79,8 +79,7 @@ Paths name the thing; query parameters hold view options. Global settings stay o
 | `/chords/identify` | `/chords/identify?f=x32010` | `f` frets, written as `v` is |
 | `/scales`, `/scales/[root]/[scale]` | `/scales/G/major` | the list: `root`; the card: one of `pos` 1–5 (CAGED or pentatonic box), `nps` 1–7, or on bass `oct1` 1–2 (a one-octave box), `deg` highlighted degrees (`135`), `labels` |
 | `/modes`, `/modes/[root]` | `/modes/Db`, the modes of D♭ major (a mode's card is its scale card, `/scales/Fs/dorian`) | `labels` |
-| `/keys/[key]` (`/keys` redirects to `/circle`) | `/keys/Bb-major` | `sevenths` |
-| `/circle` | Circle of fifths | `key` |
+| `/keys`, `/keys/[key]` (M03) | `/keys/Bb-major`, B♭ major under the circle of fifths | `sevenths` |
 | `/progressions`, `/progressions/[slug]` | `/progressions/ii-v-i` | `key`, `bpm` |
 | `/settings` | Settings, export and import | — |
 | `/about` | What Fretdex is, and a link to its repository | — |
