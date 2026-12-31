@@ -176,7 +176,10 @@ describe('chordVoicings', () => {
             for (const { pitchClass } of PICKER_ROOTS) {
                 const root = rootFor(pitchClass, type(id), 'auto');
                 const found = common(root, id);
-                expect(found.length, `${root} ${id}`).toBeGreaterThan(0);
+                expect(
+                    found.some(({ inversion }) => inversion === 2),
+                    `${root} ${id}`
+                ).toBe(true);
                 for (const number of [1, 2] as const) {
                     const first = found.find(({ inversion }) => inversion === number);
                     if (first) expect(voicings(root, id, number)[0], `${root} ${id} ${String(number)}`).toEqual(first);

@@ -136,7 +136,7 @@ export const OPEN_CAGED_SHAPES: Readonly<Record<string, Readonly<Record<string, 
  * each inversion (CHD-5.4). First the open ones, by root.
  */
 export const OPEN_INVERSIONS: Readonly<Record<string, Readonly<Record<string, readonly Shape[]>>>> = {
-    major: { Bb: ['xx0331 000341'] },
+    major: { G: ['xx0003 000001'], Bb: ['xx0331 000341'] },
     m: { 'C#': ['xx2120 002130'], G: ['xx0333 000111'] }
 };
 
