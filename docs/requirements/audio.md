@@ -10,7 +10,7 @@ Tap to hear anything on screen, synthesized in the browser with no sample files:
 | AUD-1.2 | The app shall have a master volume and a global mute, remembered on the device, in the context sheet's **Sound** section (APP-2), so they're one tap from every screen (owner, 2026-11-25). | Implemented |
 | AUD-1.3 | Starting any sound shall stop the previous one, except the metronome (MET), which plays under everything until stopped. A tapped note (AUD-4.1) stops only the note sounding on the same string, so notes tapped on other strings, or other keys, ring on as on the instrument (owner, 2026-11-25). | Implemented |
 | AUD-1.4 | Audio shall play on iPhones with the ring/silent switch on silent, by routing it through a media element. If that proves impossible, the app shall say once: "Turn off silent mode to hear audio." | Partial |
-| AUD-1.5 | Scale runs and progressions shall offer an optional click and a one-bar count-in, both off by default and remembered, using the metronome's click (MET). | Planned |
+| AUD-1.5 | Progressions shall offer an optional click and a one-bar count-in, both off by default and remembered, using the metronome's click (MET). Scale runs don't, as they're a minor feature that plays once (owner, 2026-12-30). | Planned |
 | AUD-1.6 | Scale runs and the metronome shall use one global tempo (CTX-1.11); progressions keep their own in the URL (`bpm`, PROG-3.1). | Partial |
 
 ## AUD-2 Chords

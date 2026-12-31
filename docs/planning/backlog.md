@@ -5,7 +5,7 @@ Work outside the milestone being built. The milestones in order are in the [road
 Each section says what happens to its items next:
 
 - **Inbox**: found but not sorted yet. Follow-up work noticed during other work, and anything a review turns up, lands here. Only the owner moves an item out.
-- **A milestone not planned yet** (M03 ...): what's known so far about it, until a planning session writes its file.
+- **A milestone not planned yet** (M04 ...): what's known so far about it, until a planning session writes its file.
 - **Anytime**: self-contained work with a clear end that needs no decision first, small enough for a PR of its own between milestone tasks.
 - **Parked**: waiting on something. Each item says what, as **Revisit when**.
 - **Ideas**: not committed to.
@@ -17,12 +17,6 @@ An item is one bullet: a bold title, what's wrong or wanted, and where (file and
 ## Inbox
 
 Nothing yet.
-
----
-
-## M03 Version one
-
-- **Recents with search.** PIN-4 moved here from M01's T12c: recents show in search while nothing is typed (PIN-4.2, SRCH-1.9), not on Home, so they're built with search and stored as a record of their own. (owner's feedback, 2026-11-27, M01 decision 15)
 
 ---
 

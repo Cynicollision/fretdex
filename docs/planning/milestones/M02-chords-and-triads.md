@@ -84,6 +84,7 @@ From the planning session of 2026-11-28; each is cheap to change before its task
       - A major chord shows all five CAGED shapes, up the neck in that order. The owner looked for C's D and G shapes: chords-db has no D shape on C, C♯ or a bare one on A, and a whole G shape on C♯ alone. The movable D minor shape was missing from Cm and C♯m too, and is behind **More voicings**.
       - C/G's `xx5558` is rightly the G shape, but only the top of it, so a voicing now says when it's only its shape's top strings.
       - Bass scale cards lose their two-octave box, the one-octave box twice with a shift between. A pin of one opens the full neck.
+      - The owner has used the app for chords on the phone, and it's their chord reference: every chord they know was right, and hiding voicings, Identify and the string sets work as they expected. Their spot checks against a chord book or site come next, after M03's planning.
 
 ## Definition of done
 

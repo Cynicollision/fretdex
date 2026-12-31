@@ -17,9 +17,9 @@ Screens: **Progressions** (`/progressions`) and the progression card (`/progress
 
 | ID | Requirement | Status |
 |---|---|---|
-| PROG-2.1 | The card shall show the progression in the URL's `key`, or the last key picked (CTX-1.1), or C major (A minor for minor-key progressions), with a key picker. | Planned |
+| PROG-2.1 | The card shall show the progression in the URL's `key`, or the last key picked (CTX-1.1), or C major (A minor for minor-key progressions), with a key picker. A progression is major or minor, and its picker offers only such keys; a last key of another kind opens on the one with the same notes (A minor opens a major progression in C). | Planned |
 | PROG-2.2 | Each chord shall show its numeral, its name in the key, and, on guitar, a chord box from a strip the user can scroll; tapping a chord opens its chord card. | Planned |
-| PROG-2.3 | On guitar, the strip shall pick each chord's voicing by voice leading: the one with least movement from the chord before, within one area of the neck. The user can change any chord's voicing on the card; that choice isn't kept in the URL. | Planned |
+| PROG-2.3 | On guitar, the strip shall open on common voicings (CHD-3.13) close together: of each chord's, the one with least movement from the chord before (owner, 2026-12-30). Hidden voicings (CHD-3.6) are left out. The user can change any chord's voicing on the card; that choice isn't kept in the URL. | Planned |
 | PROG-2.4 | On bass, each chord shall show its root on the fretboard, as a root line through the progression. | Planned |
 | PROG-2.5 | The card shall show how many bars each chord lasts where it isn't one (12-bar blues). | Planned |
 | PROG-2.6 | The card can show the progression's chords on a small keyboard, one at a time as it plays. | Planned |

@@ -13,7 +13,7 @@ A domain may end with **Open questions**, each with a **default**: what gets bui
 | `APP` | App shell: navigation, the context bar, URLs as state, installing and offline, themes, phone and stand use, accessibility | [app.md](app.md) |
 | `CTX` | Global context and settings: instrument, tuning, handedness, labels, accidentals, fret range | [context.md](context.md) |
 | `THY` | Theory correctness: spelling, enharmonics, the tuning model, what every module can rely on | [theory.md](theory.md) |
-| `DIAG` | Diagrams: fretboard, chord box, keyboard, circle, staff, and how they label, mirror and respond to taps | [diagrams.md](diagrams.md) |
+| `DIAG` | Diagrams: fretboard, chord box, keyboard, circle, and how they label, mirror and respond to taps | [diagrams.md](diagrams.md) |
 | `CHD` | Chords: list, detail card, voicings, inversions | [chords.md](chords.md) |
 | `SCL` | Scales and positions: full neck, CAGED, 3-notes-per-string, bass boxes | [scales.md](scales.md) |
 | `ARP` | Arpeggios (retired) | [arpeggios.md](arpeggios.md) |

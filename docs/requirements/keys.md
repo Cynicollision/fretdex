@@ -1,22 +1,22 @@
 # Keys and the Circle of Fifths (`KEY`)
 
-The key card is the hub for playing a song: its signature, its relative key, its diatonic triads and sevenths, and the chords commonly borrowed into it, each linking to its chord card. The circle of fifths is how the user moves between keys.
+The hub for playing a song: a key's signature, its relative key, its diatonic triads and sevenths, and the chords commonly borrowed into it, each linking to its chord card, under the circle of fifths, which is how the user moves between keys.
 
-Screens: **Keys**, which opens on the circle (`/circle`, option `key`; `/keys` redirects there), and the key card (`/keys/[key]`, such as `/keys/Bb-major`, option `sevenths`).
+Screen: **Keys**, one screen with the circle on top and the key chosen under it, its **key card** (owner, 2026-12-30): `/keys`, which opens on the last key picked, and `/keys/[key]`, a key's own (`/keys/Bb-major`, option `sevenths`).
 
 ## KEY-1 The user can move around the circle of fifths
 
 | ID | Requirement | Status |
 |---|---|---|
-| KEY-1.1 | The circle (DIAG-4.1) shall open on its URL's `key`, or the last key picked (CTX-1.1), or C major. | Planned |
-| KEY-1.2 | Tapping a key on the circle shall highlight it and show a summary under the circle: its signature, relative key, and diatonic triads, with a link to its key card. | Planned |
+| KEY-1.1 | The circle (DIAG-4.1) shall open on its URL's key, or the last key picked (CTX-1.1), or C major. Where the last key is in another mode, it opens on the major key with the same notes. | Planned |
+| KEY-1.2 | Tapping a key on the circle shall highlight it and show its key card (KEY-2) under the circle, on the same screen (owner, 2026-12-30). | Planned |
 | KEY-1.3 | Tapping a key on the circle shall put it in the URL and remember it as the last key picked (CTX-1.1). | Planned |
 
 ## KEY-2 The key card shows what's in the key
 
 | ID | Requirement | Status |
 |---|---|---|
-| KEY-2.1 | The card shall show the key's signature on a staff (DIAG-4.3) and as a count ("2 flats: Bb Eb") and on a small keyboard. | Planned |
+| KEY-2.1 | The card shall show the key's signature as a count and its notes ("2 flats: Bb Eb"), and its scale on a small keyboard. It isn't drawn on a staff (owner, 2026-12-30). | Planned |
 | KEY-2.2 | The card shall show the relative minor or major, the parallel key, and the neighbouring keys on the circle, each a link. | Planned |
 | KEY-2.3 | The card shall list the seven diatonic chords with roman numerals and names (`I C`, `ii Dm`, … `vii° Bdim`), switching to sevenths (`Imaj7 Cmaj7`, … `viiø7 Bm7b5`) with `sevenths`, each linking to its chord card in the card's instrument and tuning. | Planned |
 | KEY-2.4 | A minor key shall show the natural minor chords and, marked as such, the harmonic-minor V and V7 (`V E`, `V7 E7` in A minor). | Planned |
