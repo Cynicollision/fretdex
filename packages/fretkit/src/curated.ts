@@ -10,6 +10,8 @@ export interface CuratedVoicing {
     readonly fingers?: readonly (number | null)[];
     /** Whether it's one of the shapes most players use for the chord (CHD-3.13). */
     readonly common: boolean;
+    /** Whether it's another of a chord's five CAGED shapes, shown with the common ones (CHD-3.13). */
+    readonly caged: boolean;
     /** Whether it isn't as chords-db has it: a string muted, its fingering put right, or not there at all (CHD-3.11). */
     readonly changed: boolean;
 }
@@ -23,7 +25,7 @@ const STRING_COUNT = 6;
 /**
  * The curated set's voicings of a chord on a root's pitch class, in every inversion it has, the common ones first
  * (CHD-3.13). `data/voicings.json` has each as its frets as `voicingSlug` writes them, its fingers (0 for none), then
- * `common`, and `changed` or `added` where it's not as chords-db has it. `app/scripts/import-chords-db.ts` writes the file.
+ * `common` or `caged`, and `changed` or `added` where it's not as chords-db has it. `app/scripts/import-chords-db.ts` writes the file.
  */
 export function curatedVoicings(type: ChordType, rootPc: number): CuratedVoicing[] {
     // Read here rather than as the module loads, so that a build leaves the data out of screens that don't use it.
@@ -39,6 +41,7 @@ export function curatedVoicings(type: ChordType, rootPc: number): CuratedVoicing
             frets,
             ...(fretted && { fingers }),
             common: marks.includes('common'),
+            caged: marks.includes('caged'),
             changed: marks.includes('changed') || marks.includes('added')
         };
     });

@@ -229,7 +229,7 @@ describe('scalePositions', () => {
         // F's is the E shape at the 1st fret; with a capo, the lowest above it.
         expect(opening('F', 'major', 'caged')?.shape).toBe('E');
         expect(opening('G', 'major', 'caged', 2)?.shape).toBe('E');
-        expect(scalePositions(bass, scale('G', 'major'), 'bass').map(g => g.opensOn)).toEqual([0, 0]);
+        expect(scalePositions(bass, scale('G', 'major'), 'bass').map(g => g.opensOn)).toEqual([0]);
     });
 
     it('SCL-3.2 gives a seven-note scale seven 3-notes-per-string patterns, one from each degree', () => {
@@ -313,32 +313,26 @@ describe('scalePositions', () => {
         }
     });
 
-    it('SCL-4.1 gives bass one- and two-octave boxes from the lowest two strings, and nothing else', () => {
+    it('SCL-4.1 gives bass one-octave boxes from the lowest two strings, and nothing else', () => {
         const groups = scalePositions(bass, scale('G', 'major'), 'bass');
-        expect(groups.map(g => g.kind)).toEqual(['octave', 'two-octaves']);
-        const [one, two] = groups.map(g => g.positions);
+        expect(groups.map(g => g.kind)).toEqual(['octave']);
+        const [one] = groups.map(g => g.positions);
         expect(one?.map(p => `${String(p.number)} ${String(p.rootString)}`)).toEqual(['1 4', '2 3']);
         expect(frets(one?.[0], 4)).toBe('3 5 | 2 3 5 | 2 4 5 | ');
         expect(frets(one?.[1], 4)).toBe(' | 10 12 | 9 10 12 | 9 11 12');
-        // Two octaves: the first box, then a shift to the octave on the next string. A four-string bass has one.
-        expect(two?.map(p => `${String(p.number)} ${String(p.rootString)}`)).toEqual(['1 4']);
-        expect(frets(two?.[0], 4)).toBe('3 5 | 2 3 5 10 12 | 2 4 9 10 12 | 9 11 12');
-        expect(two?.[0]?.cells.filter(cell => cell.degree === 1)).toHaveLength(3);
     });
 
-    it('SCL-4.1 numbers each size of bass box up the neck from the lowest (owner, 2026-11-27)', () => {
+    it('SCL-4.1 numbers bass boxes up the neck from the lowest (owner, 2026-11-27)', () => {
         for (const strings of [bass, fiveString]) {
             for (const id of ['major', 'dorian', 'minor-pentatonic']) {
                 for (const root of autoRoots(id)) {
-                    for (const kind of ['octave', 'two-octaves'] as const) {
-                        const boxes = group(strings, root, id, kind, 'bass');
-                        expect(
-                            boxes.map(box => box.number),
-                            `${root} ${id} ${kind}`
-                        ).toEqual(boxes.map((_, i) => i + 1));
-                        const starts = boxes.map(box => box.from);
-                        expect(starts, `${root} ${id} ${kind}`).toEqual([...starts].sort((a, b) => a - b));
-                    }
+                    const boxes = group(strings, root, id, 'octave', 'bass');
+                    expect(
+                        boxes.map(box => box.number),
+                        `${root} ${id}`
+                    ).toEqual(boxes.map((_, i) => i + 1));
+                    const starts = boxes.map(box => box.from);
+                    expect(starts, `${root} ${id}`).toEqual([...starts].sort((a, b) => a - b));
                 }
             }
         }
@@ -346,7 +340,7 @@ describe('scalePositions', () => {
         expect(group(bass, 'D', 'dorian', 'octave', 'bass').map(box => box.rootString)).toEqual([3, 4]);
     });
 
-    it('SCL-4.1 keeps a one-octave bass box on three strings, so its two octaves are the same box', () => {
+    it('SCL-4.1 keeps a one-octave bass box on three strings', () => {
         const boxes = group(bass, 'D', 'dorian', 'octave', 'bass');
         expect(
             frets(
@@ -355,13 +349,9 @@ describe('scalePositions', () => {
             )
         ).toBe('10 12 13 | 10 12 | 9 10 12 | ');
         for (const root of autoRoots('dorian')) {
-            for (const kind of ['octave', 'two-octaves'] as const) {
-                for (const box of group(bass, root, 'dorian', kind, 'bass')) {
-                    const strings = new Set(box.cells.map(cell => cell.string));
-                    expect(strings.size, `${root} ${kind} ${String(box.number)}`).toBeLessThanOrEqual(
-                        kind === 'two-octaves' ? 4 : 3
-                    );
-                }
+            for (const box of group(bass, root, 'dorian', 'octave', 'bass')) {
+                const strings = new Set(box.cells.map(cell => cell.string));
+                expect(strings.size, `${root} ${String(box.number)}`).toBeLessThanOrEqual(3);
             }
         }
     });
@@ -371,22 +361,17 @@ describe('scalePositions', () => {
         for (const id of ['major', 'natural-minor', 'dorian', 'minor-pentatonic']) {
             for (const root of autoRoots(id)) {
                 expect(group(dropDBass, root, id, 'octave', 'bass').length, `${root} ${id}`).toBe(2);
-                expect(group(dropDBass, root, id, 'two-octaves', 'bass').length, `${root} ${id}`).toBe(1);
             }
         }
         expect(frets(group(dropDBass, 'D', 'major', 'octave', 'bass')[0], 4)).toBe('0 2 4 5 | 0 2 4 5 |  | ');
     });
 
-    it('SCL-4.1 offers a two-octave box from the second string where three strings sit above it (owner, 2026-11-25)', () => {
-        const boxes = group(fiveString, 'C', 'major', 'two-octaves', 'bass');
-        expect(boxes.map(p => p.rootString).sort()).toEqual([4, 5]);
+    it('SCL-4.1 climbs the scale from root to root in every box', () => {
         for (const root of autoRoots('major')) {
-            for (const kind of ['octave', 'two-octaves'] as const) {
-                for (const box of group(bass, root, 'major', kind, 'bass')) {
-                    const pcs = scale(root, 'major').notes.map(note => (noteMidi(`${note}4`) ?? 0) % 12);
-                    expect(climbsTheScale(box, pcs), `${root} ${String(box.number)}`).toBe(true);
-                    expect(box.cells.filter(cell => cell.degree === 1)).toHaveLength(kind === 'two-octaves' ? 3 : 2);
-                }
+            for (const box of group(bass, root, 'major', 'octave', 'bass')) {
+                const pcs = scale(root, 'major').notes.map(note => (noteMidi(`${note}4`) ?? 0) % 12);
+                expect(climbsTheScale(box, pcs), `${root} ${String(box.number)}`).toBe(true);
+                expect(box.cells.filter(cell => cell.degree === 1)).toHaveLength(2);
             }
         }
     });

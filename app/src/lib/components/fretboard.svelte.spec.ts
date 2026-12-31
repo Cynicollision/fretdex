@@ -354,15 +354,16 @@ describe('Fretboard', () => {
         expect(document.querySelector('.fretboard svg')?.getAttribute('data-frets')).toBe('0-13');
         expect(dot(2, 13)).not.toBeNull();
 
-        const bass = scalePositions(BASS, set, 'bass').find(group => group.kind === 'two-octaves')?.positions[0];
-        if (!bass) throw new Error('No box');
-        await show({ width: UPRIGHT, tuning: BASS, set, focus: bass });
+        // D Dorian's Pattern 3 is on frets 1 to 7.
+        const dorian = scale('D', 'dorian');
+        const patterns = scalePositions(STANDARD, dorian, 'guitar').find(group => group.kind === 'nps')?.positions;
+        const wide = patterns?.find(position => position.number === 3);
+        if (!wide) throw new Error('No pattern');
+        await show({ width: UPRIGHT, set: dorian, focus: wide });
         const frets = () => document.querySelector('.fretboard svg')?.getAttribute('data-frets');
-        expect(frets()).toBe('2-7');
+        expect(frets()).toBe('1-6');
         await page.getByRole('button', { name: /Higher/u }).click();
-        expect(frets()).toBe('3-8');
-        for (let i = 0; i < 4; i++) await page.getByRole('button', { name: /Higher/u }).click();
-        expect(frets()).toBe('7-12');
+        expect(frets()).toBe('2-7');
         await expect.element(page.getByRole('button', { name: /Higher/u })).toBeDisabled();
     });
 

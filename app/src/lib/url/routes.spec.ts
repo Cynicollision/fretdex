@@ -133,9 +133,9 @@ describe('view options', () => {
         expect(options('scale', 'pos=3&labels=notes')).toEqual({ pos: 3, labels: 'notes' });
         expect(options('scale', 'nps=7')).toEqual({ nps: 7 });
         expect(options('scale', 'oct1=2')).toEqual({ oct1: 2 });
-        expect(options('scale', 'oct2=1')).toEqual({ oct2: 1 });
         expect(options('scale', 'nps=2&oct1=1')).toEqual({ nps: 2 });
-        expect(options('scale', 'oct1=1&oct2=1')).toEqual({ oct1: 1 });
+        // The two-octave bass boxes v0.1.0 had: an old link opens the full neck.
+        expect(options('scale', 'oct2=1')).toEqual({});
         expect(options('scale', 'oct1=3')).toEqual({});
         expect(options('scale', 'box=1')).toEqual({});
         expect(options('scale', 'pos=5&nps=2')).toEqual({ pos: 5 });
@@ -315,7 +315,6 @@ describe('withViewOption', () => {
         expect(withViewOption('scale', query('nps=3&labels=notes'), DEFAULT_SETTINGS, 'oct1', 2)).toBe(
             '?oct1=2&labels=notes'
         );
-        expect(withViewOption('scale', query('oct1=2'), DEFAULT_SETTINGS, 'oct2', 1)).toBe('?oct2=1');
-        expect(withViewOption('scale', query('oct2=1'), DEFAULT_SETTINGS, 'nps', 1)).toBe('?nps=1');
+        expect(withViewOption('scale', query('oct1=2'), DEFAULT_SETTINGS, 'nps', 1)).toBe('?nps=1');
     });
 });

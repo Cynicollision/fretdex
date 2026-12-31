@@ -309,9 +309,8 @@ describe("a pin's tile", () => {
         expect(pinTile('/scales/G/major?oct1=1', bass, NO_CUSTOM_TUNINGS).detail).toBe(
             '1 octave · Box 1 · from the E string'
         );
-        expect(pinTile('/scales/G/major?oct2=1', bass, NO_CUSTOM_TUNINGS).detail).toBe(
-            '2 octaves · Box 1 · from the E string'
-        );
+        // A pin of a two-octave box, which v0.1.0 had, is the full neck.
+        expect(pinTile('/scales/G/major?oct2=1', bass, NO_CUSTOM_TUNINGS).detail).toBe('Full neck');
     });
 
     it('PIN-2.2 draws the full neck as an octave from the capo', () => {

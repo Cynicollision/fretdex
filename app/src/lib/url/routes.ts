@@ -202,8 +202,6 @@ export interface ViewOptions {
     readonly nps?: number;
     /** A one-octave bass box, 1–2 up the neck (SCL-4.1); never with another position. */
     readonly oct1?: number;
-    /** A two-octave bass box, 1–2 up the neck (SCL-4.1); never with another position. */
-    readonly oct2?: number;
     /** A chord's inversion (CHD-5.1); absent for root position. */
     readonly inv?: Exclude<InversionNumber, 0>;
     /** A chord's voicing, its frets as `voicingSlug` writes them (CHD-3.2). */
@@ -223,13 +221,13 @@ export interface ViewOptions {
 /** The options each card takes, in the order its URL writes them. */
 const CARD_OPTIONS: Readonly<Record<CardKind, readonly (keyof ViewOptions)[]>> = {
     chord: ['inv', 'v', 'set', 'key', 'labels'],
-    scale: ['pos', 'nps', 'oct1', 'oct2', 'deg', 'labels'],
+    scale: ['pos', 'nps', 'oct1', 'deg', 'labels'],
     modes: ['labels'],
     identify: ['f']
 };
 
 /** The options that choose a position, of which a card shows one at most, in the order the first present wins. */
-export const POSITION_OPTIONS = ['pos', 'nps', 'oct1', 'oct2'] as const;
+export const POSITION_OPTIONS = ['pos', 'nps', 'oct1'] as const;
 
 const LABELS: readonly Labels[] = ['notes', 'intervals', 'degrees', 'none'];
 const INVERSIONS = [1, 2, 3] as const;
@@ -260,8 +258,8 @@ function tidyVoicing(text: string | null): string | undefined {
 }
 
 /**
- * Reads a card's options from its query, ignoring any the card doesn't take or can't read: `pos`, `nps`, `oct1` and
- * `oct2` are whole numbers in range, and with more than one, the first of them wins.
+ * Reads a card's options from its query, ignoring any the card doesn't take or can't read: `pos`, `nps` and `oct1`
+ * are whole numbers in range, and with more than one, the first of them wins.
  */
 export function readViewOptions(kind: CardKind, params: QueryParams): ViewOptions {
     const takes = CARD_OPTIONS[kind];
@@ -274,7 +272,6 @@ export function readViewOptions(kind: CardKind, params: QueryParams): ViewOption
     const pos = whole('pos', 5);
     const nps = pos === undefined ? whole('nps', 7) : undefined;
     const oct1 = pos === undefined && nps === undefined ? whole('oct1', 2) : undefined;
-    const oct2 = pos === undefined && nps === undefined && oct1 === undefined ? whole('oct2', 2) : undefined;
     const inv = takes.includes('inv') ? INVERSIONS.find(number => String(number) === params.get('inv')) : undefined;
     const v = takes.includes('v') ? tidyVoicing(params.get('v')) : undefined;
     const set = takes.includes('set') ? STRING_SETS.find(number => String(number) === params.get('set')) : undefined;
@@ -288,7 +285,6 @@ export function readViewOptions(kind: CardKind, params: QueryParams): ViewOption
         ...(pos === undefined ? {} : { pos }),
         ...(nps === undefined ? {} : { nps }),
         ...(oct1 === undefined ? {} : { oct1 }),
-        ...(oct2 === undefined ? {} : { oct2 }),
         ...(deg === undefined ? {} : { deg }),
         ...(inv === undefined ? {} : { inv }),
         ...(v === undefined ? {} : { v }),
@@ -375,7 +371,7 @@ export function writeQuery(kind: CardKind | undefined, options: ViewOptions, ove
 
 /**
  * A card's query with one option changed, or removed with `undefined`, written as the app writes it. Choosing a
- * position, pattern or bass box of either size clears the others, as a card shows one at most, and choosing an
+ * position, pattern or bass box clears the others, as a card shows one at most, and choosing an
  * inversion clears the voicing, which is another inversion's.
  */
 export function withViewOption<K extends keyof ViewOptions>(
@@ -386,8 +382,8 @@ export function withViewOption<K extends keyof ViewOptions>(
     value: ViewOptions[K] | undefined
 ): string {
     const options: ViewOptions = { ...readViewOptions(kind, params), [name]: value };
-    const { pos, nps, oct1, oct2, v, ...others } = options;
-    const positions = { pos, nps, oct1, oct2 };
+    const { pos, nps, oct1, v, ...others } = options;
+    const positions = { pos, nps, oct1 };
     // One at most: the one just chosen, else the first already there.
     const chosen =
         POSITION_OPTIONS.find(option => option === name && value !== undefined) ??

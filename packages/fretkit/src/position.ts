@@ -11,9 +11,9 @@ export type CagedShape = 'C' | 'A' | 'G' | 'E' | 'D';
 
 /**
  * The kinds of position a card offers (SCL-3, SCL-4), each with its URL option: CAGED positions and pentatonic boxes
- * are `pos`, 3-notes-per-string patterns `nps`, and bass boxes of one octave `oct1` and of two `oct2`.
+ * are `pos`, 3-notes-per-string patterns `nps`, and one-octave bass boxes `oct1`.
  */
-export type PositionKind = 'caged' | 'pentatonic' | 'nps' | 'octave' | 'two-octaves';
+export type PositionKind = 'caged' | 'pentatonic' | 'nps' | 'octave';
 
 /** One position of a scale on the neck: the frets it's played on. */
 export interface Position {
@@ -22,7 +22,7 @@ export interface Position {
      * Its number, as the URL writes it: CAGED positions 1–5 by shape, in the order C A G E D, which is also their
      * order up the neck in every key, though the card shows only the shape (SCL-3.1); pentatonic boxes 1–5, Box 1 having
      * the minor pentatonic's root on the lowest string (SCL-3.3); 3-notes-per-string patterns by the degree they start
-     * on, 1–7 (SCL-3.2); bass boxes of each size up the neck (SCL-4.1).
+     * on, 1–7 (SCL-3.2); bass boxes up the neck (SCL-4.1).
      */
     readonly number: number;
     /** The CAGED shape, for CAGED positions and pentatonic boxes. */
@@ -107,8 +107,8 @@ type Placed = readonly [Placement, Spot[]];
  * - On guitar in standard tuning, the major scale, its modes and natural minor have five CAGED positions, and the
  *   pentatonic and blues scales five boxes. In other tunings neither is offered (SCL-3.6).
  * - On guitar in any tuning, every seven-note scale has seven 3-notes-per-string patterns (SCL-3.2).
- * - On bass, every scale has one- and two-octave boxes from the root on each of the lowest two strings, where it fits,
- *   each size its own kind (SCL-4.1), and nothing else (owner, 2026-11-25).
+ * - On bass, every scale has one-octave boxes from the root on each of the lowest two strings, where it fits
+ *   (SCL-4.1), and nothing else (owner, 2026-11-25).
  * - Whole tone and the diminished scales have none: the full neck only (SCL-3.7).
  *
  * A capo moves every position up with it (SCL-3.6); a position that would pass `MAX_FRET` is left out.
@@ -131,8 +131,7 @@ export function scalePositions(
         if (positions.length > 0) groups.push({ kind, positions, opensOn: openingIndex(kind, positions) });
     };
     if (instrument === 'bass') {
-        add('octave', bassBoxes(open, scale, 1));
-        add('two-octaves', bassBoxes(open, scale, 2));
+        add('octave', bassBoxes(open, scale));
         return groups;
     }
     if (isStandardGuitar(strings)) {
@@ -293,26 +292,24 @@ function nextNote(pcs: readonly number[], midi: number): number {
 }
 
 /**
- * Bass boxes of one size (SCL-4.1), from the root on the lowest and next string, numbered up the neck from the lowest
- * (owner, 2026-11-27). A two-octave box is a one-octave box, then a shift up to the octave on the next string and the
- * same box from there, so it needs three strings above its root's: a four-string bass has one, from the lowest string
- * (owner, 2026-11-25).
+ * One-octave bass boxes (SCL-4.1), from the root on the lowest and next string, numbered up the neck from the lowest
+ * (owner, 2026-11-27).
  */
-function bassBoxes(open: readonly number[], scale: SpelledScale, octaves: 1 | 2): Placed[] {
+function bassBoxes(open: readonly number[], scale: SpelledScale): Placed[] {
     const pcs = scale.notes.map(notePitchClass);
     const root = notePitchClass(scale.root);
     const count = open.length;
     const found: { readonly index: number; readonly spots: Spot[] }[] = [];
     for (const index of [0, 1]) {
-        // A one-octave box climbs three strings from its root's, a two-octave one four.
-        if (index + octaves + 1 > count - 1) continue;
-        const spots = octaves === 1 ? oneOctave(open, pcs, index, root) : twoOctaves(open, pcs, index, root);
+        // A box climbs three strings from its root's.
+        if (index + 2 > count - 1) continue;
+        const spots = oneOctave(open, pcs, index, root);
         if (spots !== undefined) found.push({ index, spots });
     }
     return found
         .sort((a, b) => lowestFret(a.spots) - lowestFret(b.spots))
         .map(({ index, spots }, i) => [
-            { kind: octaves === 1 ? 'octave' : 'two-octaves', number: i + 1, rootString: stringNumber(index, count) },
+            { kind: 'octave', number: i + 1, rootString: stringNumber(index, count) },
             spots
         ]);
 }
@@ -321,18 +318,6 @@ function bassBoxes(open: readonly number[], scale: SpelledScale, octaves: 1 | 2)
 function oneOctave(open: readonly number[], pcs: readonly number[], index: number, root: number): Spot[] | undefined {
     const first = fretOf(open[index] ?? 0, root);
     return octaveBox(open, pcs, index, first) ?? octaveBox(open, pcs, index, first + 12);
-}
-
-function twoOctaves(open: readonly number[], pcs: readonly number[], index: number, root: number): Spot[] | undefined {
-    const first = fretOf(open[index] ?? 0, root);
-    for (const fret of [first, first + 12]) {
-        const low = octaveBox(open, pcs, index, fret);
-        const octave = (open[index] ?? 0) + fret + 12 - (open[index + 1] ?? 0);
-        const high = octaveBox(open, pcs, index + 1, octave);
-        // The low box ends below its octave, which the high box starts on.
-        if (low !== undefined && high !== undefined) return [...low.slice(0, -1), ...high];
-    }
-    return undefined;
 }
 
 /**
@@ -367,7 +352,7 @@ function fit(
     for (let midi = from; midi <= from + 12; midi = nextNote(pcs, midi)) {
         while (string < open.length && midi - (open[string] ?? 0) > high) string++;
         const fret = midi - (open[string] ?? 0);
-        // Three strings at most, so a two-octave box is the same box twice.
+        // Three strings at most, so the box is the same shape from either string.
         if (string >= open.length || string > index + 2 || fret < low) return undefined;
         spots.push({ index: string, fret });
     }

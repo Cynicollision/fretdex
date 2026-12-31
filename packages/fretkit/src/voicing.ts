@@ -41,9 +41,11 @@ export interface Voicing {
     readonly barres: readonly Barre[];
     /**
      * Whether it's one of the few a card shows first (CHD-3.13): a shape most players use, or the easiest where the
-     * chord has none marked so.
+     * chord has none marked so, or another of the five CAGED shapes.
      */
     readonly common?: true;
+    /** Whether it's shown first only as one of the five CAGED shapes, and so isn't one to open the card on. */
+    readonly caged?: true;
     /** The lowest and highest frets a finger is on, counted from the capo; both 0 when every string is open. */
     readonly from: number;
     readonly to: number;

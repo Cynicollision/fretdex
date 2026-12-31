@@ -94,6 +94,16 @@ describe('voicing names', () => {
         expect(named('B', 'm7', 'x24232')).toBe('Am7 shape | Barre, 2nd fret');
     });
 
+    it('CHD-3.1 say when a voicing is only the top strings of its shape', () => {
+        expect(named('C', 'major', 'xx5558')).toBe('G shape | Barre, top 4 strings, 5th fret');
+        expect(named('F', 'major', 'xx3211')).toBe('E shape | Barre, top 4 strings, 1st fret');
+        expect(named('G', 'major', 'x20003')).toBe('G shape | Open, top 5 strings');
+        // The whole shape, one with a string added under it, and one without its highest.
+        expect(named('C', 'major', 'x-x-10-12-13-12')).toBe('D shape | Movable, 10th fret');
+        expect(named('D', 'major', '200232')).toBe('D shape | Open');
+        expect(named('Ab', 'major', '43111x')).toBe('G shape | Barre, 1st fret');
+    });
+
     it('CHD-3.1 name a drop or shell by its family and strings', () => {
         expect(named('D', 'm7', 'x5756x')).toBe('Drop 2 | Strings 5–2, 5th fret');
         expect(named('D', 'm7', '10-x-10-10-x-x')).toBe('Shell | Strings 6, 4–3, 10th fret');
