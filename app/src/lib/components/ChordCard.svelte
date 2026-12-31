@@ -12,6 +12,7 @@
         arpeggioShape,
         chordOnScale,
         chordVoicings,
+        commonInversions,
         intervalLabel,
         inversions,
         mapScale,
@@ -36,7 +37,15 @@
     import { hiddenVoicings } from '#lib/chords/hidden.svelte.ts';
     import { hiddenVoicing } from '#lib/chords/hidden.ts';
     import { chordName, symbolLabel } from '#lib/chords/names.ts';
-    import { chooseVoicing, sameVoicing, voicingAfter, voicingDetail, voicingName } from '#lib/chords/voicings.ts';
+    import {
+        chooseVoicing,
+        fitsInversion,
+        rowInversions,
+        sameVoicing,
+        voicingAfter,
+        voicingLabel,
+        voicingName
+    } from '#lib/chords/voicings.ts';
     import ChordBox from '#lib/components/ChordBox.svelte';
     import Choice from '#lib/components/Choice.svelte';
     import Fretboard from '#lib/components/Fretboard.svelte';
@@ -116,23 +125,39 @@
     const isHidden = (voicing: Voicing) => hiddenSlugs.includes(voicingSlug(voicing.frets));
     const all = $derived(bass ? [] : chordVoicings(view.tuning, shape, inversion, view.capo));
     const list = $derived(all.filter(voicing => !isHidden(voicing)));
+    // Root position's row ends with the common inversions (CHD-5.4).
+    const commonInverted = $derived(bass || inversion !== 0 ? [] : commonInversions(view.tuning, shape, view.capo));
+    const inverted = $derived(rowInversions(commonInverted, isHidden));
     const asked = $derived(options.v === undefined || bass ? undefined : voicingOf(options.v));
-    /** The ones hidden in this inversion, listed or not, that the capo leaves room for. */
-    const hiddenHere = $derived(hiddenSlugs.flatMap(slug => voicingOf(slug) ?? []));
+    /** The hidden ones this inversion's row would have, listed or not, or the URL opened, that the capo leaves room for. */
+    const hiddenHere = $derived(
+        hiddenSlugs
+            .flatMap(slug => voicingOf(slug) ?? [])
+            .filter(
+                voicing =>
+                    voicing.inversion === inversion ||
+                    sameVoicing(voicing, asked) ||
+                    commonInverted.some(other => sameVoicing(other, voicing))
+            )
+    );
 
-    /** The voicing with these frets, if it's this chord in this inversion. */
+    /** The voicing with these frets, if it's this chord and one that opens here. */
     function voicingOf(slug: string): Voicing | undefined {
         const frets = parseVoicing(slug, view.tuning.length);
         const voicing = frets && readVoicing(view.tuning, shape, frets, view.capo);
-        return voicing?.inversion === inversion ? voicing : undefined;
+        return voicing && fitsInversion(voicing, inversion) ? voicing : undefined;
     }
+
+    const labelOf = (voicing: Voicing) => voicingLabel(voicing, card, inversion, view.capo);
 
     // What the strip was opened to, and any voicing it took from the URL, for as long as the list is the same one.
     const listKey = $derived([cardPath(card), String(inversion), view.tuning.join('-'), String(view.capo)].join(' '));
     let opened: { readonly listKey: string; readonly extra: Voicing | undefined } | undefined = $state.raw();
     const open = $derived(opened?.listKey === listKey);
-    const choice = $derived(chooseVoicing(list, asked, open, open ? opened?.extra : undefined));
+    const choice = $derived(chooseVoicing(list, asked, open, open ? opened?.extra : undefined, inverted));
     const chosen = $derived(choice.chosen);
+    /** The chord as the voicing shown plays it: C/G on root position's row too. */
+    const chosenTitle = $derived(chordName(card.root, type, chosen?.inversion ?? inversion));
 
     function notesOf(voicing: Voicing) {
         return voicingNotes(view.tuning, sounding, voicing.frets, view.capo);
@@ -140,7 +165,7 @@
 
     /** Shows the whole list from now on, with any voicing it hasn't that the strip shows. */
     function openAll(from: readonly Voicing[] = choice.shown) {
-        opened = { listKey, extra: from.find(voicing => !list.includes(voicing)) };
+        opened = { listKey, extra: from.find(voicing => ![...list, ...inverted].includes(voicing)) };
     }
 
     function show(voicing: Voicing | undefined) {
@@ -228,9 +253,10 @@
     const setText = (number: StringSet) => `${String(number)}–${String(number + 2)}`;
 
     // What a pin saves: the voicing shown, even the first, so the pin keeps it if the list changes (CHD-3.2), and none
-    // of what the card ignores.
+    // of what the card ignores. An inversion on root position's row is pinned as its own (CHD-5.4).
+    const pinnedInversion = $derived(chosen?.inversion ?? inversion);
     const pinned: ViewOptions = $derived({
-        ...(inversion === 0 ? {} : { inv: inversion }),
+        ...(pinnedInversion === 0 ? {} : { inv: pinnedInversion }),
         ...(chosen ? { v: voicingSlug(chosen.frets) } : {}),
         ...(stringSet === undefined ? {} : { set: stringSet }),
         ...(options.key === undefined ? {} : { key: options.key }),
@@ -384,6 +410,7 @@
                 hidden={hiddenHere}
                 capo={view.capo}
                 {notesOf}
+                {labelOf}
                 onhide={() => void hide()}
                 onshow={showAgain}
             />
@@ -417,13 +444,14 @@
         {@render neck()}
     {:else if chosen}
         {@const alone = choice.shown.length < 2}
+        {@const label = labelOf(chosen)}
         <StepRow label="Voicing">
             {#snippet before()}
                 <button type="button" disabled={alone} onclick={() => step(-1)}>‹ Previous</button>
             {/snippet}
             <p class="name" aria-live="polite">
-                <b>{voicingName(chosen)}</b>
-                <small>{voicingDetail(chosen, view.capo)}</small>
+                <b>{label.name}</b>
+                <small>{label.detail}</small>
             </p>
             {#snippet after()}
                 <button type="button" disabled={alone} onclick={() => step(1)}>Next ›</button>
@@ -434,7 +462,7 @@
             <button
                 type="button"
                 class="box"
-                aria-label="Play {title}"
+                aria-label="Play {chosenTitle}"
                 onpointerdown={swipeStart}
                 onpointerup={swipeEnd}
                 onpointercancel={() => (swipeFrom = undefined)}
@@ -452,7 +480,11 @@
             </button>
             <!-- A button's own name hides what's drawn in it, so the box is described beside it (APP-6.4). -->
             <p class="visually-hidden">
-                {describeBox(`${title}, ${voicingName(chosen)}`, { ...chosen, notes: notesOf(chosen) }, view.capo)}
+                {describeBox(
+                    `${chosenTitle}, ${voicingName(chosen)}`,
+                    { ...chosen, notes: notesOf(chosen) },
+                    view.capo
+                )}
             </p>
         </div>
 
@@ -464,12 +496,11 @@
         <div class="voicings">
             <div class="strip" role="group" aria-label="Voicings" bind:this={strip}>
                 {#each choice.shown as voicing (voicingSlug(voicing.frets))}
+                    {@const { name, detail } = labelOf(voicing)}
                     <button
                         type="button"
                         aria-pressed={sameVoicing(voicing, chosen)}
-                        aria-label="{voicingName(voicing)}, {voicingDetail(voicing, view.capo)}, {fretText(
-                            voicing.frets
-                        )}"
+                        aria-label="{name}, {detail}, {fretText(voicing.frets)}"
                         onclick={() => show(voicing)}
                     >
                         <ChordBox
@@ -480,7 +511,7 @@
                             capo={view.capo}
                             handedness={settings.current.handedness}
                         />
-                        <span>{voicingName(voicing)}</span>
+                        <span>{name}</span>
                     </button>
                 {/each}
             </div>

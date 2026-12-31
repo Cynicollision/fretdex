@@ -8,7 +8,7 @@ import {
     type ChordType,
     type InversionNumber
 } from './chord';
-import { chordVoicings, readVoicing } from './chord-voicings';
+import { chordVoicings, commonInversions, readVoicing } from './chord-voicings';
 import { curatedVoicings } from './curated';
 import { PICKER_ROOTS, rootFor } from './root';
 import { MAX_CAPO, TUNINGS } from './tuning';
@@ -135,11 +135,11 @@ describe('chordVoicings', () => {
         }
     }, 30_000);
 
-    it('CHD-3.13 shows a major chord’s five CAGED shapes first, up the neck and round from the one it opens on', () => {
-        const shapes = (root: string) =>
-            voicings(root, 'major')
+    it('CHD-3.13 shows a triad’s five CAGED shapes first, up the neck and round from the one it opens on', () => {
+        const shapes = (root: string, id = 'major') =>
+            voicings(root, id)
                 .filter(({ common }) => common)
-                .map(({ shape }) => shape)
+                .map(({ shape }) => shape?.[0])
                 .join('');
         expect(slugs(voicings('C', 'major').filter(({ common }) => common))).toEqual([
             'x32010',
@@ -148,15 +148,48 @@ describe('chordVoicings', () => {
             '8-10-10-9-8-8',
             'x-x-10-12-13-12'
         ]);
-        for (const { pitchClass } of PICKER_ROOTS) {
-            const root = rootFor(pitchClass, type('major'), 'auto');
-            // The order C A G E D, wherever it starts.
-            expect('CAGEDCAGED', root).toContain(shapes(root));
-            expect(shapes(root), root).toHaveLength(5);
+        for (const id of ['major', 'm']) {
+            for (const { pitchClass } of PICKER_ROOTS) {
+                const root = rootFor(pitchClass, type(id), 'auto');
+                // The order C A G E D, wherever it starts.
+                expect('CAGEDCAGED', `${root} ${id}`).toContain(shapes(root, id));
+                expect(shapes(root, id), `${root} ${id}`).toHaveLength(5);
+            }
         }
         // Db opens on the barre shape most players use, not the C shape nearer the nut.
         expect(shapes('Db')).toBe('AGEDC');
         expect(shapes('A')).toBe('AGEDC');
+        // Nor does a minor chord open on a shape shown only as one of the five.
+        const minor = (root: string) => slugs(voicings(root, 'm').filter(({ common }) => common));
+        expect(minor('C')).toEqual(['x35543', '8655xx', '8-10-10-8-8-8', 'x-x-10-12-13-11', 'x31013']);
+        expect(minor('D')).toEqual(['xx0231', 'x5323x', 'x57765', '10-8-7-7-x-x', '10-12-12-10-10-10']);
+        expect(minor('G')[0]).toBe('355333');
+    });
+
+    it('CHD-5.4 gives a triad’s common inversions, the first of each the one its own list opens on', () => {
+        const common = (root: string, id: string, strings = tuning('standard'), capo = 0) =>
+            commonInversions(strings, spellChord(root, type(id)), capo);
+        expect(slugs(common('C', 'major'))).toEqual(['032010', '332010', 'xx5558']);
+        expect(slugs(common('D', 'major'))).toEqual(['200232', 'x00232', 'x-x-7-7-7-10']);
+        expect(slugs(common('C#', 'm'))).toEqual(['xx2120', 'xx6999']);
+        for (const id of ['major', 'm']) {
+            for (const { pitchClass } of PICKER_ROOTS) {
+                const root = rootFor(pitchClass, type(id), 'auto');
+                const found = common(root, id);
+                expect(
+                    found.some(({ inversion }) => inversion === 2),
+                    `${root} ${id}`
+                ).toBe(true);
+                for (const number of [1, 2] as const) {
+                    const first = found.find(({ inversion }) => inversion === number);
+                    if (first) expect(voicings(root, id, number)[0], `${root} ${id} ${String(number)}`).toEqual(first);
+                }
+            }
+        }
+        // None where none is marked, in another tuning, or past the neck's end with a capo.
+        expect(common('C', 'maj7')).toEqual([]);
+        expect(common('C', 'major', tuning('open-g'))).toEqual([]);
+        expect(slugs(common('F#', 'major', tuning('standard'), 11))).toEqual([]);
     });
 
     it('CHD-3.4 has the movable D minor shape on every root', () => {

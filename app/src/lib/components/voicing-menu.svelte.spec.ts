@@ -4,6 +4,7 @@ import { TUNINGS, chordType, chordVoicings, spellChord, voicingNotes, type Voici
 import { afterEach, describe, expect, it } from 'vitest';
 import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
+import { voicingDetail, voicingName } from '#lib/chords/voicings.ts';
 import VoicingMenu from './VoicingMenu.svelte';
 
 const STANDARD = TUNINGS.guitar[0]?.strings ?? [];
@@ -29,6 +30,7 @@ describe('VoicingMenu', () => {
                 hidden,
                 capo: 0,
                 notesOf: ({ frets }: Voicing) => voicingNotes(STANDARD, chord, frets),
+                labelOf: (voicing: Voicing) => ({ name: voicingName(voicing), detail: voicingDetail(voicing, 0) }),
                 onhide: () => undefined,
                 onshow: () => undefined
             });

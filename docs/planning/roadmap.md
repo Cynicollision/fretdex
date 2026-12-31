@@ -5,7 +5,7 @@ The milestones, one line each. Each milestone ends in a release (M01 is v0.1.0);
 | Milestone | Release | What it adds | Status |
 |---|---|---|---|
 | [M01 Foundation and scales](milestones/M01-foundation-and-scales.md) | v0.1.0 | The repository, deploys and offline install; context and settings with the capo; scales and modes; pins and the home board; tap-to-play and scale runs | Released 2026-12-23 |
-| [M02 Chords and triads](milestones/M02-chords-and-triads.md) | v0.2.0 | The key leaves the context bar; the voicing dataset and voicing search, chord boxes, chords and inversions, Identify, triads and string sets, strummed audio | In progress |
+| [M02 Chords and triads](milestones/M02-chords-and-triads.md) | v0.2.0 | The key leaves the context bar; the voicing dataset and voicing search, chord boxes, chords and inversions, Identify, triads and string sets, strummed audio | Released 2026-12-31 |
 | [M03 Version one](milestones/M03-version-one.md) | v1.0.0 | Keys and the circle, progressions and their loop, the click and count-in, search with recents, and a trial of the whole app in the owner's own playing | Planned |
 | M04 Tuner and metronome | v1.1.0 | The tuner (TUN) and the metronome (MET) | Not planned yet |
 

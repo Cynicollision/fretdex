@@ -3,6 +3,7 @@ import {
     TUNINGS,
     chordType,
     chordVoicings,
+    commonInversions,
     parseVoicing,
     readVoicing,
     spellChord,
@@ -18,7 +19,7 @@ import { chordLabels, chordSounds, numeralIn } from './card';
 import { keyChords } from './key-chords';
 import { chordList } from './list';
 import { chordName } from './names';
-import { chooseVoicing, voicingAfter, voicingDetail, voicingName } from './voicings';
+import { chooseVoicing, rowInversions, voicingAfter, voicingDetail, voicingLabel, voicingName } from './voicings';
 
 function type(id: string): ChordType {
     const found = chordType(id);
@@ -177,6 +178,46 @@ describe('chooseVoicing', () => {
         expect(voicingAfter(all, first)).toBe(second);
         expect(voicingAfter(all, last)).toBe(first);
         expect(voicingAfter([first], first)).toBeUndefined();
+    });
+
+    describe('CHD-5.4 with the common inversions', () => {
+        const all = list('C', 'major');
+        const marked = commonInversions(tuning('standard'), spellChord('C', type('major')));
+        const row = rowInversions(marked, () => false);
+
+        it('ends the row with one of each inversion, the next where one is hidden', () => {
+            expect(slugs(row)).toEqual(['032010', '332010']);
+            expect(slugs(rowInversions(marked, ({ frets }) => voicingSlug(frets) === '332010'))).toEqual([
+                '032010',
+                'xx5558'
+            ]);
+        });
+
+        it('keeps them last, whether or not the rest are shown, and doesn’t count them as more', () => {
+            const closed = chooseVoicing(all, undefined, false, undefined, row);
+            expect(closed.chosen).toBe(all[0]);
+            expect(slugs(closed.shown).slice(-3)).toEqual(['x-x-10-12-13-12', '032010', '332010']);
+            const open = chooseVoicing(all, undefined, true, undefined, row);
+            expect(open.shown).toEqual([...all, ...row]);
+            expect(open.more).toBe(0);
+            expect(closed.shown.length + closed.more).toBe(open.shown.length);
+        });
+
+        it('chooses one without opening the rest, and opens on one with every other hidden', () => {
+            const { chosen, shown, more } = chooseVoicing(all, row[1], false, undefined, row);
+            expect(chosen).toBe(row[1]);
+            expect(shown.length).toBe(7);
+            expect(more).toBe(chooseVoicing(all, undefined, false, undefined, row).more);
+            expect(chooseVoicing([], undefined, false, undefined, row).chosen).toBe(row[0]);
+        });
+
+        it('names them by their slash chord, and as usual on their own inversion', () => {
+            const c = card('C', 'major');
+            const [first] = row;
+            if (!first) throw new Error('No C/E');
+            expect(voicingLabel(first, c, 0, 0)).toEqual({ name: 'C/E', detail: 'C shape, open' });
+            expect(voicingLabel(first, c, 1, 0)).toEqual({ name: 'C shape', detail: 'Open' });
+        });
     });
 
     it('CHD-3.5 chooses none where the chord has none', () => {

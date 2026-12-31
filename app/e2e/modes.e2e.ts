@@ -64,7 +64,7 @@ test('THY-2.5 offers the usual spelling of a key the picker does not offer', asy
     await page.goto('/modes/Gs');
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Modes of G♯ major');
     await page.getByText('Key: G♯ major').click();
-    await expect(page.getByRole('radio', { checked: true, name: 'A♭' })).toHaveCount(0);
+    await expect(page.getByRole('radio', { checked: true, name: 'G♯/A♭' })).toHaveCount(0);
     await page.getByRole('link', { name: 'Open Modes of A♭ major' }).click();
     await expect.poll(() => where(page)).toBe('/modes/Ab');
 });

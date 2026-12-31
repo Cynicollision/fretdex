@@ -11,7 +11,15 @@
 import { readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { runnerImport } from 'vite';
-import { CAGED_SHAPES, MOVABLE_SHAPES, OPEN_CHORDS, OTHER_SHAPES } from './common-voicings.ts';
+import {
+    CAGED_SHAPES,
+    MOVABLE_INVERSIONS,
+    MOVABLE_SHAPES,
+    OPEN_CAGED_SHAPES,
+    OPEN_CHORDS,
+    OPEN_INVERSIONS,
+    OTHER_SHAPES
+} from './common-voicings.ts';
 
 type Fretkit = typeof import('@fretdex/fretkit');
 
@@ -108,7 +116,7 @@ if (file === undefined || commit === undefined) throw new Error('Give the path t
 
 const packageDir = path.resolve(import.meta.dirname, '../../packages/fretkit');
 const { module: fretkit } = await runnerImport<Fretkit>(path.join(packageDir, 'src/index.ts'));
-const { TUNINGS, chordType, openStrings, parseVoicing, voicingInversion, voicingSlug } = fretkit;
+const { TUNINGS, chordType, parseVoicing, voicingInversion, voicingSlug } = fretkit;
 const strings = TUNINGS.guitar[0]?.strings ?? [];
 const db = JSON.parse(await readFile(file, 'utf8')) as ChordsDb;
 
@@ -231,27 +239,33 @@ function oneBarre(frets: Entry['frets'], given: readonly number[]): number[] {
 
 /** The shapes chosen by hand for a chord on a root, the movable ones moved to it. */
 function handPicked(id: string, root: (typeof ROOTS)[number]): { shape: string; mark?: Mark }[] {
-    const moved = (shapes: readonly string[]) =>
+    const type = chordType(id);
+    if (type === undefined) throw new Error(`No quality ${id}`);
+    const moved = (shapes: readonly string[], inverted = false) =>
         shapes.flatMap(shape => {
             const [slug = '', fingering = ''] = shape.split(' ');
             const frets = parseVoicing(slug, strings.length) ?? [];
-            const rootPc = ROOTS.indexOf(root);
             for (let up = 0; up < HIGHEST_START; up++) {
                 const at = frets.map(fret => (fret === null ? null : fret + up));
-                const [lowest] = openStrings(strings).flatMap((open, i) => {
-                    const fret = at[i];
-                    return fret === null || fret === undefined ? [] : [open + fret];
-                });
-                if (lowest !== undefined && lowest % 12 === rootPc) return `${voicingSlug(at)} ${fingering}`;
+                const inversion = voicingInversion(strings, root, type, at);
+                if (inversion !== undefined && inversion > 0 === inverted) return `${voicingSlug(at)} ${fingering}`;
             }
             return [];
         });
     return [
-        ...[...(OPEN_CHORDS[id]?.[root] ?? []), ...moved(MOVABLE_SHAPES[id] ?? [])].map(shape => ({
+        ...[
+            ...(OPEN_CHORDS[id]?.[root] ?? []),
+            ...moved(MOVABLE_SHAPES[id] ?? []),
+            ...(OPEN_INVERSIONS[id]?.[root] ?? []),
+            ...moved(MOVABLE_INVERSIONS[id] ?? [], true)
+        ].map(shape => ({
             shape,
             mark: 'common' as const
         })),
-        ...moved(CAGED_SHAPES[id] ?? []).map(shape => ({ shape, mark: 'caged' as const })),
+        ...[...(OPEN_CAGED_SHAPES[id]?.[root] ?? []), ...moved(CAGED_SHAPES[id] ?? [])].map(shape => ({
+            shape,
+            mark: 'caged' as const
+        })),
         ...moved(OTHER_SHAPES[id] ?? []).map(shape => ({ shape }))
     ];
 }

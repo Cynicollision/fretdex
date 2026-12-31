@@ -67,7 +67,9 @@ test('CHD-3.13 shows C’s five CAGED shapes up the neck, and CHD-3.1 the part o
         '3 A shape',
         '5 G shape',
         '8 E shape',
-        '10 D shape'
+        '10 D shape',
+        'C/E',
+        'C/G'
     ]);
     await strip(page).getByRole('button', { name: 'G shape' }).click();
     await expect.poll(() => where(page)).toBe('/chords/C/major?v=875558');
@@ -76,6 +78,56 @@ test('CHD-3.13 shows C’s five CAGED shapes up the neck, and CHD-3.1 the part o
     await page.goto('/chords/C/major?inv=2&v=xx5558');
     await expect(voicing(page)).toContainText('G shape');
     await expect(voicing(page)).toContainText('Barre, top 4 strings, 5th fret');
+});
+
+test('CHD-5.4 ends root position’s row with the common inversions, named and pinned as their own', async ({ page }) => {
+    await page.goto('/chords/C/major');
+    await strip(page).getByRole('button', { name: 'C/G' }).click();
+    await expect.poll(() => where(page)).toBe('/chords/C/major?v=332010');
+    await expect(voicing(page)).toContainText('C/G');
+    await expect(voicing(page)).toContainText('C shape, open');
+    await expect(strip(page).getByRole('button')).toHaveCount(7);
+    // Next goes round to the first, and the link opens it again.
+    await voicing(page).getByRole('button', { name: 'Next' }).click();
+    await expect.poll(() => where(page)).toBe('/chords/C/major');
+    await page.goto('/chords/C/major?v=332010');
+    await expect(voicing(page)).toContainText('C/G');
+
+    // Hidden, the next C/G takes its place, and the menu has it to show again.
+    const menu = page.getByRole('button', { name: 'Hide or show voicings' });
+    await menu.click();
+    await page.getByRole('button', { name: 'Hide this voicing' }).click();
+    await expect(strip(page).getByRole('button', { name: 'C/G, G shape, 5th fret' })).toBeVisible();
+    await menu.click();
+    await page.getByRole('button', { name: /^Show again: C\/G, C shape, open/u }).click();
+    await page.getByRole('button', { name: 'Done' }).click();
+    await expect(strip(page).getByRole('button', { name: 'C/G, C shape, open' })).toBeVisible();
+
+    await strip(page).getByRole('button', { name: 'C/E' }).click();
+    await page.getByRole('button', { name: 'Pin', exact: true }).click();
+    await page.goto('/');
+    await page.getByRole('link', { name: /C\/E/u }).click();
+    await expect.poll(() => where(page)).toContain('/chords/C/major?inv=1&v=032010');
+    await expect(heading(page)).toHaveText('C/E');
+});
+
+test('CHD-3.13 shows D minor’s five CAGED shapes, and THY-2.2 both names of a black key in its root picker', async ({
+    page
+}) => {
+    await page.goto('/chords/D/m');
+    await expect(strip(page).getByRole('button')).toHaveText([
+        'Dm shape',
+        '2 Cm shape',
+        '5 Am shape',
+        '7 Gm shape',
+        '10 Em shape',
+        '7 Dm/A'
+    ]);
+    await page.goto('/chords/C/major');
+    await page.getByText('Root: C').click();
+    await page.getByText('G♯/A♭', { exact: true }).click();
+    await expect(heading(page)).toHaveText('A♭');
+    await expect(page.getByRole('button', { name: 'Spell as G♯' })).toHaveCount(0);
 });
 
 /** Counts the audio contexts the page makes: the first sound makes one, and nothing else does (AUD-1.1). */

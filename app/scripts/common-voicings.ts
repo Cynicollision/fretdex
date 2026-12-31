@@ -119,10 +119,31 @@ export const MOVABLE_SHAPES: Readonly<Record<string, readonly Shape[]>> = {
 
 /**
  * The CAGED shapes that aren't among a chord's common ones, the C, G and D shapes, so a card shows all five (CHD-3.13).
- * Written as movable ones are; the open chord is the shape on its own root.
+ * Written as movable ones are; on its own root the shape is the open chord, from `OPEN_CHORDS` or `OPEN_CAGED_SHAPES`.
  */
 export const CAGED_SHAPES: Readonly<Record<string, readonly Shape[]>> = {
-    major: ['x43121 043121', '431114 321114', 'xx1343 001243']
+    major: ['x43121 043121', '431114 321114', 'xx1343 001243'],
+    m: ['x4212x 042130', '4211xx 421100', 'xx1342 001342']
+};
+
+/** The CAGED shapes that are open chords, by quality and root, where the open chord isn't among the common ones. */
+export const OPEN_CAGED_SHAPES: Readonly<Record<string, Readonly<Record<string, readonly Shape[]>>>> = {
+    m: { C: ['x31013 031024'], G: ['310033 210034'] }
+};
+
+/**
+ * The inversions most players use, by quality, besides those among `OPEN_CHORDS`: a card's main row ends with one for
+ * each inversion (CHD-5.4). First the open ones, by root.
+ */
+export const OPEN_INVERSIONS: Readonly<Record<string, Readonly<Record<string, readonly Shape[]>>>> = {
+    major: { G: ['xx0003 000001'], Bb: ['xx0331 000341'] },
+    m: { 'C#': ['xx2120 002130'], G: ['xx0333 000111'] }
+};
+
+/** And those that move to every root, written as movable ones are but with another note lowest: the top of the G and Gm shapes. */
+export const MOVABLE_INVERSIONS: Readonly<Record<string, readonly Shape[]>> = {
+    major: ['xx1114 001114'],
+    m: ['xx1444 001444']
 };
 
 /**
@@ -130,6 +151,5 @@ export const CAGED_SHAPES: Readonly<Record<string, readonly Shape[]>> = {
  * ones are, and left out where one listed already has the same frets and more.
  */
 export const OTHER_SHAPES: Readonly<Record<string, readonly Shape[]>> = {
-    m: ['xx1342 001342'],
     maj7: ['xx4321 004321']
 };
