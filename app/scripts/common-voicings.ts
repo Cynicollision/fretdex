@@ -132,6 +132,21 @@ export const OPEN_CAGED_SHAPES: Readonly<Record<string, Readonly<Record<string, 
 };
 
 /**
+ * The inversions most players use, by quality, besides those among `OPEN_CHORDS`: a card's main row ends with one for
+ * each inversion (CHD-5.4). First the open ones, by root.
+ */
+export const OPEN_INVERSIONS: Readonly<Record<string, Readonly<Record<string, readonly Shape[]>>>> = {
+    major: { Bb: ['xx0331 000341'] },
+    m: { 'C#': ['xx2120 002130'], G: ['xx0333 000111'] }
+};
+
+/** And those that move to every root, written as movable ones are but with another note lowest: the top of the G and Gm shapes. */
+export const MOVABLE_INVERSIONS: Readonly<Record<string, readonly Shape[]>> = {
+    major: ['xx1114 001114'],
+    m: ['xx1444 001444']
+};
+
+/**
  * Shapes worth listing that chords-db hasn't got on every root, but not among the first a card shows. Written as movable
  * ones are, and left out where one listed already has the same frets and more.
  */

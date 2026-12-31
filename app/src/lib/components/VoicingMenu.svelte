@@ -1,10 +1,10 @@
 <!--
-    A chord card's ⋯ menu (CHD-3.6): it hides the voicing shown, and lists those hidden in the inversion on screen, each
+    A chord card's ⋯ menu (CHD-3.6): it hides the voicing shown, and lists those hidden from the row on screen, each
     with a small box, to show again. A hidden voicing opened from a pin or link says that it's hidden.
 -->
 <script lang="ts">
     import { voicingSlug, type MappedNote, type Voicing } from '@fretdex/fretkit';
-    import { sameVoicing, voicingDetail, voicingName } from '#lib/chords/voicings.ts';
+    import { sameVoicing, type VoicingLabel } from '#lib/chords/voicings.ts';
     import { fretText } from '#lib/diagrams/chord-box.ts';
     import { settings } from '#lib/settings/store.svelte.ts';
     import ChordBox from './ChordBox.svelte';
@@ -19,11 +19,13 @@
         hidden: readonly Voicing[];
         capo: number;
         notesOf: (voicing: Voicing) => (MappedNote | undefined)[];
+        /** What the card calls a voicing. */
+        labelOf: (voicing: Voicing) => VoicingLabel;
         onhide: () => void;
         onshow: (voicings: readonly Voicing[]) => void;
     }
 
-    let { of, title, chosen, hidden, capo, notesOf, onhide, onshow }: Props = $props();
+    let { of, title, chosen, hidden, capo, notesOf, labelOf, onhide, onshow }: Props = $props();
 
     const already = $derived(hidden.some(voicing => sameVoicing(voicing, chosen)));
     let open = $state(false);
@@ -46,10 +48,11 @@
 
 <Sheet {open} {title} onclose={() => (open = false)}>
     {#if chosen}
+        {@const { name, detail } = labelOf(chosen)}
         <div class="shown">
             <p>
-                <b>{voicingName(chosen)}</b>
-                <small>{voicingDetail(chosen, capo)}</small>
+                <b>{name}</b>
+                <small>{detail}</small>
             </p>
             {#if already}
                 <p class="muted">This voicing is hidden. A pin or link to it still opens it.</p>
@@ -73,6 +76,7 @@
         {:else}
             <ul>
                 {#each hidden as voicing (voicingSlug(voicing.frets))}
+                    {@const { name, detail } = labelOf(voicing)}
                     <li>
                         <ChordBox
                             size="strip"
@@ -83,14 +87,12 @@
                             handedness={settings.current.handedness}
                         />
                         <p>
-                            <b>{voicingName(voicing)}</b>
-                            <small>{voicingDetail(voicing, capo)}</small>
+                            <b>{name}</b>
+                            <small>{detail}</small>
                         </p>
                         <button
                             type="button"
-                            aria-label="Show again: {voicingName(voicing)}, {voicingDetail(voicing, capo)}, {fretText(
-                                voicing.frets
-                            )}"
+                            aria-label="Show again: {name}, {detail}, {fretText(voicing.frets)}"
                             onclick={() => onshow([voicing])}
                         >
                             Show again

@@ -39,6 +39,7 @@ Nothing yet.
 
 ## Ideas
 
+- **Inversions as sections.** The chord card's inversions listed one under another, in place of the buttons that show one at a time (CHD-5.1, CHD-5.4, `ChordCard.svelte`). It may mean rethinking how triads' string sets are shown too (CHD-7). (owner, 2026-12-31, PR 49)
 - **Spread triads and sus triads** on string sets.
 - **Modes of harmonic and melodic minor** with an overview like the major scale's (MODE-1).
 - **Modal interchange beyond the parallel key** in borrowed chords (KEY-2.5).

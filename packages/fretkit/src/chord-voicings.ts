@@ -67,6 +67,19 @@ export function chordVoicings(
     return commonFirst(strings, chord, reachable.length > 0 ? reachable : all);
 }
 
+/**
+ * The inversions most players use of a chord (CHD-5.4), those marked common in the curated set, by inversion: the first
+ * of each is the one `chordVoicings` lists first in it. None in a tuning without standard's intervals, or for a chord
+ * with none marked.
+ */
+export function commonInversions(strings: readonly NoteName[], chord: SpelledChord, capo = 0): Voicing[] {
+    checkCapo(capo);
+    const marked = curatedFor(strings, chord.root, chord.type).filter(
+        ({ inversion, common, to }) => inversion !== 0 && common && to + capo <= MAX_FRET
+    );
+    return commonFirst(strings, chord, marked).sort((a, b) => a.inversion - b.inversion);
+}
+
 /** A chord's drop 2, drop 3 and shell voicings in an inversion (CHD-3.10), a list for each family. */
 function familyVoicings(
     strings: readonly NoteName[],

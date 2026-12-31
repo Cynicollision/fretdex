@@ -1,6 +1,7 @@
-import { stringNumber, voicingSlug, type Voicing } from '@fretdex/fretkit';
+import { stringNumber, voicingSlug, type InversionNumber, type Voicing } from '@fretdex/fretkit';
 import { ordinal } from '#lib/scales/card.ts';
-import { symbolLabel } from './names';
+import type { ChordCardRef } from '#lib/url/routes.ts';
+import { chordName, symbolLabel } from './names';
 
 const FAMILY_NAMES: Readonly<Record<Voicing['family'], string>> = {
     open: 'Open',
@@ -65,6 +66,27 @@ export function voicingLine(voicing: Voicing, capo: number): string {
     return name === FAMILY_NAMES.open ? name : `${name}, open`;
 }
 
+/** What a card calls a voicing. */
+export interface VoicingLabel {
+    readonly name: string;
+    /** The line under its name. */
+    readonly detail: string;
+}
+
+/**
+ * A voicing's name and the line under it on a card showing an inversion (CHD-3.1). One of another inversion, at the end
+ * of root position's row (CHD-5.4), is named by its slash chord, with its shape beside its fret: "C/G", "C shape, open".
+ */
+export function voicingLabel(
+    voicing: Voicing,
+    { root, chord }: Pick<ChordCardRef, 'root' | 'chord'>,
+    inversion: InversionNumber,
+    capo: number
+): VoicingLabel {
+    if (voicing.inversion === inversion) return { name: voicingName(voicing), detail: voicingDetail(voicing, capo) };
+    return { name: chordName(root, chord, voicing.inversion), detail: voicingLine(voicing, capo) };
+}
+
 /** The strings a voicing sounds, lowest first: "4–1", or "6, 4–2" with one skipped. */
 function stringsText({ frets }: Voicing): string {
     const runs: number[][] = [];
@@ -88,35 +110,52 @@ export interface VoicingChoice {
     readonly more: number;
 }
 
+/**
+ * Whether a card showing an inversion opens a voicing the URL gives. Root position opens any of the chord's, as its row
+ * has inversions too (CHD-5.4).
+ */
+export function fitsInversion(voicing: Voicing, inversion: InversionNumber): boolean {
+    return inversion === 0 || voicing.inversion === inversion;
+}
+
 export function sameVoicing(a: Voicing, b: Voicing | undefined): boolean {
     return b !== undefined && voicingSlug(a.frets) === voicingSlug(b.frets);
+}
+
+/** The inversions root position's row ends with (CHD-5.4): the first of each that isn't hidden, of `commonInversions`'. */
+export function rowInversions(common: readonly Voicing[], isHidden: (voicing: Voicing) => boolean): Voicing[] {
+    const left = common.filter(voicing => !isHidden(voicing));
+    return left.filter(({ inversion }, i) => left.findIndex(other => other.inversion === inversion) === i);
 }
 
 /**
  * Chooses what a card shows of a chord's voicings (CHD-3.2, CHD-3.13): the URL's (`asked`), or the first. The common ones
  * are shown, and all of them once **More voicings** is opened, when the chosen one isn't common, and where the chord
  * has only one common, as there'd be nothing to step through. A voicing the list doesn't have, as an old pin's may not
- * be, or one that's hidden (CHD-3.6), comes first: the URL's, or an `earlier` one the card was opened on.
+ * be, or one that's hidden (CHD-3.6), comes first: the URL's, or an `earlier` one the card was opened on. The `inverted`
+ * ones (`rowInversions`) are always last.
  */
 export function chooseVoicing(
     list: readonly Voicing[],
     asked: Voicing | undefined,
     opened: boolean,
-    earlier?: Voicing
+    earlier?: Voicing,
+    inverted: readonly Voicing[] = []
 ): VoicingChoice {
-    const listed = list.find(voicing => sameVoicing(voicing, asked));
-    const chosen = listed ?? asked ?? list[0];
+    const known = [...list, ...inverted];
+    const listed = known.find(voicing => sameVoicing(voicing, asked));
+    const chosen = listed ?? asked ?? known[0];
     const all = [asked, earlier].reduce<readonly Voicing[]>(
         (voicings, extra) =>
-            extra === undefined || voicings.some(voicing => sameVoicing(voicing, extra))
+            extra === undefined || [...voicings, ...inverted].some(voicing => sameVoicing(voicing, extra))
                 ? voicings
                 : [extra, ...voicings],
         list
     );
     const common = list.filter(voicing => voicing.common);
-    const isCommon = chosen !== undefined && common.some(voicing => sameVoicing(voicing, chosen));
+    const isCommon = chosen !== undefined && [...common, ...inverted].some(voicing => sameVoicing(voicing, chosen));
     const shown = opened || common.length < 2 || !isCommon ? all : common;
-    return { chosen, shown, more: all.length - shown.length };
+    return { chosen, shown: [...shown, ...inverted], more: all.length - shown.length };
 }
 
 /**

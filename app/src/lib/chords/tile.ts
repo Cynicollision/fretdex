@@ -11,7 +11,7 @@ import type { DrawChord } from '#lib/pins/pins.ts';
 import { ordinal } from '#lib/scales/card.ts';
 import { chordSounds } from './card';
 import { chordName } from './names';
-import { voicingLine } from './voicings';
+import { fitsInversion, voicingLine } from './voicings';
 
 /**
  * A chord pin's tile (DIAG-5.1), drawn as its card opens: the URL's voicing, or the first where it has none the chord
@@ -42,7 +42,7 @@ export const chordTile: DrawChord = (card, options, { instrument, tuning, capo }
     const inversion = inversions(card.chord).find(({ number }) => number === options.inv)?.number ?? 0;
     const frets = options.v === undefined ? undefined : parseVoicing(options.v, tuning.length);
     const asked = frets && readVoicing(tuning, chord, frets, capo);
-    const voicing = asked?.inversion === inversion ? asked : chordVoicings(tuning, chord, inversion, capo)[0];
+    const voicing = asked && fitsInversion(asked, inversion) ? asked : chordVoicings(tuning, chord, inversion, capo)[0];
     if (!voicing) return {};
     // The strings its neck shows shapes on tell it from a pin of the same voicing (CHD-7.4).
     const strings = card.chord.group === 'triads' ? options.set : undefined;
@@ -56,7 +56,7 @@ export const chordTile: DrawChord = (card, options, { instrument, tuning, capo }
             voicing,
             notes: voicingNotes(tuning, sounding, voicing.frets, capo),
             capo,
-            title: `${chordName(card.root, card.chord, inversion)}, ${detail}`
+            title: `${chordName(card.root, card.chord, voicing.inversion)}, ${detail}`
         }
     };
 };
