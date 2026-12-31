@@ -1,6 +1,6 @@
 # Diagrams (`DIAG`)
 
-The hero visuals: the fretboard and the chord box for guitar and bass, with a small piano keyboard, and the circle of fifths as companions. Diagrams draw what the theory engine computed; they never work out notes themselves.
+The hero visuals: the fretboard and the chord box for guitar and bass, with a small piano keyboard and the circle of fifths as companions. Diagrams draw what the theory engine computed; they never work out notes themselves.
 
 ## DIAG-1 Fretboard
 
